@@ -37,6 +37,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<ResourceRole> ResourceRoles => Set<ResourceRole>();
 
+    public DbSet<ResourceInstance> ResourceInstances => Set<ResourceInstance>();
+
     public DbSet<ResourceGroup> ResourceGroups => Set<ResourceGroup>();
 
     public DbSet<ResourceOption> ResourceOptions => Set<ResourceOption>();
@@ -66,6 +68,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<BlockedTime> BlockedTimes => Set<BlockedTime>();
 
     public DbSet<BlockedTimeResource> BlockedTimeResources => Set<BlockedTimeResource>();
+
+    public DbSet<BlockedTimeInstance> BlockedTimeInstances => Set<BlockedTimeInstance>();
 
     public DbSet<Event> Events => Set<Event>();
 
@@ -442,7 +446,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(b => b.Reason).HasMaxLength(BlockedTime.ReasonMaxLength).IsRequired();
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.CreatedById).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(b => b.Resources).WithOne().HasForeignKey(r => r.BlockedTimeId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(b => b.SelectedInstances).WithOne().HasForeignKey(i => i.BlockedTimeId).OnDelete(DeleteBehavior.Cascade);
+            // Every count of blocked instances needs them; they are few.
+            e.Navigation(b => b.SelectedInstances).AutoInclude();
             e.HasIndex(b => new { b.Start, b.End });
+        });
+
+        builder.Entity<BlockedTimeInstance>(e =>
+        {
+            e.ToTable("BlockedTimeInstances");
+            e.Property(i => i.InstanceName).HasMaxLength(ResourceInstance.NameMaxLength).IsRequired();
+            e.HasOne<Resource>().WithMany().HasForeignKey(i => i.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ResourceInstance>().WithMany().HasForeignKey(i => i.InstanceId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(i => i.InstanceId);
         });
 
         builder.Entity<BlockedTimeResource>(e =>
@@ -580,6 +596,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasMany(r => r.OwnRoleSchedules).WithOne().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);
             e.Navigation(r => r.OwnAccessRoles).AutoInclude();
             e.Navigation(r => r.OwnRoleSchedules).AutoInclude();
+            e.HasMany(r => r.NamedInstances).WithOne().HasForeignKey(i => i.ResourceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ResourceInstance>(e =>
+        {
+            e.ToTable("ResourceInstances");
+            e.Property(i => i.Name).HasMaxLength(ResourceInstance.NameMaxLength).IsRequired();
+            e.Property(i => i.NormalizedName).HasMaxLength(ResourceInstance.NameMaxLength).IsRequired();
+            e.HasIndex(i => new { i.ResourceId, i.NormalizedName }).IsUnique();
         });
 
         builder.Entity<ResourceGroup>(e =>

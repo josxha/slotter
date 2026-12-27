@@ -152,6 +152,43 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Named_instances_can_be_selected_and_are_shown_again()
+    {
+        var printer = await ResourceAsync("Prusa MK4", r => { r.Instances = 3; r.NamedInstances = [new() { Name = "A" }, new() { Name = "B" }, new() { Name = "C" }]; });
+        var page = Render();
+        await SelectAsync(page, "Resources", "Prusa MK4");
+        await ChooseAsync(page, "All instances");
+        await ChooseAsync(page, "Select instances");
+        await page.InvokeAsync(() => page.FindAll("[data-testid='instance-selection'] .mud-chip").Single(c => c.TextContent.Trim() == "B").ClickAsync(new()));
+        await FillAsync(page, "Reason", "Broken nozzle");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
+        var blocked = await DbAsync(db => db.BlockedTimes.AsNoTracking().SingleAsync());
+        Assert.Null(blocked.Instances);
+        Assert.Equal(["B"], blocked.SelectedInstances.Select(i => i.InstanceName));
+        Assert.Equal(printer, blocked.SelectedInstances.Single().ResourceId);
+
+        var edit = Render(blocked.Id);
+        Assert.Contains("mud-chip-selected", edit.FindAll("[data-testid='instance-selection'] .mud-chip").Single(c => c.TextContent.Trim() == "B").ClassName);
+    }
+
+    [Fact]
+    public async Task Selecting_no_instance_is_reported()
+    {
+        await ResourceAsync("Prusa MK4", r => r.Instances = 2);
+        var page = Render();
+        await SelectAsync(page, "Resources", "Prusa MK4");
+        await ChooseAsync(page, "All instances");
+        await ChooseAsync(page, "Select instances");
+        await FillAsync(page, "Reason", "Broken nozzle");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("Select at least one instance", page.Markup));
+        Assert.Empty(await AllAsync());
+    }
+
+    [Fact]
     public async Task Saving_over_a_booking_shows_the_block_page_where_it_can_be_cancelled()
     {
         var booking = await BookAsync(_ben, _laser, Monday.AddHours(13), Monday.AddHours(14));

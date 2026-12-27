@@ -139,6 +139,144 @@ public sealed class ResourceServiceTests : IDisposable
         Assert.Equal([EventTypes.Resources.Created, EventTypes.Resources.Created, EventTypes.Resources.Created, EventTypes.Resources.Changed], events);
     }
 
+    private static List<ResourceInstance> Instances(params string[] names) =>
+        names.Select(n => new ResourceInstance { Name = n }).ToList();
+
+    private async Task<Resource> PrintersAsync(params string[] names)
+    {
+        var printer = New("Prusa MK4");
+        printer.Instances = names.Length;
+        printer.NamedInstances = Instances(names);
+        return (await _service.GetAsync(await SaveAsync(printer)))!;
+    }
+
+    [Fact]
+    public async Task Instance_names_are_saved_in_order_and_listed()
+    {
+        await InitAsync();
+        var loaded = await PrintersAsync("Left", "Right", "Back");
+
+        Assert.Equal(["Left", "Right", "Back"], loaded.NamedInstances.Select(i => i.Name));
+        Assert.Equal(["Left", "Right", "Back"], (await _service.GetAllAsync()).Single().InstanceNames.Select(i => i.Name));
+    }
+
+    [Fact]
+    public async Task Missing_instance_names_are_numbered_and_surplus_names_dropped()
+    {
+        await InitAsync();
+        var printer = New("Prusa MK4");
+        printer.Instances = 3;
+        printer.NamedInstances = Instances("2");
+        var id = await SaveAsync(printer);
+        Assert.Equal(["2", "1", "3"], (await _service.GetAsync(id))!.NamedInstances.Select(i => i.Name));
+
+        var loaded = (await _service.GetAsync(id))!;
+        loaded.Instances = 1;
+        await SaveAsync(loaded);
+        Assert.Empty((await _service.GetAsync(id))!.NamedInstances);
+    }
+
+    [Fact]
+    public async Task Duplicate_and_empty_instance_names_are_rejected()
+    {
+        await InitAsync();
+        var printer = New("Prusa MK4");
+        printer.Instances = 3;
+        printer.NamedInstances = Instances("Left", " left ", "");
+
+        var result = await _service.SaveAsync(Admin, printer);
+
+        Assert.Equal([(ResourceIssueCodes.InstanceNameDuplicate, ResourceFields.Instance(1)), (ResourceIssueCodes.InstanceNameRequired, ResourceFields.Instance(2))],
+            result.Errors.Select(e => (e.Code, e.Field)));
+    }
+
+    [Fact]
+    public async Task Two_resources_may_use_the_same_instance_names()
+    {
+        await InitAsync();
+        await PrintersAsync("Left", "Right");
+        var other = New("Bambu X1");
+        other.Instances = 2;
+        other.NamedInstances = Instances("Left", "Right");
+
+        await SaveAsync(other);
+    }
+
+    [Fact]
+    public async Task Renaming_and_swapping_instances_keeps_their_ids_and_updates_blocks()
+    {
+        await InitAsync();
+        var loaded = await PrintersAsync("Left", "Right");
+        var ids = loaded.NamedInstances.Select(i => i.Id).ToList();
+        var blocks = _scope.ServiceProvider.GetRequiredService<Slotter.BlockedTimes.BlockedTimeService>();
+        var block = await blocks.SaveAsync(Admin, null, null,
+            new Slotter.BlockedTimes.BlockedTimeInput([loaded.Id], Monday.AddDays(7), null, null, "Nozzle", [ids[0]]));
+        Assert.True(block.Succeeded);
+
+        loaded.NamedInstances[0].Name = "Right";
+        loaded.NamedInstances[1].Name = "Left";
+        await SaveAsync(loaded);
+
+        var reloaded = (await _service.GetAsync(loaded.Id))!;
+        Assert.Equal([(ids[0], "Right"), (ids[1], "Left")], reloaded.NamedInstances.Select(i => (i.Id, i.Name)));
+        var summary = (await blocks.GetAsync(Admin, block.Id!.Value))!;
+        Assert.Equal("Right", summary.Selected.Single().Name);
+    }
+
+    [Fact]
+    public async Task Removing_an_instance_of_a_running_block_is_rejected_and_of_an_ended_block_allowed()
+    {
+        await InitAsync();
+        var loaded = await PrintersAsync("Left", "Right", "Back");
+        var ids = loaded.NamedInstances.Select(i => i.Id).ToList();
+        var blocks = _scope.ServiceProvider.GetRequiredService<Slotter.BlockedTimes.BlockedTimeService>();
+        // Now is Monday 09:00.
+        var ended = await blocks.SaveAsync(Admin, null, null,
+            new Slotter.BlockedTimes.BlockedTimeInput([loaded.Id], Monday.AddHours(6), Monday.AddHours(8), null, "Old", [ids[2]]));
+        var running = await blocks.SaveAsync(Admin, null, null,
+            new Slotter.BlockedTimes.BlockedTimeInput([loaded.Id], Monday.AddHours(8), null, null, "Broken nozzle", [ids[1]]));
+        Assert.True(ended.Succeeded && running.Succeeded);
+
+        loaded.Instances = 2;
+        loaded.NamedInstances.RemoveAt(1);
+        var result = await _service.SaveAsync(Admin, loaded);
+        var error = result.Errors.Single();
+        Assert.Equal((ResourceIssueCodes.InstanceBlocked, ResourceFields.Instances, "Right", "Broken nozzle"),
+            (error.Code, error.Field, (string)error.Args[0], (string)error.Args[1]));
+
+        loaded = (await _service.GetAsync(loaded.Id))!;
+        loaded.Instances = 2;
+        loaded.NamedInstances.RemoveAt(2);
+        await SaveAsync(loaded);
+        Assert.Equal(["Left", "Right"], (await _service.GetAsync(loaded.Id))!.NamedInstances.Select(i => i.Name));
+        var old = (await blocks.GetAsync(Admin, ended.Id!.Value))!.Selected.Single();
+        Assert.Equal(("Back", (int?)null), (old.Name, old.InstanceId));
+    }
+
+    [Fact]
+    public async Task Removed_instance_name_can_be_given_to_a_new_instance()
+    {
+        await InitAsync();
+        var loaded = await PrintersAsync("Left", "Right");
+        loaded.NamedInstances.RemoveAt(1);
+        loaded.NamedInstances.Add(new ResourceInstance { Name = "Right" });
+
+        await SaveAsync(loaded);
+
+        Assert.Equal(["Left", "Right"], (await _service.GetAsync(loaded.Id))!.NamedInstances.Select(i => i.Name));
+    }
+
+    [Fact]
+    public async Task Copy_keeps_the_instance_names()
+    {
+        await InitAsync();
+        var loaded = await PrintersAsync("Left", "Right");
+
+        var copy = await SaveAsync(loaded.CopyAsNew("Prusa MK4 copy"));
+
+        Assert.Equal(["Left", "Right"], (await _service.GetAsync(copy))!.NamedInstances.Select(i => i.Name));
+    }
+
     [Fact]
     public async Task Copy_saves_a_new_resource_with_all_settings_and_leaves_the_original()
     {

@@ -71,6 +71,23 @@ public sealed class BlockedTimeListPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Selected_instances_are_listed_and_found_by_search()
+    {
+        var prusa = await ResourceAsync("Prusa MK4", r => { r.Instances = 3; r.NamedInstances = [new() { Name = "Left" }, new() { Name = "Mid" }, new() { Name = "Right" }]; });
+        var ids = await DbAsync(db => db.ResourceInstances.Where(i => i.ResourceId == prusa).OrderBy(i => i.Position).Select(i => i.Id).ToListAsync());
+        var result = await WithAsync<BlockedTimeService, BlockedTimeResult>(s => s.SaveAsync(User, null, null,
+            new BlockedTimeInput([prusa], Monday.AddHours(8), null, null, "Broken nozzle", [ids[2], ids[0]])));
+        Assert.True(result.Succeeded);
+        await BlockedAsync(_laser, Monday.AddHours(8), null, "Repair");
+        var page = RenderPage<BlockedTimeList>();
+        page.WaitForElement("tbody tr");
+
+        Assert.Contains("Prusa MK4: Left, Right", Assert.Single(Rows(page), r => r.Contains("Broken nozzle")));
+        await TypeAsync(page, "Search", "Right");
+        page.WaitForAssertion(() => Assert.Contains("Broken nozzle", Assert.Single(Rows(page))));
+    }
+
+    [Fact]
     public async Task End_now_and_delete()
     {
         await BlockedAsync(_laser, Monday.AddHours(8), null, "Repair");

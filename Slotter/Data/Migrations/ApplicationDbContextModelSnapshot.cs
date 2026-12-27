@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227203846_AddBudgets";
+    public override string LastMigrationId => "20261227223019_InstanceNames";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -404,6 +404,39 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("BlockedTimes");
             });
 
+        modelBuilder.Entity("Slotter.BlockedTimes.BlockedTimeInstance", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("BlockedTimeId")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("InstanceId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("InstanceName")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<int>("ResourceId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BlockedTimeId");
+
+                b.HasIndex("InstanceId");
+
+                b.HasIndex("ResourceId");
+
+                b.ToTable("BlockedTimeInstances");
+            });
+
         modelBuilder.Entity("Slotter.BlockedTimes.BlockedTimeResource", b =>
             {
                 b.Property<int>("BlockedTimeId")
@@ -546,6 +579,38 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ScheduleId");
 
                 b.ToTable("ResourceGroupRoleSchedules");
+            });
+
+        modelBuilder.Entity("Slotter.Bookables.ResourceInstance", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ResourceId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ResourceId", "NormalizedName")
+                    .IsUnique();
+
+                b.ToTable("ResourceInstances");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceOption", b =>
@@ -2164,6 +2229,26 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
+        modelBuilder.Entity("Slotter.BlockedTimes.BlockedTimeInstance", b =>
+            {
+                b.HasOne("Slotter.BlockedTimes.BlockedTime", null)
+                    .WithMany("SelectedInstances")
+                    .HasForeignKey("BlockedTimeId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Slotter.Bookables.ResourceInstance", null)
+                    .WithMany()
+                    .HasForeignKey("InstanceId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Bookables.Resource", null)
+                    .WithMany()
+                    .HasForeignKey("ResourceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Slotter.BlockedTimes.BlockedTimeResource", b =>
             {
                 b.HasOne("Slotter.BlockedTimes.BlockedTime", null)
@@ -2353,6 +2438,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("ScheduleId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Bookables.ResourceInstance", b =>
+            {
+                b.HasOne("Slotter.Bookables.Resource", null)
+                    .WithMany("NamedInstances")
+                    .HasForeignKey("ResourceId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
@@ -2853,11 +2947,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Slotter.BlockedTimes.BlockedTime", b =>
             {
                 b.Navigation("Resources");
+
+                b.Navigation("SelectedInstances");
             });
 
         modelBuilder.Entity("Slotter.Bookables.Resource", b =>
             {
                 b.Navigation("FieldAssignments");
+
+                b.Navigation("NamedInstances");
 
                 b.Navigation("Options");
 

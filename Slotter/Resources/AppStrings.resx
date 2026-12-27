@@ -6105,4 +6105,31 @@ the organizers removed you from the waiting list for this event.
   <data name="Field_Col_Label" xml:space="preserve">
     <value>Label</value>
   </data>
+  <data name="Res_Form_InstanceNames" xml:space="preserve">
+    <value>Instance names</value>
+  </data>
+  <data name="Res_Form_InstanceName" xml:space="preserve">
+    <value>Instance {0}</value>
+  </data>
+  <data name="Res_Form_RemoveInstance" xml:space="preserve">
+    <value>Remove instance {0}</value>
+  </data>
+  <data name="Res_Err_InstanceNameRequired" xml:space="preserve">
+    <value>Name is required.</value>
+  </data>
+  <data name="Res_Err_InstanceNameTooLong" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="Res_Err_InstanceNameDuplicate" xml:space="preserve">
+    <value>The instance name "{0}" exists twice.</value>
+  </data>
+  <data name="Res_Err_InstanceBlocked" xml:space="preserve">
+    <value>Instance "{0}" cannot be removed: the block "{1}" ({2}) selects it.</value>
+  </data>
+  <data name="Blocked_SelectInstances" xml:space="preserve">
+    <value>Select instances</value>
+  </data>
+  <data name="BlockedTime_Problem_InstanceRequired" xml:space="preserve">
+    <value>Select at least one instance of each resource with several instances.</value>
+  </data>
 </root>

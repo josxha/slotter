@@ -389,10 +389,20 @@ public sealed class SlotterDriver
     /// for <paramref name="instances"/> (null = all); conflicting bookings are kept. A start in the past is
     /// arranged with the clock set back.
     /// </summary>
-    public async Task<int> CreateBlockedTimeAsync(IReadOnlyList<string> resources, DateTime start, DateTime? end, string reason, int? instances = null)
+    /// <param name="instanceNames">Names of the selected instances of the resources; null blocks <paramref name="instances"/>.</param>
+    public async Task<int> CreateBlockedTimeAsync(IReadOnlyList<string> resources, DateTime start, DateTime? end, string reason, int? instances = null,
+        IReadOnlyList<string>? instanceNames = null)
     {
         var admin = await AdminAsync();
-        var input = new Slotter.BlockedTimes.BlockedTimeInput(resources.Select(Resource).ToList(), start, end, instances, reason);
+        List<int>? instanceIds = null;
+        if (instanceNames is not null)
+        {
+            var ids = resources.Select(Resource).ToList();
+            await using var db = await DbAsync();
+            instanceIds = await db.ResourceInstances.Where(i => ids.Contains(i.ResourceId) && instanceNames.Contains(i.Name)).Select(i => i.Id).ToListAsync();
+        }
+
+        var input = new Slotter.BlockedTimes.BlockedTimeInput(resources.Select(Resource).ToList(), start, end, instances, reason, instanceIds);
         int? id = null;
         await Server.AtAsync(Earlier(start), async () =>
         {

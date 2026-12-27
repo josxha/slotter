@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
@@ -234,6 +235,54 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
 
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
         await Expect(page.GetByText(driver.Text("Blocked_Saved"), new() { Exact = true })).ToBeVisibleAsync();
+    }
+
+    [Given(@"^""([^""]+)"" with the instances ((?:""[^""]+""(?:, | and )?)+)$")]
+    public async Task WithInstances(string resource, string list)
+    {
+        var count = Regex.Matches(list, @"""[^""]+""").Count;
+        var groupId = await driver.GroupAsync("3D printing");
+        await driver.CreateResourceAsync(resource, configure: r => (r.GroupId, r.Instances) = (groupId, count));
+    }
+
+    [Given(@"^a block of the instances ""([^""]+)"" and ""([^""]+)"" of ""([^""]+)"" tomorrow$")]
+    public async Task BlockOfInstances(string first, string second, string resource)
+    {
+        await WithInstances(resource, @"""1"", ""2"" and ""3""");
+        await driver.CreateBlockedTimeAsync([resource], driver.Day(1, 8), driver.Day(1, 10), "Broken nozzle", instanceNames: [first, second]);
+    }
+
+    [When(@"^the user opens `/blocks/new`, selects ""([^""]+)"", chooses ""selected"" and selects instance ""([^""]+)""$")]
+    public async Task SelectsInstance(string resource, string instance)
+    {
+        await driver.EnsureUserAsync("authorized", [.. Permissions.All]);
+        var page = await OpenAsync("/blocks/new");
+        await SelectResourceAsync(page, resource);
+        await page.GetByLabel(driver.Text("Blocked_AllInstances")).UncheckAsync();
+        await page.GetByLabel(driver.Text("Blocked_SelectInstances")).CheckAsync();
+        var chip = page.GetByTestId("instance-selection").Locator(".mud-chip").GetByText(instance, new() { Exact = true });
+        await chip.ClickAsync();
+        await Expect(page.GetByTestId("instance-selection").Locator(".mud-chip-selected")).ToHaveTextAsync(instance);
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Blocked_Field_Reason")), "Broken nozzle");
+    }
+
+    [Then(@"^after saving, the block blocks instance ""([^""]+)"" of ""([^""]+)""$")]
+    public async Task BlocksInstance(string instance, string resource)
+    {
+        var page = await driver.PageAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
+        await Expect(page.GetByText(driver.Text("Blocked_Saved"), new() { Exact = true })).ToBeVisibleAsync();
+        await using var db = await driver.DbAsync();
+        var block = await db.BlockedTimes.AsNoTracking().SingleAsync();
+        var selected = Assert.Single(block.SelectedInstances);
+        Assert.Equal((driver.Resource(resource), instance, (int?)null), (selected.ResourceId, selected.InstanceName, block.Instances));
+    }
+
+    [Then(@"^the block shows the instances ""([^""]+)""$")]
+    public async Task ShowsInstances(string text)
+    {
+        var page = await driver.PageAsync();
+        await Expect(Row(page, "Broken nozzle")).ToContainTextAsync(text);
     }
 
     [Then(@"^only the one that starts tomorrow is listed$")]

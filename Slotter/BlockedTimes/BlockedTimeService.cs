@@ -10,8 +10,16 @@ using Slotter.EventLog;
 
 namespace Slotter.BlockedTimes;
 
-/// <summary>Values of a blocked time to save. <see cref="Instances"/> null = all; <see cref="End"/> null = until further notice.</summary>
-public sealed record BlockedTimeInput(IReadOnlyList<int> ResourceIds, DateTime Start, DateTime? End, int? Instances, string? Reason);
+/// <summary>
+/// Values of a blocked time to save. <see cref="Instances"/> null = all; <see cref="End"/> null = until further notice.
+/// <see cref="InstanceIds"/> not null = selected instances (ids of named instances of the resources); <see cref="Instances"/> is then
+/// ignored.
+/// </summary>
+public sealed record BlockedTimeInput(IReadOnlyList<int> ResourceIds, DateTime Start, DateTime? End, int? Instances, string? Reason,
+    IReadOnlyList<int>? InstanceIds = null);
+
+/// <summary>An instance selected by a blocked time; <see cref="InstanceId"/> is null after the instance was removed.</summary>
+public sealed record SelectedInstance(int ResourceId, int? InstanceId, string Name);
 
 /// <summary>Reason a blocked time is rejected. UI text from resx <c>BlockedTime_Problem_{name}</c>.</summary>
 public enum BlockedTimeProblemCode
@@ -25,6 +33,9 @@ public enum BlockedTimeProblemCode
     ReasonRequired,
     ReasonTooLong,
     InstancesOutOfRange,
+
+    /// <summary>Selected instances without an instance of a resource that has several.</summary>
+    InstanceRequired,
     NotRunning,
 
     /// <summary>The blocked time belongs to an event and is changed only through it.</summary>
@@ -81,7 +92,11 @@ public sealed record BlockedTimeSummary(
     BookingPerson? CreatedBy,
     DateTime ChangedAt,
     bool IsRunning,
-    EventLink? Event = null);
+    EventLink? Event = null,
+    IReadOnlyList<SelectedInstance>? SelectedInstances = null)
+{
+    public IReadOnlyList<SelectedInstance> Selected => SelectedInstances ?? [];
+}
 
 /// <summary>
 /// Manages blocked times ("blocks" in the UI and specs). Every method requires "Manage blocks" or the administrator role. Conflicting
@@ -165,10 +180,19 @@ public sealed class BlockedTimeService(
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
-            resources = await db.Resources.AsNoTracking().Where(r => resourceIds.Contains(r.Id)).ToListAsync(ct);
+            resources = await db.Resources.AsNoTracking().Include(r => r.NamedInstances).Where(r => resourceIds.Contains(r.Id)).ToListAsync(ct);
             if (resources.Count != resourceIds.Count)
             {
                 return BlockedTimeResult.Fail(BlockedTimeProblemCode.ResourceNotFound, BlockedTimeFields.Resources);
+            }
+
+            var selected = input.InstanceIds is { } instanceIds
+                ? resources.SelectMany(r => r.NamedInstances.Where(i => instanceIds.Contains(i.Id))
+                    .Select(i => new BlockedTimeInstance { ResourceId = r.Id, InstanceId = i.Id, InstanceName = i.Name })).ToList()
+                : [];
+            if (input.InstanceIds is not null && resources.Any(r => r.Instances > 1 && selected.All(i => i.ResourceId != r.Id)))
+            {
+                return BlockedTimeResult.Fail(BlockedTimeProblemCode.InstanceRequired, BlockedTimeFields.Instances);
             }
 
             if (id is { } existingId)
@@ -200,7 +224,10 @@ public sealed class BlockedTimeService(
 
             entity.Start = input.Start;
             entity.End = input.End;
-            entity.Instances = input.Instances;
+            entity.Instances = input.InstanceIds is null ? input.Instances : null;
+            // Rows of instances removed meanwhile (no id) are kept while still selected by name; they cannot be selected anew.
+            entity.SelectedInstances.RemoveAll(e => selected.All(n => n.InstanceId != e.InstanceId) || input.InstanceIds is null);
+            entity.SelectedInstances.AddRange(selected.Where(n => entity.SelectedInstances.All(e => e.InstanceId != n.InstanceId)));
             entity.Reason = reason;
             entity.ChangedAt = clock.UtcNow;
             entity.Resources.RemoveAll(r => !resourceIds.Contains(r.ResourceId));
@@ -212,11 +239,11 @@ public sealed class BlockedTimeService(
             }
 
             await db.SaveChangesAsync(ct);
-            conflicts = (await ConflictIdsAsync(db, entity.Id, resources, entity.Start, entity.End, entity.Instances, ct)).Count;
+            conflicts = (await ConflictIdsAsync(db, entity, resources, ct)).Count;
             await tx.CommitAsync(ct);
         }
 
-        var after = BlockedTimeSnapshot.Of(entity, resources.Select(r => r.Name));
+        var after = BlockedTimeSnapshot.Of(entity, resources.Select(r => r.Name), resources.ToDictionary(r => r.Id, r => r.Name));
         if (before is null)
         {
             await RecordAsync(actor, EventTypes.Resources.BlockedTimeCreated, entity.Id, after, null, ct);
@@ -386,7 +413,7 @@ public sealed class BlockedTimeService(
             problems.Add(new(BlockedTimeProblemCode.EndBeforeStart, BlockedTimeFields.End));
         }
 
-        if (input.Instances is < 1 or > BlockedTime.MaxInstances)
+        if (input.InstanceIds is null && input.Instances is < 1 or > BlockedTime.MaxInstances)
         {
             problems.Add(new(BlockedTimeProblemCode.InstancesOutOfRange, BlockedTimeFields.Instances));
         }
@@ -405,16 +432,17 @@ public sealed class BlockedTimeService(
     }
 
     private Task<HashSet<int>> ConflictIdsAsync(ApplicationDbContext db, BlockedTime stored, CancellationToken ct) =>
-        ConflictIdsAsync(db, stored.Id, stored.Resources.Select(r => r.Resource!).ToList(), stored.Start, stored.End, stored.Instances, ct);
+        ConflictIdsAsync(db, stored, stored.Resources.Select(r => r.Resource!).ToList(), ct);
 
-    /// <summary>Ids of the bookings that conflict with the blocked time <paramref name="id"/> as given, over all its resources.</summary>
-    private async Task<HashSet<int>> ConflictIdsAsync(ApplicationDbContext db, int id, IEnumerable<Resource> resources, DateTime start,
-        DateTime? end, int? instances, CancellationToken ct)
+    /// <summary>Ids of the bookings that conflict with <paramref name="blockedTime"/> as given, over <paramref name="resources"/>.</summary>
+    private async Task<HashSet<int>> ConflictIdsAsync(ApplicationDbContext db, BlockedTime blockedTime, IEnumerable<Resource> resources,
+        CancellationToken ct)
     {
         var ids = new HashSet<int>();
         foreach (var resource in resources)
         {
-            ids.UnionWith(await ConflictingAsync(db, id, resource, start, end, instances, ct));
+            ids.UnionWith(await ConflictingAsync(db, blockedTime.Id, null, resource, blockedTime.Start, blockedTime.End, blockedTime.Instances,
+                blockedTime.SelectedInstances, ct));
         }
 
         return ids;
@@ -443,21 +471,26 @@ public sealed class BlockedTimeService(
     /// </summary>
     internal async Task<HashSet<int>> ConflictingAsync(ApplicationDbContext db, int? id, Resource resource, DateTime start, DateTime? end,
         int? blocked, CancellationToken ct) =>
-        await ConflictingAsync(db, id, null, resource, start, end, blocked, ct);
+        await ConflictingAsync(db, id, null, resource, start, end, blocked, null, ct);
 
     /// <summary>
     /// Like <see cref="ConflictingAsync(ApplicationDbContext, int?, Resource, DateTime, DateTime?, int?, CancellationToken)"/>; bookings
     /// of events are never listed (they change only through their event) but occupy instances like blocked times, except those of
     /// <paramref name="eventId"/>.
     /// </summary>
-    internal async Task<HashSet<int>> ConflictingAsync(ApplicationDbContext db, int? id, int? eventId, Resource resource, DateTime start,
-        DateTime? end, int? blocked, CancellationToken ct)
+    internal Task<HashSet<int>> ConflictingAsync(ApplicationDbContext db, int? id, int? eventId, Resource resource, DateTime start,
+        DateTime? end, int? blocked, CancellationToken ct) =>
+        ConflictingAsync(db, id, eventId, resource, start, end, blocked, null, ct);
+
+    /// <param name="selected">Selected instances of the blocked time; rows of <paramref name="resource"/> replace <paramref name="blocked"/>.</param>
+    private async Task<HashSet<int>> ConflictingAsync(ApplicationDbContext db, int? id, int? eventId, Resource resource, DateTime start,
+        DateTime? end, int? blocked, IReadOnlyCollection<BlockedTimeInstance>? selected, CancellationToken ct)
     {
         var now = clock.Now;
         var until = end ?? DateTime.MaxValue;
+        var candidate = new BlockedTime { Id = id ?? 0, Start = start, End = end, Instances = blocked, SelectedInstances = selected?.ToList() ?? [] };
         var intervals = BlockedTimeQueries.Intervals(
-            await BlockedTimeQueries.OverlappingAsync(db, resource.Id, start, until, excludeId: id, ct), resource.Instances);
-        intervals.AddRange(BlockedTimeConflicts.Intervals(id ?? 0, start, end, blocked, resource.Instances));
+            [.. await BlockedTimeQueries.OverlappingAsync(db, resource.Id, start, until, excludeId: id, ct), candidate], resource.Id, resource.Instances);
         var resourceId = resource.Id;
         var booked = await db.Bookings
             .Where(b => b.ResourceId == resourceId && b.CancelledAt == null && b.End > now && b.Start < until && start < b.End && (eventId == null || b.EventId != eventId))
@@ -480,9 +513,13 @@ public sealed class BlockedTimeService(
         return list.Select(b =>
         {
             var resources = b.Resources.Select(r => r.Resource!).OrderBy(r => r.LocalName(), StringComparer.CurrentCultureIgnoreCase).ToList();
+            var order = resources.Select(r => r.Id).ToList();
+            var selected = b.SelectedInstances
+                .OrderBy(i => order.IndexOf(i.ResourceId)).ThenBy(i => i.InstanceName, StringComparer.CurrentCultureIgnoreCase)
+                .Select(i => new SelectedInstance(i.ResourceId, i.InstanceId, i.InstanceName)).ToList();
             return new BlockedTimeSummary(b.Id, resources.Select(r => r.Id).ToList(), resources.Select(r => r.LocalName()).ToList(), b.Start, b.End,
                 b.Instances, b.Reason, people.GetValueOrDefault(b.CreatedById ?? ""), b.ChangedAt, b.Start <= now && (b.End is null || now < b.End),
-                links.GetValueOrDefault(b.EventId ?? 0));
+                links.GetValueOrDefault(b.EventId ?? 0), selected);
         }).ToList();
     }
 

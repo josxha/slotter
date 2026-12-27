@@ -41,7 +41,41 @@ public static class BlockedTimeQueries
         return events.ToDictionary(e => e.Id, e => Localization.Localized.LocalName(e.Name, e.Translations));
     }
 
-    /// <summary>The blocked instances of <paramref name="blocked"/> for a resource with <paramref name="instances"/> instances.</summary>
-    public static List<BookedInterval> Intervals(IEnumerable<BlockedTime> blocked, int instances) =>
-        blocked.SelectMany(b => BlockedTimeConflicts.Intervals(b.Id, b.Start, b.End, b.Instances, instances)).ToList();
+    /// <summary>
+    /// The blocked instances of <paramref name="blocked"/> for resource <paramref name="resourceId"/> with <paramref name="instances"/>
+    /// instances. An instance selected by several blocks counts once: each later block only adds the time not yet covered.
+    /// </summary>
+    public static List<BookedInterval> Intervals(IEnumerable<BlockedTime> blocked, int resourceId, int instances)
+    {
+        var result = new List<BookedInterval>();
+        var selected = new List<(string Key, int Id, DateTime Start, DateTime End)>();
+        foreach (var b in blocked)
+        {
+            var rows = b.SelectedInstances.Where(i => i.ResourceId == resourceId).ToList();
+            if (rows.Count == 0)
+            {
+                result.AddRange(BlockedTimeConflicts.Intervals(b.Id, b.Start, b.End, b.Instances, instances));
+            }
+            else
+            {
+                selected.AddRange(rows.Select(i => i.Key).Distinct().Select(k => (k, b.Id, b.Start, b.End ?? DateTime.MaxValue)));
+            }
+        }
+
+        foreach (var instance in selected.GroupBy(x => x.Key))
+        {
+            var covered = DateTime.MinValue;
+            foreach (var (_, id, start, end) in instance.OrderBy(x => x.Start).ThenBy(x => x.Id))
+            {
+                var from = start > covered ? start : covered;
+                if (from < end)
+                {
+                    result.Add(new BookedInterval(from, end) { BlockedTimeId = id });
+                    covered = end;
+                }
+            }
+        }
+
+        return result;
+    }
 }

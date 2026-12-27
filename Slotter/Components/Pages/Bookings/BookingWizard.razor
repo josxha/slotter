@@ -101,8 +101,8 @@
                             {
                                 <MudAlert Severity="@(Conflicts(b) ? Severity.Warning : Severity.Info)" Dense="true" data-testid="blocked-note">
                                     @(b.End is null
-                                        ? L["Book_BlockedOpen", b.Resource, BookingFormat.DayTime(b.Start), b.Reason]
-                                        : L["Book_Blocked", b.Resource, BookingFormat.Interval(b.Start, b.End.Value), b.Reason])
+                                        ? L["Book_BlockedOpen", b.Subject, BookingFormat.DayTime(b.Start), b.Reason]
+                                        : L["Book_Blocked", b.Subject, BookingFormat.Interval(b.Start, b.End.Value), b.Reason])
                                 </MudAlert>
                             }
                         </div>

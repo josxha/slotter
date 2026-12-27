@@ -631,6 +631,27 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
         await driver.CreateBlockedTimeAsync([resource], At(start), At(end), reason, blocked);
     }
 
+    [Given(@"^""([^""]+)"" with the instances ""([^""]+)"" and ""([^""]+)"" has a block of instance ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d) with reason ""([^""]+)""$")]
+    public async Task InstanceBlocked(string resource, string first, string second, string instance, string start, string end, string reason)
+    {
+        await driver.CreateResourceAsync(resource, configure: r =>
+        {
+            r.Instances = 2;
+            r.NamedInstances = [new() { Name = first }, new() { Name = second }];
+        });
+        await driver.CreateBlockedTimeAsync([resource], At(start), At(end), reason, instanceNames: [instance]);
+    }
+
+    /// <summary>The app writes "{resource} {instances} is blocked {interval}: {reason}".</summary>
+    [Then(@"^the page shows ""([^""]+) blocked Monday (\d\d:\d\d)–(\d\d:\d\d): ([^""]+)"" and Monday is selectable$")]
+    public async Task InstanceBlockShown(string subject, string start, string end, string reason)
+    {
+        var page = await driver.PageAsync();
+        var interval = driver.InUiCulture(() => BookingFormat.Interval(At(start), At(end)));
+        await Expect(page.GetByTestId("blocked-notes")).ToContainTextAsync(driver.Text("Book_Blocked", subject, interval, reason));
+        await Expect(DayButton(page, At("00:00"))).ToBeEnabledAsync();
+    }
+
     /// <summary>The day picker shows the free days first; the notes load with them.</summary>
     [Then(@"^no note about a block is shown and Monday is selectable$")]
     public async Task NoNote()

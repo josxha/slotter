@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 14;
+    public const int CurrentVersion = 15;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version; new instances on each access, as a step may keep state while one backup is read.</summary>
-    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade()];
+    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade(), new InstanceNamesUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -442,4 +442,37 @@ public sealed class AddBudgetsUpgrade : IBackupUpgrade
     public int FromVersion => 13;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+}
+
+/// <summary>
+/// Version 14 → 15: named instances and selected instances of blocks. Resources with n &gt; 1 instances get the instances "1" to "n", as
+/// the database migration names them; their ids are derived from the resource id (resource id × 1000 + number), as a resource has at most
+/// 100 instances. Blocks of version 14 select no instances.
+/// </summary>
+public sealed class InstanceNamesUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 14;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
+    {
+        yield return record;
+        if (record.Table != "Resources" || record.Row["Id"]?.GetValue<int>() is not { } resourceId
+            || record.Row["Instances"]?.GetValue<int>() is not (> 1 and var instances))
+        {
+            yield break;
+        }
+
+        for (var n = 1; n <= instances; n++)
+        {
+            var name = n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            yield return record with
+            {
+                Table = "ResourceInstances",
+                Row = new JsonObject
+                {
+                    ["Id"] = resourceId * 1000 + n, ["ResourceId"] = resourceId, ["Name"] = name, ["NormalizedName"] = name, ["Position"] = n - 1,
+                },
+            };
+        }
+    }
 }

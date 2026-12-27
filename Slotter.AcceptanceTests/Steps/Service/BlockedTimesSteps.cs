@@ -172,13 +172,16 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
     [When(@"^a block is saved with an empty reason$")]
     public async Task SavedWithoutReason() => await SaveAsync("Laser cutter", Week(driver), WeekEnd, " ");
 
-    [Then(@"^the save is rejected with a message at the (end|reason)$")]
+    [Then(@"^the save is rejected with a message at the (end|reason|instances)$")]
     public async Task RejectedAt(string field)
     {
         Assert.False(_result!.Succeeded);
-        Assert.Contains(_result.Problems, p => field == "end"
-            ? p is { Code: BlockedTimeProblemCode.EndBeforeStart, Field: BlockedTimeFields.End }
-            : p is { Code: BlockedTimeProblemCode.ReasonRequired, Field: BlockedTimeFields.Reason });
+        Assert.Contains(_result.Problems, p => field switch
+        {
+            "end" => p is { Code: BlockedTimeProblemCode.EndBeforeStart, Field: BlockedTimeFields.End },
+            "reason" => p is { Code: BlockedTimeProblemCode.ReasonRequired, Field: BlockedTimeFields.Reason },
+            _ => p is { Code: BlockedTimeProblemCode.InstanceRequired, Field: BlockedTimeFields.Instances },
+        });
         Assert.Equal(0, await BlockedCountAsync());
     }
 
@@ -247,6 +250,98 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
 
     [Then(@"^the booking is rejected$")]
     public void BookingRejected() => ExpectBookingRejected();
+
+    // --- Selected instances ---
+
+    private Resource? _resourceResultInput;
+    private ResourceResult? _resourceResult;
+
+    private static string[] Names(string list) => [.. System.Text.RegularExpressions.Regex.Matches(list, @"""([^""]+)""").Select(m => m.Groups[1].Value)];
+
+    private async Task<int> InstanceIdAsync(string resource, string instance)
+    {
+        await using var db = await driver.DbAsync();
+        return await db.ResourceInstances.Where(i => i.ResourceId == driver.Resource(resource) && i.Name == instance).Select(i => i.Id).SingleAsync();
+    }
+
+    private async Task<BlockedTimeResult> SaveSelectedAsync(string resource, DateTime start, DateTime? end, string reason, params string[] instances)
+    {
+        var ids = new List<int>();
+        foreach (var instance in instances)
+        {
+            ids.Add(await InstanceIdAsync(resource, instance));
+        }
+
+        return await SaveAsync(new BlockedTimeInput([driver.Resource(resource)], start, end, null, reason, ids));
+    }
+
+    /// <summary>The resource's instances are numbered "1" to "n" when it is created.</summary>
+    [Given(@"^""([^""]+)"" with the instances ((?:""[^""]+""(?:, | and )?)+)$")]
+    public async Task WithInstances(string resource, string list) => await ResourceAsync(resource, Names(list).Length);
+
+    [Given(@"^""([^""]+)"" with the instances ((?:""[^""]+""(?:, | and )?)+) and two blocks of instance ""([^""]+)"", both Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task TwoBlocksOfInstance(string resource, string list, string instance, string start, string end)
+    {
+        await WithInstances(resource, list);
+        ExpectSaved(await SaveSelectedAsync(resource, service.At(start), service.At(end), "Broken nozzle", instance));
+        ExpectSaved(await SaveSelectedAsync(resource, service.At(start), service.At(end), "Firmware", instance));
+    }
+
+    [When(@"^an authorized user saves a block of instance ""([^""]+)"" of ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d) with reason ""([^""]+)""$")]
+    public async Task SavesSelected(string instance, string resource, string start, string end, string reason) =>
+        await SaveSelectedAsync(resource, service.At(start), service.At(end), reason, instance);
+
+    [Then(@"^the block names instance ""([^""]+)"" of ""([^""]+)"" and (\d+) instances stay bookable$")]
+    public async Task NamesInstance(string instance, string resource, int bookable)
+    {
+        ExpectSaved();
+        var summary = (await GetAsync(_blocked!.Value))!;
+        var selected = Assert.Single(summary.Selected);
+        Assert.Equal((driver.Resource(resource), instance), (selected.ResourceId, selected.Name));
+        await using var db = await driver.DbAsync();
+        var block = await db.BlockedTimes.SingleAsync(b => b.Id == _blocked);
+        var instances = await db.Resources.Where(r => r.Id == driver.Resource(resource)).Select(r => r.Instances).SingleAsync();
+        Assert.Equal(bookable, instances - block.BlockedCount(driver.Resource(resource), instances));
+    }
+
+    [When(@"^a block with selected instances is saved for ""([^""]+)"" without selecting an instance$")]
+    public async Task SavedWithoutInstance(string resource) =>
+        await SaveAsync(new BlockedTimeInput([driver.Resource(resource)], driver.Day(0, 8), driver.Day(0, 18), null, "Broken nozzle", []));
+
+    [Given(@"^a block of instance ""([^""]+)"" of ""([^""]+)"" (without end|that ended yesterday)$")]
+    public async Task BlockOfInstance(string instance, string resource, string when)
+    {
+        await ResourceAsync(resource, 3);
+        ExpectSaved(when == "without end"
+            ? await SaveSelectedAsync(resource, driver.Day(0, 8), null, "Broken nozzle", instance)
+            : await SaveSelectedAsync(resource, driver.Day(-1, 8), driver.Day(-1, 18), "Broken nozzle", instance));
+    }
+
+    [When(@"^an authorized user removes instance ""([^""]+)"" from ""([^""]+)""$")]
+    public async Task RemovesInstance(string instance, string resource)
+    {
+        var loaded = (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(driver.Resource(resource))))!;
+        loaded.NamedInstances.RemoveAll(i => i.Name == instance);
+        loaded.Instances = loaded.NamedInstances.Count;
+        _resourceResultInput = loaded;
+        _resourceResult = await driver.WithAsync<ResourceService, ResourceResult>(async s => await s.SaveAsync(await driver.AdministratorAsync(), loaded));
+    }
+
+    [Then(@"^the save is rejected naming the block$")]
+    public void RejectedNamingBlock()
+    {
+        var error = Assert.Single(_resourceResult!.Errors);
+        Assert.Equal((ResourceIssueCodes.InstanceBlocked, "Broken nozzle"), (error.Code, error.Args[1]));
+    }
+
+    [Then(@"^the save succeeds and the ended block still names instance ""([^""]+)""$")]
+    public async Task SavedEndedBlockKeepsName(string instance)
+    {
+        Assert.True(_resourceResult!.Succeeded, string.Join(", ", _resourceResult.Errors.Select(e => e.Code)));
+        var resource = (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(_resourceResultInput!.Id)))!;
+        Assert.DoesNotContain(resource.NamedInstances, i => i.Name == instance);
+        Assert.Equal(instance, Assert.Single((await GetAsync(_blocked!.Value))!.Selected).Name);
+    }
 
     // --- Conflicting bookings ---
 

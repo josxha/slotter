@@ -446,6 +446,33 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await driver.CreateBlockedTimeAsync([resource], At(start2), At(end2), "Second", 1);
     }
 
+    /// <summary>The resource opens Monday 08:00–18:00 and the clock stands at 07:00, so the block lies in the grid.</summary>
+    [Given(@"^""([^""]+)"" with the instances ""1"", ""2"" and ""3"" and a block of instance ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d) with reason ""([^""]+)""$")]
+    public async Task InstanceBlocked(string resource, string instance, string start, string end, string reason)
+    {
+        await ResourceWithHoursAsync(resource, DayOfWeek.Monday, "08:00", "18:00", r => r.Instances = 3);
+        _resource = resource;
+        driver.Server.SetLocal(At("07:00"));
+        await driver.CreateBlockedTimeAsync([resource], At(start), At(end), reason, instanceNames: [instance]);
+    }
+
+    [Then(@"^one row of ""([^""]+)"" shows ""Blocked"" with ""([^""]+)"" and no row or entry names ""([^""]+)""$")]
+    public async Task OneRowBlockedWithoutInstanceName(string resource, string reason, string instance)
+    {
+        var rows = Rows(await driver.PageAsync(), resource);
+        await Expect(rows.Locator(".cal-blocked")).ToHaveCountAsync(1);
+        await Expect(rows.Locator(".cal-blocked")).ToContainTextAsync(driver.Text("Calendar_Blocked", reason));
+        foreach (var name in await rows.Locator(".cal-name").AllTextContentsAsync())
+        {
+            Assert.DoesNotContain(instance, name);
+        }
+
+        foreach (var text in await Entries(rows).AllTextContentsAsync())
+        {
+            Assert.DoesNotMatch($@"\b{instance}\b", text.Replace(reason, ""));
+        }
+    }
+
     [Given(@"^""([^""]+)"" with (\d+) instances has all instances blocked Monday (\d\d:\d\d)–(\d\d:\d\d) and a booking (\d\d:\d\d)–(\d\d:\d\d) was kept$")]
     public async Task FullBlockKeepsBooking(string resource, int instances, string start, string end, string bookingStart, string bookingEnd)
     {

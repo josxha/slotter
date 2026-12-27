@@ -76,7 +76,7 @@ else
                 <CellTemplate>@ListRows.Resources(context.Item)</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="true" Title="@L["Blocked_Field_Instances"]" SortBy="b => ListRows.InstancesKey(b)">
-                <CellTemplate>@InstancesText(context.Item.Instances)</CellTemplate>
+                <CellTemplate>@InstancesText(context.Item)</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="true" Title="@L["Blocked_Field_Reason"]" SortBy="b => ListRows.Reason(b)">
                 <CellTemplate>
@@ -165,7 +165,8 @@ else
 
     private bool Matches(BlockedTimeSummary b) => ListRows.Matches(search, b, L);
 
-    private string InstancesText(int? instances) => instances?.ToString() ?? L["Blocked_AllInstances"];
+    private string InstancesText(BlockedTimeSummary b) =>
+        b.Selected.Count > 0 ? ListRows.SelectedInstances(b) : b.Instances?.ToString() ?? L["Blocked_AllInstances"];
 
     private async Task EndNowAsync(BlockedTimeSummary item)
     {

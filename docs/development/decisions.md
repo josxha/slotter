@@ -462,3 +462,10 @@ Format:
 - Context: Bookings, event registrations and the resource bookings of events can be charged to a budget (issue #61). The remaining amount must stay correct when charges are cancelled, changed, reserved on a waiting list or promoted, and when paid fees of an event on the budget add income.
 - Decision: Bookings and registrations get `BudgetId` and `BudgetPurpose`, events get `BudgetId`; a charge writes a paid payment that points to the budget. No balance is stored: `BudgetCharges` computes used, reserved and income from the bookings and registrations inside the `WriteLock` transaction that checks and saves a charge. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-27-add-project-budgets/design.md).
 - Consequences: Each charge check sums the budget's charges; the remaining amount cannot drift from the charges. Statistics and personal balances need their own change.
+
+## 066 – Named instances, bookings stay unassigned
+- Date: 2026-12-27
+- Status: Accepted
+- Context: Staff could block only a number of a resource's instances, not a specific broken unit, and could not tell units apart (issue #126).
+- Decision: Resources with more than one instance get named instances in a table `ResourceInstances` (unique per resource); the count stays on the resource. Blocks either block a number of instances or select named instances (`BlockedTimeInstances`, which keep the name when an instance is removed). Bookings stay assigned to the resource only; a selected instance counts as one blocked instance, counted once across overlapping blocks. The migration and backup format 15 name existing instances "1" to "n". Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-instance-names/design.md).
+- Consequences: The calendar and the booking rules need no instance assignment. A selected instance does not stop users from booking the resource while other instances are free. An instance selected by a block that has not ended cannot be removed.

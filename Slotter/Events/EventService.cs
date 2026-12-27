@@ -1019,7 +1019,7 @@ public sealed class EventService(
                 .Select(b => new { b.Start, b.End, b.EventId })
                 .ToListAsync(ct);
             var others = blocked
-                .Select(b => new Occupation(b.Start, b.End ?? DateTime.MaxValue, BlockedTimeConflicts.Blocked(b.Instances, resource.Instances), b.Id, b.EventId))
+                .Select(b => new Occupation(b.Start, b.End ?? DateTime.MaxValue, b.BlockedCount(resource.Id, resource.Instances), b.Id, b.EventId))
                 .Concat(used.Select(b => new Occupation(b.Start, b.End, 1, EventId: b.EventId)))
                 .ToList();
             var blocking = EventAvailability.Blocking(resource.Instances, BlockedTimeConflicts.Blocked(instances, resource.Instances),

@@ -518,4 +518,32 @@ public sealed class DatabaseMigrationTests : IDisposable
             Assert.Equal(("Material", null, "Werkstoff"), (option.Name, option.DisplayName, option.Translations["de"].Name));
         }
     }
+
+    [Fact]
+    public async Task Instance_names_number_the_instances_of_resources_with_several()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.FindIndex(m => m.EndsWith("_InstanceNames")) - 1]);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "OpeningHoursSchedules" ("Id", "Name", "NormalizedName") VALUES (1, 'Lab', 'LAB');
+                INSERT INTO "ResourceGroups" ("Id", "Name", "NormalizedName") VALUES (1, '3D printers', '3D PRINTERS');
+                INSERT INTO "Resources" ("Id", "Name", "NormalizedName", "BookableByAll", "DefaultScheduleId", "EndRule", "Instances",
+                    "Price", "PriceUnit", "SlotMinutes", "BufferBeforeMinutes", "BufferAfterMinutes", "GroupId", "Overrides")
+                VALUES (1, 'Prusa MK4', 'PRUSA MK4', true, 1, 'WithinOpeningHours', 3, 0, 'Hour', 30, 0, 0, 1, 0),
+                       (2, 'Laser cutter', 'LASER CUTTER', true, 1, 'WithinOpeningHours', 1, 0, 'Hour', 30, 0, 0, 1, 0);
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var instances = await db.ResourceInstances.AsNoTracking().OrderBy(i => i.ResourceId).ThenBy(i => i.Position).ToListAsync();
+            Assert.Equal([(1, "1", 0), (1, "2", 1), (1, "3", 2)], instances.Select(i => (i.ResourceId, i.Name, i.Position)));
+        }
+    }
 }

@@ -6105,4 +6105,31 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Field_Col_Label" xml:space="preserve">
     <value>Bezeichnung</value>
   </data>
+  <data name="Res_Form_InstanceNames" xml:space="preserve">
+    <value>Namen der Instanzen</value>
+  </data>
+  <data name="Res_Form_InstanceName" xml:space="preserve">
+    <value>Instanz {0}</value>
+  </data>
+  <data name="Res_Form_RemoveInstance" xml:space="preserve">
+    <value>Instanz {0} entfernen</value>
+  </data>
+  <data name="Res_Err_InstanceNameRequired" xml:space="preserve">
+    <value>Name ist erforderlich.</value>
+  </data>
+  <data name="Res_Err_InstanceNameTooLong" xml:space="preserve">
+    <value>Höchstens {0} Zeichen.</value>
+  </data>
+  <data name="Res_Err_InstanceNameDuplicate" xml:space="preserve">
+    <value>Der Instanzname „{0}“ kommt doppelt vor.</value>
+  </data>
+  <data name="Res_Err_InstanceBlocked" xml:space="preserve">
+    <value>Instanz „{0}“ kann nicht entfernt werden: Die Sperrung „{1}“ ({2}) wählt sie aus.</value>
+  </data>
+  <data name="Blocked_SelectInstances" xml:space="preserve">
+    <value>Instanzen auswählen</value>
+  </data>
+  <data name="BlockedTime_Problem_InstanceRequired" xml:space="preserve">
+    <value>Wähle mindestens eine Instanz jeder Ressource mit mehreren Instanzen.</value>
+  </data>
 </root>

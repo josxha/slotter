@@ -47,11 +47,11 @@ public static class BackupCatalog
         [
             new("OpeningHoursSchedules"), new("OpeningHoursWeeklyWindows"), new("OpeningHoursExceptions"), new("OpeningHoursExceptionWindows"),
             new("ResourceGroups"), new("ResourceGroupRoles"), new("ResourceGroupRoleSchedules"), new("ResourceOptions"), new("ResourceOptionValues"), new("ResourceOptionValueRoles"),
-            new("Resources"), new("ResourceRoles"), new("ResourceRoleSchedules"), new("ResourceOptionAssignments"), new("BookingFields"),
+            new("Resources"), new("ResourceInstances"), new("ResourceRoles"), new("ResourceRoleSchedules"), new("ResourceOptionAssignments"), new("BookingFields"),
             new("BookingFieldAssignments"),
         ],
         [BackupSection.Budgets] = [new("Budgets"), new("BudgetMembers"), new("BudgetChanges")],
-        [BackupSection.BlockedTimes] = [new("BlockedTimes"), new("BlockedTimeResources")],
+        [BackupSection.BlockedTimes] = [new("BlockedTimes"), new("BlockedTimeResources"), new("BlockedTimeInstances")],
         [BackupSection.Events] =
         [
             new("Events"), new("EventResources"), new("EventChanges"), new("EventRegistrationRoles"), new("EventCompletionRoles"), new("EventQuestions"),

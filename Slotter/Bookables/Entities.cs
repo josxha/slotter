@@ -123,6 +123,12 @@ public class Resource : ITranslatable
     /// <summary>Number of parallel bookings.</summary>
     public int Instances { get; set; } = 1;
 
+    /// <summary>
+    /// Names of the instances by <see cref="ResourceInstance.Position"/>, one per instance if <see cref="Instances"/> is above one,
+    /// otherwise empty. Bookings are not assigned to instances; blocks may select them.
+    /// </summary>
+    public List<ResourceInstance> NamedInstances { get; set; } = [];
+
     /// <summary>The group. Required when saving; null only in rows not yet upgraded (<see cref="ResourceOverrides.Unmigrated"/>).</summary>
     public int? GroupId { get; set; }
 
@@ -332,6 +338,8 @@ public class Resource : ITranslatable
         Description = Description,
         Translations = Localized.CopyRenamed(Translations, renameTranslation ?? (n => n)),
         Instances = Instances,
+        NamedInstances = NamedInstances.OrderBy(i => i.Position)
+            .Select(i => new ResourceInstance { Name = i.Name, NormalizedName = i.NormalizedName, Position = i.Position }).ToList(),
         GroupId = GroupId,
         Group = Group,
         Overrides = Overrides,
@@ -343,6 +351,39 @@ public class Resource : ITranslatable
         FieldAssignments = FieldAssignments.OrderBy(a => a.Position)
             .Select(a => new BookingFieldAssignment { FieldId = a.FieldId, Position = a.Position, Required = a.Required }).ToList(),
     };
+}
+
+/// <summary>A named instance of a resource with several instances.</summary>
+public class ResourceInstance
+{
+    public const int NameMaxLength = 50;
+
+    public int Id { get; set; }
+
+    public int ResourceId { get; set; }
+
+    public string Name { get; set; } = "";
+
+    /// <summary>Trimmed, upper-case name for the unique index per resource.</summary>
+    public string NormalizedName { get; set; } = "";
+
+    public int Position { get; set; }
+
+    /// <summary>
+    /// The next free number as name for a new instance: the smallest positive number not used as a name in <paramref name="used"/>
+    /// (case-insensitive after trimming).
+    /// </summary>
+    public static string NextFreeName(IEnumerable<string> used)
+    {
+        var taken = used.Select(Resource.Normalize).ToHashSet();
+        var n = 1;
+        while (taken.Contains(n.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+        {
+            n++;
+        }
+
+        return n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
 }
 
 /// <summary>Role whose holders have booking access to a resource that overrides the access.</summary>

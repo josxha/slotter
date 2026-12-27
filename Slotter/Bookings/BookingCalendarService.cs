@@ -282,7 +282,7 @@ public sealed class BookingCalendarService(
                 var resourceBlocked = dayBlocked.Where(b => b.Resources.Any(r => r.ResourceId == resource.Id)).ToList();
                 foreach (var b in resourceBlocked)
                 {
-                    var count = BlockedTimeConflicts.Blocked(b.Instances, resource.Instances);
+                    var count = b.BlockedCount(resource.Id, resource.Instances);
                     var start = Clip(b.Start, from, to);
                     var end = Clip(b.End ?? dayEnd, from, to);
                     if (start >= end)
@@ -314,7 +314,7 @@ public sealed class BookingCalendarService(
                                 && day.AddMinutes(-Resource.MaxBufferMinutes) < b.End)
                     .Select(b => new BookedInterval(b.Start, b.End))
                     .ToList();
-                booked.AddRange(BlockedTimeQueries.Intervals(resourceBlocked, resource.Instances));
+                booked.AddRange(BlockedTimeQueries.Intervals(resourceBlocked, resource.Id, resource.Instances));
                 var freeSlots = slots
                     .Select(s => CalendarLayout.IsFree(s, resource.SlotMinutes, resource.Instances, open[resource.Id], booked, now,
                         party.IgnoresBuffers ? 0 : resource.BufferBeforeMinutes, party.IgnoresBuffers ? 0 : resource.BufferAfterMinutes))

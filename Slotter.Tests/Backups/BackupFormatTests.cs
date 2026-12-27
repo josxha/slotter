@@ -185,6 +185,25 @@ public sealed class BackupFormatTests
     }
 
     [Fact]
+    public void Version_14_resources_with_several_instances_get_numbered_instances()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is InstanceNamesUpgrade);
+        var several = new BackupRecord("Resources", new JsonObject { ["Id"] = 7, ["Instances"] = 2 });
+        var single = new BackupRecord("Resources", new JsonObject { ["Id"] = 8, ["Instances"] = 1 });
+        var block = new BackupRecord("BlockedTimes", new JsonObject { ["Id"] = 1 });
+
+        var records = upgrade.Upgrade(several).ToList();
+
+        Assert.Equal(14, upgrade.FromVersion);
+        Assert.Same(several, records[0]);
+        Assert.Equal([(7001, 7, "1", 0), (7002, 7, "2", 1)], records.Skip(1).Select(r =>
+            (r.Row["Id"]!.GetValue<int>(), r.Row["ResourceId"]!.GetValue<int>(), r.Row["Name"]!.GetValue<string>(), r.Row["Position"]!.GetValue<int>())));
+        Assert.All(records.Skip(1), r => Assert.Equal("ResourceInstances", r.Table));
+        Assert.Same(single, Assert.Single(upgrade.Upgrade(single)));
+        Assert.Same(block, Assert.Single(upgrade.Upgrade(block)));
+    }
+
+    [Fact]
     public void Dependencies_are_added_and_reported()
     {
         Assert.Equal([BackupSection.Roles, BackupSection.Users, BackupSection.Resources, BackupSection.Budgets, BackupSection.Bookings],

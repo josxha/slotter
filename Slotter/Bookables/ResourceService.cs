@@ -30,7 +30,12 @@ public sealed record ResourceSummary(
     int Instances,
     string DefaultSchedule,
     bool BookableByAll,
-    IReadOnlyList<string> AccessRoles);
+    IReadOnlyList<string> AccessRoles,
+    IReadOnlyList<NamedItem<int>>? NamedInstances = null)
+{
+    /// <summary>Named instances by position; empty for a resource with one instance.</summary>
+    public IReadOnlyList<NamedItem<int>> InstanceNames => NamedInstances ?? [];
+}
 
 public sealed record NamedItem<TId>(TId Id, string Name);
 
@@ -43,19 +48,21 @@ public sealed class ResourceService(
     PermissionStore permissionStore,
     OpeningHoursService openingHours,
     IEventRecorder events,
-    IOptions<Configuration.AppOptions> app)
+    IOptions<Configuration.AppOptions> app,
+    Bookings.LocalClock clock)
 {
     /// <summary>All resources sorted by group name, then by name, with the settings that apply.</summary>
     public async Task<List<ResourceSummary>> GetAllAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var resources = await db.Resources.AsNoTracking().AsSplitQuery().ToListAsync(ct);
+        var resources = await db.Resources.AsNoTracking().Include(r => r.NamedInstances).AsSplitQuery().ToListAsync(ct);
         var schedules = await db.OpeningHoursSchedules.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Name, ct);
         var roles = await db.Roles.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r.Name ?? "", ct);
         return resources
             .Select(r => new ResourceSummary(r.Id, r.LocalName(), r.GroupId, r.Group?.LocalName(), r.Price, r.PriceUnit, r.Instances,
                 schedules.GetValueOrDefault(r.DefaultScheduleId, ""), r.BookableByAll,
-                r.BookableByAll ? [] : r.AccessRoleIds.Select(id => roles.GetValueOrDefault(id, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList()))
+                r.BookableByAll ? [] : r.AccessRoleIds.Select(id => roles.GetValueOrDefault(id, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
+                r.NamedInstances.OrderBy(i => i.Position).Select(i => new NamedItem<int>(i.Id, i.Name)).ToList()))
             .OrderBy(r => r.Group is null)
             .ThenBy(r => r.Group, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -70,10 +77,12 @@ public sealed class ResourceService(
             .Include(r => r.Options).ThenInclude(a => a.Option!).ThenInclude(o => o.Values).ThenInclude(v => v.Roles)
             .Include(r => r.FieldAssignments).ThenInclude(a => a.Field)
             .Include(r => r.Group!).ThenInclude(g => g.FieldAssignments).ThenInclude(a => a.Field)
+            .Include(r => r.NamedInstances)
             .AsSplitQuery()
             .FirstOrDefaultAsync(r => r.Id == id, ct);
         if (resource is not null)
         {
+            resource.NamedInstances.Sort((a, b) => a.Position.CompareTo(b.Position));
             resource.FieldAssignments.Sort((a, b) => a.Position.CompareTo(b.Position));
             resource.Group?.FieldAssignments.Sort((a, b) => a.Position.CompareTo(b.Position));
             resource.Options = resource.Options.OrderBy(a => a.Option?.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -216,6 +225,7 @@ public sealed class ResourceService(
                 .Include(r => r.OwnAccessRoles)
                 .Include(r => r.OwnRoleSchedules)
                 .Include(r => r.FieldAssignments)
+                .Include(r => r.NamedInstances)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(r => r.Id == input.Id, ct);
             if (existing is null)
@@ -224,6 +234,10 @@ public sealed class ResourceService(
             }
 
             entity = existing;
+            if (await BlockedInstanceRemovedAsync(db, input, existing, ct) is { } blockedIssue)
+            {
+                return blockedIssue;
+            }
         }
 
         Copy(input, entity);
@@ -238,6 +252,8 @@ public sealed class ResourceService(
 
         try
         {
+            // Saves in steps when instances are removed or renamed; all steps run in the transaction.
+            await SyncInstancesAsync(db, input, entity, ct);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
@@ -438,6 +454,85 @@ public sealed class ResourceService(
         var used = (await db.ResourceOptions.Where(o => names.Contains(o.NormalizedName)).Select(o => o.NormalizedName).ToListAsync(ct)).ToHashSet();
         var index = names.FindIndex(used.Contains);
         return index < 0 ? null : ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.NewOption(index), input.NewOptions[index].Name);
+    }
+
+    /// <summary>
+    /// Error at the first instance of <paramref name="existing"/> that <paramref name="input"/> removes while a block that has not ended
+    /// selects it, otherwise null. Instances keep their id in the input; one without a matching id is removed.
+    /// </summary>
+    private async Task<ResourceResult?> BlockedInstanceRemovedAsync(ApplicationDbContext db, Resource input, Resource existing, CancellationToken ct)
+    {
+        var kept = input.NamedInstances.Select(i => i.Id).Where(id => id != 0).ToHashSet();
+        var removed = existing.NamedInstances.Where(i => !kept.Contains(i.Id)).Select(i => i.Id).ToList();
+        if (removed.Count == 0)
+        {
+            return null;
+        }
+
+        var now = clock.Now;
+        var blocking = await db.BlockedTimeInstances.AsNoTracking()
+            .Where(i => i.InstanceId != null && removed.Contains(i.InstanceId.Value))
+            .Join(db.BlockedTimes.IgnoreAutoIncludes().Where(b => b.End == null || b.End > now), i => i.BlockedTimeId, b => b.Id,
+                (i, b) => new { i.InstanceName, b.Reason, b.Start, b.End })
+            .OrderBy(x => x.Start)
+            .FirstOrDefaultAsync(ct);
+        return blocking is null
+            ? null
+            : ResourceResult.Fail(ResourceIssueCodes.InstanceBlocked, ResourceFields.Instances, blocking.InstanceName, blocking.Reason,
+                new PeriodArg(blocking.Start, blocking.End));
+    }
+
+    /// <summary>
+    /// Brings the instances of <paramref name="entity"/> in line with <paramref name="input"/>, keeping ids, and updates the instance
+    /// names stored with selected instances of blocks. Renames go through a temporary name first, so swapped names do not hit the
+    /// unique index.
+    /// </summary>
+    private static async Task SyncInstancesAsync(ApplicationDbContext db, Resource input, Resource entity, CancellationToken ct)
+    {
+        var wanted = input.NamedInstances;
+        var renamed = new List<ResourceInstance>();
+        entity.NamedInstances.RemoveAll(e => wanted.All(w => w.Id != e.Id));
+        foreach (var w in wanted)
+        {
+            var target = w.Id == 0 ? null : entity.NamedInstances.FirstOrDefault(e => e.Id == w.Id);
+            if (target is null)
+            {
+                entity.NamedInstances.Add(new ResourceInstance { Name = w.Name, NormalizedName = w.NormalizedName, Position = w.Position });
+                continue;
+            }
+
+            target.Position = w.Position;
+            if (target.Name != w.Name)
+            {
+                renamed.Add(target);
+            }
+        }
+
+        if (renamed.Count == 0 && entity.Id != 0)
+        {
+            // New rows may reuse names of removed ones; deletes must reach the database first.
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+
+        foreach (var instance in renamed)
+        {
+            instance.NormalizedName = $"\u0001{instance.Id}";
+        }
+
+        if (entity.Id != 0)
+        {
+            await db.SaveChangesAsync(ct);
+        }
+
+        foreach (var instance in renamed)
+        {
+            var w = wanted.First(x => x.Id == instance.Id);
+            instance.Name = w.Name;
+            instance.NormalizedName = w.NormalizedName;
+            await db.BlockedTimeInstances.Where(b => b.InstanceId == instance.Id)
+                .ExecuteUpdateAsync(u => u.SetProperty(b => b.InstanceName, w.Name), ct);
+        }
     }
 
     private static void Copy(Resource from, Resource to)

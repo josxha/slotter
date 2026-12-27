@@ -202,6 +202,8 @@ block-management-ui: Save over a booking
 block-management-ui: Search by reason
 block-management-ui: Select a group
 block-management-ui: Without permission
+block-management-ui: Select an instance
+block-management-ui: Selected instances in the list
 blocks: Administrator
 blocks: Book a blocked resource
 blocks: Booking in the period
@@ -228,6 +230,11 @@ blocks: Only the reason changed
 blocks: Two blocks over one booking
 blocks: Two partial blocks
 blocks: Until further notice
+blocks: Instance in a current block
+blocks: Instance in an ended block
+blocks: Resource without selected instance
+blocks: Same instance blocked twice
+blocks: Selected instance blocked
 booking-attributes: Definition removed
 booking-attributes: Localized label
 booking-attributes: Required checkbox not checked
@@ -295,6 +302,7 @@ booking-calendar: Valid selection opens the booking page
 booking-calendar: Viewer
 booking-calendar: Viewer without permissions
 booking-calendar: Week without weekend
+booking-calendar: Selected instance blocked
 booking-completion: Before the end
 booking-completion: Checklist of parts
 booking-completion: Device returned with a defect
@@ -406,6 +414,7 @@ booking-ui: User required first
 booking-ui: User without booking permission
 booking-ui: Values of the booking's user
 booking-ui: Without book for others
+booking-ui: Selected instance blocked
 bookings: Adjacent booking
 bookings: Booking and blocked instance
 bookings: Booking into a buffer
@@ -993,6 +1002,9 @@ resource-management-ui: New resource shows group values
 resource-management-ui: Override the opening hours in the form
 resource-management-ui: Turn an override off in the form
 resource-management-ui: Set the opening hours of a group
+resource-management-ui: Add instances
+resource-management-ui: One instance has no name field
+resource-management-ui: Remove a named instance
 resource-options: Booking rules in the list
 resource-options: Create an option
 resource-options: Day price in the option list
@@ -1091,6 +1103,10 @@ resources: Override the opening hours
 resources: Deadline change applies
 resources: Slot length change applies
 resources: Override turned off
+resources: Back to one instance
+resources: Duplicate instance name
+resources: Name instances
+resources: Same instance name in two resources
 role-management-ui: Add a member by full name
 role-management-ui: Administrator read-only
 role-management-ui: Cancel member removal

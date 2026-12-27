@@ -11,7 +11,7 @@ A resource takes its booking settings from its [resource group](resource-groups.
 | Setting | Meaning |
 |---|---|
 | Name and group | The name users see, and the [resource group](resource-groups.md) it belongs to. |
-| Instances | How many identical units can be booked at the same time, e.g. 2 printers of the same model. |
+| Instances | How many identical units can be booked at the same time, e.g. 2 printers of the same model. With more than one, each instance has a name, e.g. "Left" and "Right", so staff can block a single unit. Bookings are not tied to an instance: users book one of them. |
 | Price | Per hour or per day, in the instance currency. 0 for free resources. |
 | Slot length | Bookings start and end on this grid, e.g. every 30 minutes. With 1 day the resource is lent by the day. |
 | Minimum duration | Shortest booking, e.g. 1 hour. |

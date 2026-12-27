@@ -50,7 +50,32 @@ else if (loaded)
                 </div>
 
                 <MudSwitch T="bool" @bind-Value="allInstances" Color="Color.Primary" Label="@L["Blocked_AllInstances"]"/>
-                @if (!allInstances)
+                @if (!allInstances && NamedResources.Count > 0)
+                {
+                    <MudSwitch T="bool" @bind-Value="selectInstances" Color="Color.Primary" Label="@L["Blocked_SelectInstances"]"/>
+                }
+                @if (!allInstances && selectInstances && NamedResources.Count > 0)
+                {
+                    <MudStack Spacing="1" data-testid="instance-selection">
+                        @foreach (var resource in NamedResources)
+                        {
+                            var r = resource;
+                            <MudChipSet T="int" SelectionMode="SelectionMode.MultiSelection" SelectedValues="SelectedOf(r)"
+                                        SelectedValuesChanged="ids => SelectInstances(r, ids)" aria-label="@r.Name">
+                                <MudText Typo="Typo.body2" Class="mr-2" Inline="true">@r.Name</MudText>
+                                @foreach (var instance in r.InstanceNames)
+                                {
+                                    <MudChip T="int" Value="instance.Id" Text="@instance.Name" Variant="Variant.Outlined"/>
+                                }
+                            </MudChipSet>
+                        }
+                        @if (HasError(BlockedTimeFields.Instances))
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Error">@ErrorText(BlockedTimeFields.Instances)</MudText>
+                        }
+                    </MudStack>
+                }
+                else if (!allInstances)
                 {
                     <MudNumericField T="int" @bind-Value="instances" Label="@L["Blocked_Field_Instances"]" Min="1" Max="MaxInstances"
                                      HelperText="@L["Blocked_InstancesHelp"]" Style="max-width: 14rem"
@@ -147,6 +172,8 @@ else if (loaded)
     private DateTime? endDate;
     private TimeSpan? endTime;
     private bool allInstances = true;
+    private bool selectInstances;
+    private HashSet<int> selectedInstances = [];
     private int instances = 1;
     private string? reason;
     private List<BlockedTimeProblem> problems = [];
@@ -204,7 +231,9 @@ else if (loaded)
         (startDate, startTime) = (item.Start.Date, item.Start.TimeOfDay);
         openEnd = item.End is null;
         (endDate, endTime) = (item.End?.Date, item.End?.TimeOfDay);
-        allInstances = item.Instances is null;
+        selectInstances = item.Selected.Count > 0;
+        selectedInstances = item.Selected.Select(i => i.InstanceId).OfType<int>().ToHashSet();
+        allInstances = item.Instances is null && !selectInstances;
         instances = Math.Min(item.Instances ?? 1, MaxInstances);
         reason = item.Reason;
     }
@@ -220,6 +249,19 @@ else if (loaded)
         instances = Math.Min(instances, MaxInstances);
     }
 
+    /// <summary>Selected resources with several (named) instances.</summary>
+    private List<ResourceSummary> NamedResources =>
+        resources.Where(r => selected.Contains(r.Id) && r.InstanceNames.Count > 1).ToList();
+
+    private IReadOnlyCollection<int> SelectedOf(ResourceSummary resource) =>
+        resource.InstanceNames.Select(i => i.Id).Where(selectedInstances.Contains).ToList();
+
+    private void SelectInstances(ResourceSummary resource, IReadOnlyCollection<int>? ids)
+    {
+        selectedInstances.ExceptWith(resource.InstanceNames.Select(i => i.Id));
+        selectedInstances.UnionWith(ids ?? []);
+    }
+
     /// <summary>Most instances among the selected resources: a larger number blocks no more than all of them.</summary>
     private int MaxInstances =>
         resources.Where(r => selected.Contains(r.Id)).Select(r => r.Instances).DefaultIfEmpty(BlockedTime.MaxInstances).Max();
@@ -228,7 +270,10 @@ else if (loaded)
     {
         var start = (startDate ?? Clock.Now.Date) + (startTime ?? TimeSpan.Zero);
         DateTime? end = openEnd ? null : (endDate ?? startDate ?? Clock.Now.Date) + (endTime ?? TimeSpan.Zero);
-        return new BlockedTimeInput(selected.ToList(), start, end, allInstances ? null : instances, reason);
+        var instanceIds = !allInstances && selectInstances && NamedResources.Count > 0
+            ? NamedResources.SelectMany(r => r.InstanceNames.Select(i => i.Id)).Where(selectedInstances.Contains).ToList()
+            : null;
+        return new BlockedTimeInput(selected.ToList(), start, end, allInstances ? null : instances, reason, instanceIds);
     }
 
     private async Task SaveAsync()

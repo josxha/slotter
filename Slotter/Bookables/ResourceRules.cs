@@ -6,6 +6,9 @@ namespace Slotter.Bookables;
 /// </summary>
 public sealed record ResourceIssue(string Code, string Field, params object[] Args);
 
+/// <summary>A period as argument of a <see cref="ResourceIssue"/>; shown like the period of a block.</summary>
+public sealed record PeriodArg(DateTime Start, DateTime? End);
+
 public static class ResourceIssueCodes
 {
     public const string NameRequired = "NameRequired";
@@ -14,6 +17,10 @@ public static class ResourceIssueCodes
     public const string DescriptionTooLong = "DescriptionTooLong";
     public const string PriceInvalid = "PriceInvalid";
     public const string InstancesOutOfRange = "InstancesOutOfRange";
+    public const string InstanceNameRequired = "InstanceNameRequired";
+    public const string InstanceNameTooLong = "InstanceNameTooLong";
+    public const string InstanceNameDuplicate = "InstanceNameDuplicate";
+    public const string InstanceBlocked = "InstanceBlocked";
     public const string SlotLengthInvalid = "SlotLengthInvalid";
     public const string MinDurationInvalid = "MinDurationInvalid";
     public const string CancellationDeadlineInvalid = "CancellationDeadlineInvalid";
@@ -84,6 +91,10 @@ public static class ResourceFields
     public const string General = "";
 
     public const string RoleSchedulePrefix = "RoleSchedule[";
+    public const string InstancePrefix = "Instance[";
+
+    public static string Instance(int index) => $"{InstancePrefix}{index}]";
+
     public const string OptionPrefix = "Option[";
     public const string NewOptionPrefix = "NewOption[";
     public const string Values = "Values";
@@ -157,6 +168,51 @@ public static class ResourceRules
     public static bool IsValidValuePrice(decimal price, PriceMode mode) =>
         mode == PriceMode.Adds ? IsValidPrice(Math.Abs(price)) : IsValidPrice(price);
 
+    /// <summary>
+    /// Instance names: none for one instance; otherwise one per instance, trimmed, required, at most
+    /// <see cref="ResourceInstance.NameMaxLength"/> characters, unique case-insensitively. Missing names are added with the next free
+    /// number, extra ones removed from the end; positions follow the list order.
+    /// </summary>
+    public static void NormalizeAndValidateInstances(Resource r, List<ResourceIssue> issues)
+    {
+        if (r.Instances == 1)
+        {
+            r.NamedInstances.Clear();
+            return;
+        }
+
+        if (r.NamedInstances.Count > r.Instances)
+        {
+            r.NamedInstances.RemoveRange(r.Instances, r.NamedInstances.Count - r.Instances);
+        }
+
+        while (r.NamedInstances.Count < r.Instances)
+        {
+            r.NamedInstances.Add(new ResourceInstance { Name = ResourceInstance.NextFreeName(r.NamedInstances.Select(i => i.Name)) });
+        }
+
+        var seen = new HashSet<string>();
+        for (var i = 0; i < r.NamedInstances.Count; i++)
+        {
+            var instance = r.NamedInstances[i];
+            instance.Name = instance.Name.Trim();
+            instance.NormalizedName = Resource.Normalize(instance.Name);
+            instance.Position = i;
+            if (instance.Name.Length == 0)
+            {
+                issues.Add(new(ResourceIssueCodes.InstanceNameRequired, ResourceFields.Instance(i)));
+            }
+            else if (instance.Name.Length > ResourceInstance.NameMaxLength)
+            {
+                issues.Add(new(ResourceIssueCodes.InstanceNameTooLong, ResourceFields.Instance(i), ResourceInstance.NameMaxLength));
+            }
+            else if (!seen.Add(instance.NormalizedName))
+            {
+                issues.Add(new(ResourceIssueCodes.InstanceNameDuplicate, ResourceFields.Instance(i), instance.Name));
+            }
+        }
+    }
+
     public static bool IsValidSlotLength(int minutes) =>
         minutes is >= Resource.MinSlotMinutes and <= Resource.MaxSlotMinutes && 1440 % minutes == 0;
 
@@ -189,6 +245,10 @@ public static class ResourceRules
         if (r.Instances is < 1 or > Resource.MaxInstances)
         {
             issues.Add(new(ResourceIssueCodes.InstancesOutOfRange, ResourceFields.Instances, 1, Resource.MaxInstances));
+        }
+        else
+        {
+            NormalizeAndValidateInstances(r, issues);
         }
 
         if (r.GroupId is null)

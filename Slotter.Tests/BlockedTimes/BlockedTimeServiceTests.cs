@@ -169,6 +169,87 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
             Codes(await Bookings.CreateAsync(P(Anna), Request(Anna, At(Monday, "15:00"), At(Monday, "16:00"), printer))));
     }
 
+    private async Task<(int Printer, List<int> Instances)> PrinterAsync(int instances)
+    {
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = instances);
+        return (printer, (await Resources.GetAsync(printer))!.NamedInstances.Select(i => i.Id).ToList());
+    }
+
+    [Fact]
+    public async Task Selected_instances_are_counted_once_across_overlapping_blocks()
+    {
+        await InitAsync();
+        var (printer, instances) = await PrinterAsync(3);
+        await BlockAsync(Input(At(Monday, "08:00"), At(Monday, "18:00"), "Broken nozzle", printer) with { InstanceIds = [instances[0]] });
+        await BlockAsync(Input(At(Monday, "13:00"), At(Monday, "15:00"), "Firmware", printer) with { InstanceIds = [instances[0], instances[1]] });
+
+        // 13:00–15:00 two instances are blocked, one is free.
+        await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), printer);
+        Assert.Equal([BookingProblemCode.Blocked],
+            Codes(await Bookings.CreateAsync(P(Anna), Request(Anna, At(Monday, "13:30"), At(Monday, "14:30"), printer))));
+        await BookAsync(Anna, At(Monday, "16:00"), At(Monday, "17:00"), printer);
+    }
+
+    [Fact]
+    public async Task Selected_instances_and_a_number_add_up()
+    {
+        await InitAsync();
+        var (printer, instances) = await PrinterAsync(3);
+        await BlockAsync(Input(At(Monday, "08:00"), At(Monday, "18:00"), "Broken nozzle", printer) with { InstanceIds = [instances[0]] });
+        var booking = await BookAsync(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), printer);
+
+        var result = await _service.SaveAsync(Admin, null, null,
+            Input(At(Monday, "08:00"), At(Monday, "18:00"), "Calibration", printer) with { Instances = 2 });
+
+        Assert.Equal((true, 1), (result.Succeeded, result.ConflictCount));
+        Assert.Equal([booking], await ConflictsAsync(result.Id!.Value));
+    }
+
+    [Fact]
+    public async Task Selected_instances_are_stored_and_listed_with_their_names()
+    {
+        await InitAsync();
+        var (printer, instances) = await PrinterAsync(3);
+        var laser = await CreateResourceAsync("Laser cutter");
+
+        var id = await BlockAsync(Input(At(Monday, "08:00"), null, "Broken nozzle", printer, laser) with { Instances = 2, InstanceIds = [instances[2], instances[0]] });
+
+        var item = (await _service.GetAsync(Admin, id))!;
+        Assert.Null(item.Instances);
+        Assert.Equal([(printer, (int?)instances[0], "1"), (printer, instances[2], "3")], item.Selected.Select(i => (i.ResourceId, i.InstanceId, i.Name)));
+        var created = (await F.EventsAsync()).Single(e => e.Type == EventTypes.Resources.BlockedTimeCreated);
+        var current = (await _service.GetAsync(Admin, id))!;
+        await _service.SaveAsync(Admin, id, current.ChangedAt, Input(At(Monday, "08:00"), null, "Broken nozzle", printer, laser) with { InstanceIds = [instances[1]] });
+        var changed = (await F.EventsAsync()).Single(e => e.Type == EventTypes.Resources.BlockedTimeChanged);
+        Assert.Equal("Instances: Prusa MK4: 1, 3 → Prusa MK4: 2", changed.Details[EventDetailKeys.Changes]);
+        Assert.NotNull(created);
+    }
+
+    [Fact]
+    public async Task Selected_mode_needs_an_instance_of_each_resource_with_several()
+    {
+        await InitAsync();
+        var (printer, _) = await PrinterAsync(2);
+        var laser = await CreateResourceAsync("Laser cutter");
+
+        var result = await _service.SaveAsync(Admin, null, null, Input(At(Monday, "08:00"), null, "x", printer, laser) with { InstanceIds = [] });
+
+        Assert.Equal(new BlockedTimeProblem(BlockedTimeProblemCode.InstanceRequired, BlockedTimeFields.Instances), Assert.Single(result.Problems));
+    }
+
+    [Fact]
+    public async Task Booking_page_shows_selected_instances_as_a_hint()
+    {
+        await InitAsync();
+        var (printer, instances) = await PrinterAsync(2);
+        await BlockAsync(Input(At(Monday, "08:00"), At(Monday, "18:00"), "Broken nozzle", printer) with { InstanceIds = [instances[1]] });
+
+        var notice = Assert.Single(await Bookings.GetBlockedTimesAsync([printer], Monday, Monday.AddDays(7)));
+
+        Assert.Equal(("Prusa MK4 2", "Broken nozzle"), (notice.Subject, notice.Reason));
+        Assert.False(notice.ConflictsWith(printer, At(Monday, "10:00"), At(Monday, "11:00")));
+    }
+
     [Fact]
     public async Task Conflicting_bookings_are_kept_counted_and_listed()
     {

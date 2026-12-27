@@ -48,11 +48,27 @@ else if (resource is not null)
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="12" sm="4">
-                        <MudNumericField T="int" @bind-Value="resource.Instances" Label="@L["Res_Form_Instances"]" HelperText="@L["Res_Form_InstancesHelp"]"
-                                         Min="1" Max="Resource.MaxInstances"
+                        <MudNumericField T="int" Value="resource.Instances" ValueChanged="SetInstances" Label="@L["Res_Form_Instances"]"
+                                         HelperText="@L["Res_Form_InstancesHelp"]" Min="1" Max="Resource.MaxInstances" data-testid="instances"
                                          Error="@HasError(ResourceFields.Instances)" ErrorText="@ErrorText(ResourceFields.Instances)"/>
                     </MudItem>
                 </MudGrid>
+                @if (resource.Instances > 1)
+                {
+                    <MudText Typo="Typo.subtitle2">@L["Res_Form_InstanceNames"]</MudText>
+                    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" data-testid="instance-names">
+                        @for (var i = 0; i < resource.NamedInstances.Count; i++)
+                        {
+                            var index = i;
+                            var instance = resource.NamedInstances[index];
+                            <MudTextField T="string" @bind-Value="instance.Name" Label="@L["Res_Form_InstanceName", index + 1]"
+                                          MaxLength="ResourceInstance.NameMaxLength" Style="max-width: 12rem" data-testid="instance-name"
+                                          Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Close"
+                                          AdornmentAriaLabel="@L["Res_Form_RemoveInstance", instance.Name]" OnAdornmentClick="() => RemoveInstance(index)"
+                                          Error="@HasError(ResourceFields.Instance(index))" ErrorText="@ErrorText(ResourceFields.Instance(index))"/>
+                        }
+                    </MudStack>
+                }
             </MudStack>
         </MudPaper>
 
@@ -221,6 +237,11 @@ else if (resource is not null)
             resource = new Resource { GroupId = groups.Count == 1 ? groups[0].Id : null };
         }
 
+        if (resource is not null)
+        {
+            SetInstances(resource.Instances);
+        }
+
         group = resource?.GroupId is { } groupId ? await Service.GetGroupAsync(groupId) : null;
         settings = resource is null ? new() : SettingsModel.From(resource);
         newOptions = new NewOptionRows(resource?.NewOptions ?? []);
@@ -274,6 +295,38 @@ else if (resource is not null)
 
     private bool IsMissing(string culture) =>
         TranslationRules.MissingFields(resource!.Name, resource.Description, resource.Translations, culture).Any();
+
+    /// <summary>Sets the number of instances: adds instances named with the next free numbers or removes them from the end.</summary>
+    private void SetInstances(int count)
+    {
+        resource!.Instances = count;
+        if (count is < 2 or > Resource.MaxInstances)
+        {
+            if (count < 2)
+            {
+                resource.NamedInstances.Clear();
+            }
+
+            return;
+        }
+
+        if (resource.NamedInstances.Count > count)
+        {
+            resource.NamedInstances.RemoveRange(count, resource.NamedInstances.Count - count);
+        }
+
+        while (resource.NamedInstances.Count < count)
+        {
+            resource.NamedInstances.Add(new ResourceInstance { Name = ResourceInstance.NextFreeName(resource.NamedInstances.Select(i => i.Name)) });
+        }
+    }
+
+    private void RemoveInstance(int index)
+    {
+        resource!.NamedInstances.RemoveAt(index);
+        errors = errors.Where(e => !e.Field.StartsWith(ResourceFields.InstancePrefix, StringComparison.Ordinal)).ToList();
+        SetInstances(resource.NamedInstances.Count);
+    }
 
     private bool HasError(string field) => errors.Any(e => e.Field == field);
 

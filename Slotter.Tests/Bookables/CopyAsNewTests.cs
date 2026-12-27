@@ -22,7 +22,7 @@ public class CopyAsNewTests
             typeof(Resource),
             ["Name", "Description", "Price", "PriceUnit", "Instances", "SlotMinutes", "MinDurationMinutes", "BufferBeforeMinutes", "BufferAfterMinutes", "DefaultScheduleId", "EndRule",
                 "CancellationDeadlineMinutes", "GroupId", "Group", "BookableByAll", "Overrides", "Own", "OwnDefaultScheduleId", "OwnAccessRoles", "OwnRoleSchedules", "Options",
-                "FieldAssignments", "Translations"],
+                "FieldAssignments", "Translations", "NamedInstances"],
             ["Id", "NormalizedName", "NewOptions"]
         },
         { typeof(ResourceRole), ["RoleId"], ["ResourceId"] },

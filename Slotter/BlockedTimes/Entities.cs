@@ -34,6 +34,21 @@ public class BlockedTime
 
     public List<BlockedTimeResource> Resources { get; set; } = [];
 
+    /// <summary>
+    /// Selected instances. If a resource has rows here, exactly these instances of it are blocked and <see cref="Instances"/> is null;
+    /// a resource without rows has <see cref="Instances"/> blocked.
+    /// </summary>
+    public List<BlockedTimeInstance> SelectedInstances { get; set; } = [];
+
+    /// <summary>Instances of <paramref name="resourceId"/> (with <paramref name="instances"/> instances) this block blocks.</summary>
+    public int BlockedCount(int resourceId, int instances)
+    {
+        var selected = SelectedInstances.Where(i => i.ResourceId == resourceId).ToList();
+        return selected.Count == 0
+            ? BlockedTimeConflicts.Blocked(Instances, instances)
+            : Math.Min(selected.Select(i => i.Key).Distinct().Count(), instances);
+    }
+
     /// <summary>Set if the blocked time belongs to an event; it is then changed only through the event.</summary>
     public int? EventId { get; set; }
 }
@@ -45,4 +60,22 @@ public class BlockedTimeResource
     public int ResourceId { get; set; }
 
     public Resource? Resource { get; set; }
+}
+
+/// <summary>An instance selected by a blocked time. <see cref="InstanceName"/> keeps the name after the instance was removed.</summary>
+public class BlockedTimeInstance
+{
+    public int Id { get; set; }
+
+    public int BlockedTimeId { get; set; }
+
+    public int ResourceId { get; set; }
+
+    /// <summary>Null after the instance was removed from its resource.</summary>
+    public int? InstanceId { get; set; }
+
+    public string InstanceName { get; set; } = "";
+
+    /// <summary>Identifies the instance for counting; a removed instance counts by its row.</summary>
+    public string Key => InstanceId is { } id ? $"i{id}" : $"r{Id}";
 }

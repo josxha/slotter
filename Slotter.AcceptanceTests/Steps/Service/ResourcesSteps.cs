@@ -203,6 +203,65 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
         ExpectRejected(ResourceIssueCodes.SlotLengthInvalid, ResourceFields.SlotMinutes);
     }
 
+    // --- Instance names ---
+
+    private static string[] Names(string list) => [.. System.Text.RegularExpressions.Regex.Matches(list, @"""([^""]+)""").Select(m => m.Groups[1].Value)];
+
+    private async Task<Resource> NamedAsync(string name, string[] instances)
+    {
+        var resource = await NewAsync(name);
+        resource.Instances = instances.Length;
+        resource.NamedInstances = [.. instances.Select(n => new ResourceInstance { Name = n })];
+        return resource;
+    }
+
+    private async Task<string[]> InstanceNamesAsync(string name)
+    {
+        await using var db = await driver.DbAsync();
+        var id = await db.Resources.Where(r => r.Name == name).Select(r => r.Id).SingleAsync();
+        return await db.ResourceInstances.Where(i => i.ResourceId == id).OrderBy(i => i.Position).Select(i => i.Name).ToArrayAsync();
+    }
+
+    [When(@"^an authorized user saves ""([^""]+)"" with the instances ((?:""[^""]*""(?:, | and )?)+)$")]
+    public async Task SavesWithInstances(string name, string list) => await SaveAsync(await NamedAsync(name, Names(list)));
+
+    [Given(@"^""([^""]+)"" has (?:an instance|the instances) ((?:""[^""]+""(?:, | and )?)+)$")]
+    public async Task HasInstances(string name, string list)
+    {
+        var instances = Names(list);
+        // A single named instance needs a second one: one instance has no name.
+        var result = await SaveAsync(await NamedAsync(name, instances.Length == 1 ? [instances[0], instances[0] + "b"] : instances));
+        Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+    }
+
+    [Then(@"^""([^""]+)"" has (\d+) instances named ""([^""]+)"" and ""([^""]+)""$")]
+    public async Task HasNamedInstances(string name, int count, string first, string second)
+    {
+        Assert.True(_save!.Succeeded, string.Join(", ", _save.Errors.Select(e => e.Code)));
+        Assert.Equal(count, (await LoadAsync(name)).Instances);
+        Assert.Equal([first, second], await InstanceNamesAsync(name));
+    }
+
+    [Then(@"^the save is rejected with a message at the second instance name$")]
+    public void RejectedAtSecondInstance() => ExpectRejected(ResourceIssueCodes.InstanceNameDuplicate, ResourceFields.Instance(1));
+
+    [When(@"^an authorized user removes ""([^""]+)"" and saves$")]
+    public async Task RemovesAndSaves(string instance)
+    {
+        var loaded = (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(_save!.Id!.Value)))!;
+        loaded.NamedInstances.RemoveAll(i => i.Name == instance);
+        loaded.Instances = loaded.NamedInstances.Count;
+        await SaveAsync(loaded);
+    }
+
+    [Then(@"^""([^""]+)"" has 1 instance without a name$")]
+    public async Task OneInstanceWithoutName(string name)
+    {
+        Assert.True(_save!.Succeeded, string.Join(", ", _save.Errors.Select(e => e.Code)));
+        Assert.Equal(1, (await LoadAsync(name)).Instances);
+        Assert.Empty(await InstanceNamesAsync(name));
+    }
+
     [Then(@"^the save succeeds$")]
     public void SaveSucceeds() => Assert.True(_save!.Succeeded, string.Join(", ", _save.Errors.Select(e => e.Code)));
 

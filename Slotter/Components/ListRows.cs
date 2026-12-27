@@ -21,12 +21,21 @@ public static class ListRows
     /// <summary>Reason of a blocked time; the event name for blocked times of an event.</summary>
     public static string Reason(BlockedTimeSummary b) => b.Event?.Name ?? b.Reason;
 
-    /// <summary>Blocked time list: searches resources, reason and creator.</summary>
-    public static bool Matches(string? term, BlockedTimeSummary b, IStringLocalizer l) =>
-        ListSearch.Matches(term, Resources(b), Reason(b), Person(b.CreatedBy, l));
+    /// <summary>Selected instances of a blocked time per resource, e.g. "Prusa MK4: 1, 3"; empty without selected instances.</summary>
+    public static string SelectedInstances(BlockedTimeSummary b) =>
+        string.Join("; ", b.Selected.GroupBy(i => i.ResourceId).Select(g =>
+        {
+            var index = b.ResourceIds.ToList().IndexOf(g.Key);
+            var resource = index >= 0 ? b.Resources[index] : "";
+            return $"{resource}: {string.Join(", ", g.Select(i => i.Name))}";
+        }));
 
-    /// <summary>Sort key of blocked instances; "all instances" sorts after any number.</summary>
-    public static int InstancesKey(BlockedTimeSummary b) => b.Instances ?? int.MaxValue;
+    /// <summary>Blocked time list: searches resources, selected instances, reason and creator.</summary>
+    public static bool Matches(string? term, BlockedTimeSummary b, IStringLocalizer l) =>
+        ListSearch.Matches(term, Resources(b), SelectedInstances(b), Reason(b), Person(b.CreatedBy, l));
+
+    /// <summary>Sort key of blocked instances; selected instances count by their number, "all instances" sorts after any number.</summary>
+    public static int InstancesKey(BlockedTimeSummary b) => b.Selected.Count > 0 ? b.Selected.Count : b.Instances ?? int.MaxValue;
 
     /// <summary>Event list: searches name, resources and responsible user.</summary>
     public static bool Matches(string? term, EventSummary e, IStringLocalizer l) =>

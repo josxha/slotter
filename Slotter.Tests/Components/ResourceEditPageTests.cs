@@ -275,6 +275,41 @@ public sealed class ResourceEditPageTests : PageTestContext
         Assert.Equal(0, await DbAsync(db => db.Resources.CountAsync(r => r.Name == "3D printer")));
     }
 
+    private static List<string?> InstanceNames(IRenderedComponent<ResourceEdit> page) =>
+        [.. page.FindAll("input[data-testid='instance-name']").Select(i => i.GetAttribute("value"))];
+
+    [Fact]
+    public async Task Instance_names_are_numbered_renamed_and_saved()
+    {
+        var page = await NewPrinterAsync();
+        Assert.Empty(InstanceNames(page));
+
+        await FillAsync(page, "Instances", "3");
+        Assert.Equal(["1", "2", "3"], InstanceNames(page));
+        await FillAsync(page, "Instance 2", "Left");
+        await ClickAsync(page, "Remove instance 1");
+        Assert.Equal(["Left", "3"], InstanceNames(page));
+        Assert.Equal("2", Field(page, "Instances").GetAttribute("value"));
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
+        var saved = await DbAsync(db => db.Resources.Include(r => r.NamedInstances).SingleAsync(r => r.Name == "3D printer"));
+        Assert.Equal(2, saved.Instances);
+        Assert.Equal(["Left", "3"], saved.NamedInstances.OrderBy(i => i.Position).Select(i => i.Name));
+    }
+
+    [Fact]
+    public async Task Duplicate_instance_names_are_shown_at_the_field()
+    {
+        var page = await NewPrinterAsync();
+        await FillAsync(page, "Instances", "2");
+        await FillAsync(page, "Instance 2", "1");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("The instance name \"1\" exists twice.", page.Markup));
+        Assert.Equal(0, await DbAsync(db => db.Resources.CountAsync(r => r.Name == "3D printer")));
+    }
+
     private static string? UnitText(IRenderedComponent<ResourceEdit> page) =>
         page.Find("[role='combobox'][aria-label='Unit']").Closest(".mud-input-control")!.QuerySelector("input")?.GetAttribute("value");
 

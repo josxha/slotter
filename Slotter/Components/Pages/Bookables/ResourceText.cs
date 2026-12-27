@@ -10,7 +10,12 @@ namespace Slotter.Components.Pages.Bookables;
 public static class ResourceText
 {
     public static string Issue(ResourceIssue issue, IStringLocalizer<AppStrings> l) =>
-        l[$"Res_Err_{issue.Code}", issue.Args.Select(a => a is TimeSpan t ? Duration((int)t.TotalMinutes, l) : a).ToArray()];
+        l[$"Res_Err_{issue.Code}", issue.Args.Select(a => a switch
+        {
+            TimeSpan t => Duration((int)t.TotalMinutes, l),
+            PeriodArg p => global::Slotter.BlockedTimes.BlockedTimeFormat.Period(p.Start, p.End, l),
+            _ => a,
+        }).ToArray()];
 
     /// <summary><paramref name="minutes"/> in the largest dividing unit, e.g. "1 day" or "90 minutes".</summary>
     public static string Duration(int minutes, IStringLocalizer<AppStrings> l)
