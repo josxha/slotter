@@ -39,6 +39,14 @@ public static class EventFormat
             1 => localizer["Event_FreePlace", 1],
             var n => localizer["Event_FreePlaces", n],
         };
+
+    /// <summary>"2 days", "1 hour", "30 minutes".</summary>
+    public static string Lead(EventLead lead, IStringLocalizer localizer) =>
+        localizer[$"Event_Lead_{lead.Unit}{(lead.Amount == 1 ? "_One" : "")}", lead.Amount];
+
+    /// <summary>The cancellation reason in the current culture; the fixed text for an automatic cancellation.</summary>
+    public static string? CancellationReason(string? reason, bool automatic, IStringLocalizer localizer) =>
+        automatic ? localizer["Event_MinimumNotReached"] : reason;
 }
 
 /// <summary>Display text of a registration answer.</summary>

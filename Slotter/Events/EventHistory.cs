@@ -68,6 +68,11 @@ public static class EventHistory
             lines.AddRange(ev.RegistrationRoles.Select(r => RolePrefix + RoleName(r.RoleId, roleNames)).Order(StringComparer.OrdinalIgnoreCase));
         }
 
+        if (ev.MinimumParticipants is { } minimum && ev.MinimumLead is { } lead)
+        {
+            lines.Add(MinimumLine(minimum, lead));
+        }
+
         return lines;
     }
 
@@ -88,6 +93,23 @@ public static class EventHistory
     public const string RegistrationOff = "off";
     public const string AccessAll = "all";
     public const string RolePrefix = "role:";
+    public const string MinimumPrefix = "minimum:";
+
+    /// <summary><c>minimum:4:2:Days</c>: 4 participants, deadline 2 days before the start.</summary>
+    public static string MinimumLine(int minimum, EventLead lead) =>
+        $"{MinimumPrefix}{minimum.ToString(CultureInfo.InvariantCulture)}:{lead.Amount.ToString(CultureInfo.InvariantCulture)}:{lead.Unit}";
+
+    /// <summary>Minimum and deadline of a <see cref="MinimumLine"/>; null if the line has another format.</summary>
+    public static (int Minimum, EventLead Lead)? ParseMinimumLine(string line)
+    {
+        var parts = line.Split(':');
+        return parts.Length == 4 && parts[0] + ":" == MinimumPrefix
+            && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var minimum)
+            && int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
+            && Enum.TryParse<EventLeadUnit>(parts[3], out var unit)
+            ? (minimum, new EventLead(amount, unit))
+            : null;
+    }
 
     private static string RoleName(string id, IReadOnlyDictionary<string, string>? names) => names?.GetValueOrDefault(id) ?? id;
 
@@ -152,6 +174,7 @@ public static class EventHistory
             RegistrationOff => localizer["Event_History_RegistrationOff"].Value,
             AccessAll => localizer["Event_History_AccessAll"].Value,
             _ when l.StartsWith(RolePrefix, StringComparison.Ordinal) => localizer["Event_History_AccessRole", l[RolePrefix.Length..]].Value,
+            _ when ParseMinimumLine(l) is var (minimum, lead) => localizer["Event_History_Minimum", minimum, EventFormat.Lead(lead, localizer)].Value,
             _ => l,
         }).ToList(),
         Responsible => lines.Select(l => l.Length == 0 ? localizer["Booking_DeletedUser"].Value : l).ToList(),

@@ -13,7 +13,7 @@ using Slotter.Resources;
 namespace Slotter.Events;
 
 /// <summary>
-/// Emails to the responsible user of an event when another user assigns or cancels it. Rendered in the recipient's culture (<see cref="EmailCulture"/>);
+/// Emails to the responsible user of an event when another user assigns or cancels it, or the system cancels it. Rendered in the recipient's culture (<see cref="EmailCulture"/>);
 /// the link goes to the event, or to the bookings page for recipients without "manage events", based on <see cref="AppOptions.PublicUrl"/>. Returns false if nothing was sent.
 /// </summary>
 public sealed class EventEmailSender(
@@ -27,7 +27,7 @@ public sealed class EventEmailSender(
 {
     /// <param name="type"><see cref="EmailTypes.EventAssigned"/> or <see cref="EmailTypes.EventCancelled"/>.</param>
     /// <param name="ev">With resources loaded.</param>
-    public async Task<bool> SendAsync(string type, Event ev, string recipientId, string actorId, CancellationToken ct = default)
+    public async Task<bool> SendAsync(string type, Event ev, string recipientId, string? actorId, CancellationToken ct = default)
     {
         if (!emailOptions.CurrentValue.Enabled)
         {
@@ -41,7 +41,7 @@ public sealed class EventEmailSender(
             return false;
         }
 
-        var actor = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == actorId, ct);
+        var actor = actorId is null ? null : await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == actorId, ct);
         using var culture = CultureScope.Use(EmailCulture.For(recipient));
         var to = EmailRecipient.For(recipient, recipient.Email);
         var period = BlockedTimeFormat.Period(ev.Start, ev.End, localizer);
@@ -61,7 +61,12 @@ public sealed class EventEmailSender(
             lines.Add($"{localizer[$"Email_{type}_ActedBy"]}: {name}");
         }
 
-        if (ev.CancellationReason is { } reason && type == EmailTypes.EventCancelled)
+        else if (type == EmailTypes.EventCancelled && ev.CancelledAutomatically)
+        {
+            lines.Add(localizer["Email_EventCancelled_Automatically"]);
+        }
+
+        if (type == EmailTypes.EventCancelled && EventFormat.CancellationReason(ev.CancellationReason, ev.CancelledAutomatically, localizer) is { } reason)
         {
             lines.Add($"{localizer["Event_Field_CancellationReason"]}: {reason}");
         }

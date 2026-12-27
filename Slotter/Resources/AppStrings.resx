@@ -6105,4 +6105,79 @@ the organizers removed you from the waiting list for this event.
   <data name="Field_Col_Label" xml:space="preserve">
     <value>Label</value>
   </data>
+  <data name="Event_Problem_MinimumOutOfRange" xml:space="preserve">
+    <value>Enter a number from 1 to {0}, below the places.</value>
+  </data>
+  <data name="Event_Problem_DeadlineRequired" xml:space="preserve">
+    <value>Enter the deadline.</value>
+  </data>
+  <data name="Event_Problem_DeadlineOutOfRange" xml:space="preserve">
+    <value>Enter a number from 1 to {0}.</value>
+  </data>
+  <data name="Event_Problem_DeadlinePassed" xml:space="preserve">
+    <value>This deadline has already passed.</value>
+  </data>
+  <data name="Event_Problem_MinimumWithoutRegistration" xml:space="preserve">
+    <value>A minimum number of participants needs registration.</value>
+  </data>
+  <data name="Event_Field_Minimum" xml:space="preserve">
+    <value>Minimum participants</value>
+  </data>
+  <data name="Event_MinimumHelp" xml:space="preserve">
+    <value>Cancelled automatically if fewer are registered by the deadline</value>
+  </data>
+  <data name="Event_Field_MinimumLead" xml:space="preserve">
+    <value>Deadline before the start</value>
+  </data>
+  <data name="Event_MinimumLeadHelp" xml:space="preserve">
+    <value>The minimum is checked this long before the start</value>
+  </data>
+  <data name="Event_Field_MinimumLeadUnit" xml:space="preserve">
+    <value>Unit</value>
+  </data>
+  <data name="Event_LeadUnit_Minutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="Event_LeadUnit_Hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="Event_LeadUnit_Days" xml:space="preserve">
+    <value>Days</value>
+  </data>
+  <data name="Event_Lead_Minutes" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Event_Lead_Minutes_One" xml:space="preserve">
+    <value>{0} minute</value>
+  </data>
+  <data name="Event_Lead_Hours" xml:space="preserve">
+    <value>{0} hours</value>
+  </data>
+  <data name="Event_Lead_Hours_One" xml:space="preserve">
+    <value>{0} hour</value>
+  </data>
+  <data name="Event_Lead_Days" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Event_Lead_Days_One" xml:space="preserve">
+    <value>{0} day</value>
+  </data>
+  <data name="Event_MinimumNotReached" xml:space="preserve">
+    <value>Minimum number of participants not reached</value>
+  </data>
+  <data name="Event_MinimumNote" xml:space="preserve">
+    <value>At least {0} participants by {1}, otherwise the event is cancelled</value>
+  </data>
+  <data name="Event_History_Minimum" xml:space="preserve">
+    <value>Minimum {0} participants, deadline {1} before the start</value>
+  </data>
+  <data name="Event_History_Automatic" xml:space="preserve">
+    <value>automatic</value>
+  </data>
+  <data name="Email_EventCancelled_Automatically" xml:space="preserve">
+    <value>Cancelled automatically</value>
+  </data>
+  <data name="Event_Resources_EventCancelledAutomatically" xml:space="preserve">
+    <value>The event {Subject} ({Interval}) was cancelled automatically: minimum number of participants not reached</value>
+  </data>
 </root>

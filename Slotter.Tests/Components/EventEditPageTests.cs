@@ -156,6 +156,47 @@ public sealed class EventEditPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Minimum_with_deadline_is_saved_and_hidden_without_registration()
+    {
+        var page = Render();
+        Assert.Empty(page.FindAll("[data-testid='minimum']"));
+        await FillAsync(page, "Name", "3D printing workshop");
+        await InOpeningHoursAsync(page);
+        await SelectAsync(page, "Uses", "Laser cutter");
+        await ChooseAsync(page, "All signed-in users can register");
+        await FillAsync(page, "Minimum participants", "4");
+        await FillAsync(page, "Deadline before the start", "2");
+        await SelectAsync(page, "Unit", "Hours");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("Event saved.", StatusMessages()));
+        var saved = (await FindAsync("3D printing workshop"))!;
+        Assert.Equal((4, new EventLead(2, EventLeadUnit.Hours)), (saved.MinimumParticipants, saved.MinimumLead));
+
+        var edit = Render(saved.Id);
+        Assert.Equal("4", Field(edit, "Minimum participants").GetAttribute("value"));
+        await ChooseAsync(edit, "No registration required");
+        Assert.Empty(edit.FindAll("[data-testid='minimum']"));
+    }
+
+    [Fact]
+    public async Task Minimum_not_below_the_places_is_marked()
+    {
+        var page = Render();
+        await FillAsync(page, "Name", "3D printing workshop");
+        await InOpeningHoursAsync(page);
+        await ChooseAsync(page, "All signed-in users can register");
+        await FillAsync(page, "Places", "4");
+        await FillAsync(page, "Minimum participants", "3");
+        await FillAsync(page, "Deadline before the start", "1");
+        await FillAsync(page, "Places", "3");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("Enter a number from 1 to 2, below the places.", page.Markup));
+        Assert.Null(await FindAsync("3D printing workshop"));
+    }
+
+    [Fact]
     public async Task Missing_name_is_marked()
     {
         var page = Render();

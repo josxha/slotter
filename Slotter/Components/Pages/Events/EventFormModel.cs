@@ -38,6 +38,14 @@ public sealed class EventFormModel
 
     public List<FieldModel> Questions { get; set; } = [];
 
+    /// <summary>Minimum number of participants; null = none.</summary>
+    public int? MinimumParticipants { get; set; }
+
+    /// <summary>Amount of the deadline before the start.</summary>
+    public int? MinimumLeadAmount { get; set; }
+
+    public EventLeadUnit MinimumLeadUnit { get; set; } = EventLeadUnit.Days;
+
     /// <summary>Budget of the event; templates have none.</summary>
     public int? BudgetId { get; set; }
 
@@ -46,6 +54,7 @@ public sealed class EventFormModel
         var model = From(ev.Name, ev.Description, ev.Translations, ev.Places, ev.Fee, ev.Responsible, ev.Resources, ev.RegistrationEnabled, ev.RegistrationAccess,
             ev.RegistrationRoleIds, ev.CompletionRoleIds, ev.Questions);
         model.BudgetId = ev.BudgetId;
+        model.SetMinimum(ev.MinimumParticipants, ev.MinimumLead);
         return model;
     }
 
@@ -56,7 +65,7 @@ public sealed class EventFormModel
     public static EventFormModel From(EventInput input, BookingPerson? responsible)
     {
         var registration = input.Registration ?? EventRegistrationInput.Off;
-        return new()
+        var model = new EventFormModel
         {
             Name = input.Name,
             Description = input.Description,
@@ -73,11 +82,24 @@ public sealed class EventFormModel
             CompletionRoles = (registration.CompletionRoleIds ?? []).ToList(),
             Questions = (registration.Questions ?? []).Select(FieldModel.From).ToList(),
         };
+        model.SetMinimum(registration.MinimumParticipants, registration.MinimumLead);
+        return model;
     }
 
-    public static EventFormModel From(EventTemplateSummary t) =>
-        From(t.Name, t.Description, t.Translations, t.Places, t.Fee, null, t.Resources, t.RegistrationEnabled, t.RegistrationAccess,
+    public static EventFormModel From(EventTemplateSummary t)
+    {
+        var model = From(t.Name, t.Description, t.Translations, t.Places, t.Fee, null, t.Resources, t.RegistrationEnabled, t.RegistrationAccess,
             t.RegistrationRoleIds, t.CompletionRoleIds, t.Questions);
+        model.SetMinimum(t.MinimumParticipants, t.MinimumLead);
+        return model;
+    }
+
+    private void SetMinimum(int? minimum, EventLead? lead)
+    {
+        MinimumParticipants = minimum;
+        MinimumLeadAmount = lead?.Amount;
+        MinimumLeadUnit = lead?.Unit ?? EventLeadUnit.Days;
+    }
 
     private static EventFormModel From(string name, string? description, IReadOnlyDictionary<string, ContentTranslation> translations, int? places, decimal? fee, BookingPerson? responsible,
         IReadOnlyList<EventResourceSummary> resources, bool registrationEnabled, EventRegistrationAccess access, IReadOnlyList<string> accessRoles,
@@ -104,8 +126,11 @@ public sealed class EventFormModel
             .Concat(Blocks.Select(id => new EventResourceInput(id, EventResourceMode.Block, InstancesOf(EventResourceMode.Block, id))))
             .ToList();
 
+    /// <summary>The registration settings; without registration the minimum is dropped (the form hides it).</summary>
     public EventRegistrationInput RegistrationInput() =>
-        new(RegistrationEnabled, Access, AccessRoles.ToList(), CompletionRoles.ToList(), Questions.Select(q => q.ToInput()).ToList());
+        new(RegistrationEnabled, Access, AccessRoles.ToList(), CompletionRoles.ToList(), Questions.Select(q => q.ToInput()).ToList(),
+            RegistrationEnabled ? MinimumParticipants : null,
+            RegistrationEnabled && MinimumParticipants is not null && MinimumLeadAmount is { } amount ? new EventLead(amount, MinimumLeadUnit) : null);
 
     private int? InstancesOf(EventResourceMode mode, int id) => Instances.TryGetValue((mode, id), out var n) ? n : null;
 }

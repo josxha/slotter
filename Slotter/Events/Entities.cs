@@ -68,7 +68,24 @@ public class Event : ITranslatable
 
     public string? CancelledById { get; set; }
 
+    /// <summary>Null for an automatic cancellation (<see cref="CancelledAutomatically"/>): its reason is a fixed, localized text.</summary>
     public string? CancellationReason { get; set; }
+
+    /// <summary>Cancelled by the system because the minimum number of participants was not reached; no acting user.</summary>
+    public bool CancelledAutomatically { get; set; }
+
+    /// <summary>Minimum number of participants; null = none. Only with registration on (see <see cref="EventMinimum"/>).</summary>
+    public int? MinimumParticipants { get; set; }
+
+    /// <summary>Amount of the deadline before the start; set together with <see cref="MinimumParticipants"/>.</summary>
+    public int? MinimumLeadAmount { get; set; }
+
+    public EventLeadUnit? MinimumLeadUnit { get; set; }
+
+    /// <summary>UTC when the minimum was found reached at the deadline; the event is not checked again.</summary>
+    public DateTime? MinimumCheckedAt { get; set; }
+
+    public EventLead? MinimumLead => MinimumLeadAmount is { } amount && MinimumLeadUnit is { } unit ? new EventLead(amount, unit) : null;
 
     public List<EventResource> Resources { get; set; } = [];
 
@@ -231,6 +248,9 @@ public enum EventChangeKind
     Created,
     Changed,
     Cancelled,
+
+    /// <summary>Cancelled by the system: the minimum number of participants was not reached.</summary>
+    AutoCancelled,
 }
 
 /// <summary>

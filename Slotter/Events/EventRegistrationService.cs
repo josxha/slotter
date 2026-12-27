@@ -118,6 +118,12 @@ public sealed record EventPageInfo(
     public RegistrationProblemCode? JoinProblem { get; init; }
 
     public bool CanLeaveWaitingList { get; init; }
+
+    /// <summary>Minimum number of participants, only while the event is scheduled and its deadline has not passed; otherwise null.</summary>
+    public int? MinimumParticipants { get; init; }
+
+    /// <summary>Time after which the event is cancelled with fewer participants than <see cref="MinimumParticipants"/>.</summary>
+    public DateTime? MinimumDeadline { get; init; }
 }
 
 /// <summary>A registration on the bookings page.</summary>
@@ -171,7 +177,8 @@ public sealed class EventRegistrationService(
     PermissionStore permissions,
     RegistrationEmailSender emails,
     LocalClock clock,
-    IEventRecorder events)
+    IEventRecorder events,
+    Microsoft.Extensions.Localization.IStringLocalizer<Resources.AppStrings> localizer)
 {
     public const int SearchMaxLength = 100;
 
@@ -290,9 +297,12 @@ public sealed class EventRegistrationService(
         var participants = user.CanManageEvents ? await ParticipantsAsync(db, id, ct) : [];
         var waiting = await db.EventRegistrations.CountAsync(r => r.EventId == id && r.Status == EventRegistrationStatus.Waiting, ct);
         return new EventPageInfo(ev.Id, ev.LocalName(), ev.LocalDescription(), ev.Start, ev.End, ev.Fee, ev.Places,
-            EventRegistrationRules.FreePlaces(ev.Places, active), ev.Status, ev.CancellationReason, ev.Start <= now, ev.End <= now,
+            EventRegistrationRules.FreePlaces(ev.Places, active), ev.Status,
+            EventFormat.CancellationReason(ev.CancellationReason, ev.CancelledAutomatically, localizer), ev.Start <= now, ev.End <= now,
             ev.RegistrationEnabled, EventQuestions.Definitions(ev.Questions),
-            own is null ? null : new OwnRegistration(own.Status, own.RegisteredAt, own.Fee, own.SendReminder, own.Answers, own.CancellationReason)
+            own is null ? null : new OwnRegistration(own.Status, own.RegisteredAt, own.Fee, own.SendReminder, own.Answers,
+                own.CancellationReason ?? (ev.CancelledAutomatically && own.Status is EventRegistrationStatus.Cancelled or EventRegistrationStatus.WaitingEnded
+                    ? EventFormat.CancellationReason(null, true, localizer) : null))
             {
                 Budget = own.BudgetId is { } budgetId ? (await BudgetCharges.NamesAsync(db, [budgetId], ct)).GetValueOrDefault(budgetId) : null,
                 Purpose = own.BudgetPurpose,
@@ -305,6 +315,9 @@ public sealed class EventRegistrationService(
             Position = (await PositionsAsync(db, userId, [id], ct)).TryGetValue(id, out var position) ? position : null,
             JoinProblem = EventRegistrationRules.JoinWaitingListProblem(state, user, now),
             CanLeaveWaitingList = EventRegistrationRules.LeaveWaitingListProblem(state, own?.Status, now) is null,
+            MinimumParticipants = ev.Status == EventStatus.Scheduled && ev.MinimumLead is { } lead && EventMinimum.Deadline(ev.Start, lead) > now
+                ? ev.MinimumParticipants : null,
+            MinimumDeadline = ev.MinimumLead is { } deadlineLead ? EventMinimum.Deadline(ev.Start, deadlineLead) : null,
         };
     }
 
@@ -583,7 +596,7 @@ public sealed class EventRegistrationService(
     }
 
     /// <summary>Records "waiting list left" for entries ended by an event change, after the commit.</summary>
-    public async Task RecordWaitingListLeftAsync(ClaimsPrincipal actor, Event ev, IEnumerable<EventRegistration> ended, string? reason,
+    public async Task RecordWaitingListLeftAsync(ClaimsPrincipal? actor, Event ev, IEnumerable<EventRegistration> ended, string? reason,
         CancellationToken ct = default)
     {
         foreach (var registration in ended)
@@ -850,6 +863,7 @@ public sealed class EventRegistrationService(
             {
                 Item = new MyRegistration(r.EventId, r.Event!.LocalName(), r.Event.Start, r.Event.End, r.Status,
                     r.CancellationReason ?? (r.Event.Status == EventStatus.Cancelled ? r.Event.CancellationReason : null)),
+                Automatic = r.Event.CancelledAutomatically && r.CancellationReason == null,
                 Closed = r.Status == EventRegistrationStatus.WaitingEnded && r.CancelledById == null && r.CancellationReason == null
                          && r.Event.Status != EventStatus.Cancelled,
             })
@@ -857,6 +871,7 @@ public sealed class EventRegistrationService(
         var positions = await PositionsAsync(db, userId, list.Select(x => x.Item.EventId).ToList(), ct);
         return list.Select(x => x.Item with
             {
+                CancellationReason = x.Automatic ? EventFormat.CancellationReason(null, true, localizer) : x.Item.CancellationReason,
                 Position = positions.TryGetValue(x.Item.EventId, out var position) ? position : null,
                 RegistrationClosed = x.Closed,
             })
@@ -867,7 +882,7 @@ public sealed class EventRegistrationService(
     /// Called by the event cancellation inside its transaction: cancels all registrations, ends the waiting-list entries and returns both
     /// for the emails.
     /// </summary>
-    public async Task<List<EventRegistration>> CancelAllAsync(ApplicationDbContext db, int eventId, string actorId, string reason,
+    public async Task<List<EventRegistration>> CancelAllAsync(ApplicationDbContext db, int eventId, string? actorId, string? reason,
         CancellationToken ct)
     {
         var list = await db.EventRegistrations

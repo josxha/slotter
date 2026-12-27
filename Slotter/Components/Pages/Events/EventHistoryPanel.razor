@@ -13,15 +13,21 @@
         <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="false">
             @foreach (var entry in Entries)
             {
-                var expandable = entry.Fields.Count > 0;
+                var automatic = entry.Kind == EventChangeKind.AutoCancelled;
+                var expandable = entry.Fields.Count > 0 || automatic;
                 <MudExpansionPanel Disabled="!expandable" HideIcon="!expandable" Dense="true">
                     <TitleContent>
                         <MudText Typo="Typo.body2">
-                            <strong>@Clock.ToLocal(entry.At).ToString("g")</strong> · @(entry.Actor?.Display ?? L["Booking_DeletedUser"]) · @Summary(entry)
+                            <strong>@Clock.ToLocal(entry.At).ToString("g")</strong> · @(automatic ? L["Event_History_Automatic"] : entry.Actor?.Display ?? L["Booking_DeletedUser"]) · @Summary(entry)
                         </MudText>
                     </TitleContent>
                     <ChildContent>
-                        @if (entry.Kind == EventChangeKind.Cancelled)
+                        @if (automatic)
+                        {
+                            <MudText Typo="Typo.subtitle2" Class="mt-2">@L["Event_Field_CancellationReason"]</MudText>
+                            <MudText>@L["Event_MinimumNotReached"]</MudText>
+                        }
+                        else if (entry.Kind == EventChangeKind.Cancelled)
                         {
                             <MudText Typo="Typo.subtitle2" Class="mt-2">@L["Event_Field_CancellationReason"]</MudText>
                             <MudText Style="white-space: pre-wrap">@string.Join("\n", entry.Fields.SelectMany(f => f.After))</MudText>
@@ -47,7 +53,7 @@
     private string Summary(EventHistoryEntry entry) => entry.Kind switch
     {
         EventChangeKind.Created => L["Event_History_Created"],
-        EventChangeKind.Cancelled => L["Event_History_Cancelled"],
+        EventChangeKind.Cancelled or EventChangeKind.AutoCancelled => L["Event_History_Cancelled"],
         _ => L["Event_History_Changed", string.Join(", ", entry.Fields.Select(f => FieldLabel(f.Field)))],
     };
 

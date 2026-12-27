@@ -582,6 +582,7 @@ event-log: Renamed account
 event-log: Schedule deleted
 event-management-ui: Abort
 event-management-ui: Cancel from the list
+event-management-ui: Cancelled automatically
 event-management-ui: Cancelled event
 event-management-ui: Default filter
 event-management-ui: Edit form
@@ -602,12 +603,27 @@ event-management-ui: Show cancelled
 event-management-ui: Sort by name
 event-management-ui: Waiting users in the list
 event-management-ui: Without permission
+event-minimum-participants: Cancellation after the deadline
+event-minimum-participants: Deadline already passed
+event-minimum-participants: Enough participants
+event-minimum-participants: Logged as automatic
+event-minimum-participants: Minimum equal to the places
+event-minimum-participants: Minimum without deadline
+event-minimum-participants: Other change after the deadline
+event-minimum-participants: Participants notified
+event-minimum-participants: Places reduced to the minimum
+event-minimum-participants: Responsible user notified
+event-minimum-participants: Too few participants
+event-minimum-participants: Workshop with a minimum
 event-registration-ui: Add a quiz question
 event-registration-ui: Full event
 event-registration-ui: German event page
 event-registration-ui: Join the waiting list from the event page
 event-registration-ui: Mark completed
+event-registration-ui: No note after the deadline
+event-registration-ui: No registration hides the minimum
 event-registration-ui: No registration hides the settings
+event-registration-ui: Note before the deadline
 event-registration-ui: Own waiting-list entry
 event-registration-ui: Participant sees no bookings
 event-registration-ui: Register from the event page
@@ -617,6 +633,7 @@ event-registration-ui: Restricted event hidden
 event-registration-ui: Restricted registration
 event-registration-ui: Search a participant
 event-registration-ui: Search an introduction
+event-registration-ui: Set a minimum
 event-registration-ui: Upcoming registration
 event-registration-ui: Waiting-list entry in my bookings
 event-registration: Already started
@@ -674,6 +691,7 @@ event-templates: Responsible user may not use a machine
 event-templates: Role deleted
 event-templates: Save an introduction template
 event-templates: Template changed later
+event-templates: Template with a minimum
 event-waiting-list: Cancellation and registration at the same moment
 event-waiting-list: Confirmation of joining
 event-waiting-list: Deactivated user skipped

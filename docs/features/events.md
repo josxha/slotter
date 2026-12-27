@@ -30,7 +30,8 @@ When an event with limited places is full, **Join waiting list** takes the place
 4. Select the responsible user.
 5. Select the resources the event uses and those it blocks, with all or some of their instances. A resource can be both, e.g. one printer used and a second one kept free.
 6. Choose who may register: nobody, all signed-in users, or holders of selected roles, e.g. a basic introduction as prerequisite for an advanced one. Optionally add questions and roles that participants get on completion; you and the responsible user must hold these roles.
-7. Save.
+7. Optionally set a minimum number of participants and a deadline before the start, e.g. 4 participants 2 days before.
+8. Save.
 
 ![Registration settings of an event](../images/screenshots/event-registration.png){ .screenshot }
 
@@ -50,7 +51,7 @@ Organizers see all registrations with the answers and the waiting list. They mar
 
 ## Change, cancel and delete
 
-Start and end are fixed once an event is saved, because participants registered for that date. Other changes update its bookings and blocks. Cancelling an event frees its resources and cancels all registrations. Cancelled and ended events can be deleted. The event page keeps a history of all changes.
+Start and end are fixed once an event is saved, because participants registered for that date. Other changes update its bookings and blocks. Cancelling an event frees its resources and cancels all registrations. An event with a minimum number of participants is cancelled automatically if fewer people are registered at its deadline; until then its page shows the minimum and the deadline. Cancelled and ended events can be deleted. The event page keeps a history of all changes.
 
 ## Emails
 
@@ -58,4 +59,4 @@ Participants and people on the waiting list get emails on registration, removal 
 
 ## Rules
 
-[Events spec](https://github.com/josxha/slotter/blob/main/openspec/specs/events/spec.md), [event management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-management-ui/spec.md), [event registration spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration/spec.md), [event registration UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration-ui/spec.md), [event waiting list spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-waiting-list/spec.md), [event templates spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-templates/spec.md), [event template management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-template-management-ui/spec.md).
+[Events spec](https://github.com/josxha/slotter/blob/main/openspec/specs/events/spec.md), [event management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-management-ui/spec.md), [event registration spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration/spec.md), [event registration UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-registration-ui/spec.md), [event waiting list spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-waiting-list/spec.md), [event minimum participants spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-event-minimum-participants/specs/event-minimum-participants/spec.md), [event templates spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-templates/spec.md), [event template management UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/event-template-management-ui/spec.md).

@@ -22,6 +22,7 @@ public static class EventProblemText
             EventProblemCode.DescriptionTooLong => Event.DescriptionMaxLength,
             EventProblemCode.ReasonTooLong => Event.CancellationReasonMaxLength,
             EventProblemCode.PlacesOutOfRange => Event.MaxPlaces,
+            EventProblemCode.DeadlineOutOfRange => EventLead.MaxAmount,
             EventProblemCode.TooManyQuestions => EventQuestion.MaxCount,
             EventProblemCode.QuestionLabelTooLong => EventQuestion.LabelMaxLength,
             EventProblemCode.QuestionMaxLengthOutOfRange => EventQuestion.MaxTextLength,

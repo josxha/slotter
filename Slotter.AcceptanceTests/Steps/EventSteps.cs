@@ -456,6 +456,27 @@ public sealed class EventSteps(SlotterDriver driver)
         await SelectEntryAsync(page, driver.Text("Event_History_Cancelled"));
     }
 
+    /// <summary>The event starts Friday with minimum 4, deadline 2 days and no participants; the check runs Wednesday 14:00.</summary>
+    [Given(@"^the event was cancelled automatically because the minimum was not reached$")]
+    public async Task CancelledAutomatically()
+    {
+        _eventId = await driver.CreateEventAsync(new EventInput("Workshop", null, driver.Day(4, 14), driver.Day(4, 16), 10, null,
+            await driver.AdminIdAsync(), [], new EventRegistrationInput(true, MinimumParticipants: 4, MinimumLead: new EventLead(2, EventLeadUnit.Days))));
+        driver.Server.SetLocal(driver.Day(2, 14));
+        Assert.Equal(1, await driver.WithAsync<EventService, int>(s => s.CancelBelowMinimumAsync()));
+    }
+
+    [When(@"^the user opens the event$")]
+    public async Task OpensEvent() => await OpenAsync($"/events/{_eventId}");
+
+    [Then(@"^the entry ""cancelled"" shows ""automatic"" as acting user$")]
+    public async Task AutomaticActor()
+    {
+        var entry = (await driver.PageAsync()).GetByTestId("event-history").Locator(".mud-expand-panel-header")
+            .Filter(new() { HasText = driver.Text("Event_History_Cancelled") });
+        await Expect(entry).ToContainTextAsync($"· {driver.Text("Event_History_Automatic")} ·");
+    }
+
     /// <summary>The first event starts earlier, so the default order by start lists it first.</summary>
     [Given(@"^upcoming events ""([^""]+)"" and ""([^""]+)""$")]
     public async Task UpcomingEvents(string first, string second)

@@ -33,4 +33,26 @@ public sealed class EventFormatTests : IDisposable
             CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture = ui;
         }
     }
+
+    [Theory]
+    [InlineData(1, EventLeadUnit.Days, "en", "1 day")]
+    [InlineData(2, EventLeadUnit.Days, "en", "2 days")]
+    [InlineData(1, EventLeadUnit.Hours, "de", "1 Stunde")]
+    [InlineData(30, EventLeadUnit.Minutes, "de", "30 Minuten")]
+    public void Lead(int amount, EventLeadUnit unit, string culture, string expected)
+    {
+        var ui = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture = new CultureInfo(culture);
+            var l = _f.Services.GetRequiredService<IStringLocalizer<AppStrings>>();
+            Assert.Equal(expected, EventFormat.Lead(new EventLead(amount, unit), l));
+            Assert.Equal("Trainer ill", EventFormat.CancellationReason("Trainer ill", false, l));
+            Assert.Equal(l["Event_MinimumNotReached"].Value, EventFormat.CancellationReason(null, true, l));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture = ui;
+        }
+    }
 }

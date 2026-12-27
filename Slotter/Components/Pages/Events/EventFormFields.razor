@@ -119,6 +119,25 @@
                 }
             </MudSelect>
 
+            <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Start" data-testid="minimum">
+                <MudNumericField T="int?" @bind-Value="Model.MinimumParticipants" Label="@L["Event_Field_Minimum"]" Min="1" Max="EventMinimum.Max(Model.Places)"
+                                 Clearable="true" HelperText="@L["Event_MinimumHelp"]" Disabled="Locked" Style="max-width: 14rem"
+                                 Error="@HasError(EventFields.Minimum)" ErrorText="@ErrorText(EventFields.Minimum)"/>
+                @if (Model.MinimumParticipants is not null)
+                {
+                    <MudNumericField T="int?" @bind-Value="Model.MinimumLeadAmount" Label="@L["Event_Field_MinimumLead"]" Min="1" Max="EventLead.MaxAmount"
+                                     HelperText="@L["Event_MinimumLeadHelp"]" Disabled="Locked" Style="max-width: 14rem"
+                                     Error="@HasError(EventFields.MinimumLead)" ErrorText="@ErrorText(EventFields.MinimumLead)"/>
+                    <MudSelect T="EventLeadUnit" @bind-Value="Model.MinimumLeadUnit" Label="@L["Event_Field_MinimumLeadUnit"]" Disabled="Locked"
+                               ToStringFunc="@(u => L[$"Event_LeadUnit_{u}"])" Style="max-width: 10rem" data-testid="minimum-lead-unit">
+                        @foreach (var unit in Enum.GetValues<EventLeadUnit>())
+                        {
+                            <MudSelectItem T="EventLeadUnit" Value="unit">@L[$"Event_LeadUnit_{unit}"]</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+            </MudStack>
+
             <MudText Typo="Typo.subtitle1">@L["Event_Field_Questions"]</MudText>
             @foreach (var message in Messages(EventFields.Questions))
             {

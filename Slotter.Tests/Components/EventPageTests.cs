@@ -213,6 +213,26 @@ public sealed class EventPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Minimum_is_shown_until_the_deadline_and_an_automatic_cancellation_names_the_reason()
+    {
+        var start = Monday.AddDays(4).AddHours(14);
+        var input = new EventInput("3D printing workshop", null, start, start.AddHours(2), 8, null, _admin.Id, [],
+            new EventRegistrationInput(true, MinimumParticipants: 4, MinimumLead: new EventLead(2, EventLeadUnit.Days)));
+        var id = (await WithAsync<EventService, EventResult>(s => s.SaveAsync(User, null, null, input, null))).Id!.Value;
+
+        var page = Render(id);
+        var deadline = Monday.AddDays(2).AddHours(14);
+        Assert.Contains($"At least 4 participants by {deadline:dddd} {deadline:g}", page.Find("[data-testid='minimum']").TextContent);
+
+        Clock.SetLocal(deadline);
+        Assert.Equal(1, await WithAsync<EventService, int>(s => s.CancelBelowMinimumAsync()));
+        page = Render(id);
+        Assert.Empty(page.FindAll("[data-testid='minimum']"));
+        Assert.Contains("This event is cancelled: Minimum number of participants not reached", page.Markup);
+        Assert.Contains("automatic", page.Find("[data-testid='event-history']").TextContent);
+    }
+
+    [Fact]
     public async Task Ended_event_can_be_deleted()
     {
         var id = await EventAsync(start: Monday.AddHours(12));
