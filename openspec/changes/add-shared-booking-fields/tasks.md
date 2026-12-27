@@ -20,7 +20,7 @@
 ## 4. Documentation
 
 - [x] 4.1 Update `docs/features/booking-fields.md`, `resources.md`, `resource-groups.md`, `statistics.md`, decision log entry (shared fields with assignments, migration merge), backup format doc; verify `zensical build --strict`
-- [ ] 4.2 Screenshots of the field list, field form and assignment list in `pr-screenshots`
+- [x] 4.2 Screenshots of the field list, field form and assignment list in `pr-screenshots`
 
 ## Workflow follow-up
 
