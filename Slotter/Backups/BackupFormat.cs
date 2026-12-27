@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 13;
+    public const int CurrentVersion = 14;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version; new instances on each access, as a step may keep state while one backup is read.</summary>
-    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade()];
+    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -434,4 +434,12 @@ public sealed class InternalNamesUpgrade : IBackupUpgrade
                 return [record];
         }
     }
+}
+
+/// <summary>Version 13 → 14: budgets; bookings, registrations and payments got nullable budget columns that restore as null.</summary>
+public sealed class AddBudgetsUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 13;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }

@@ -63,6 +63,18 @@ else if (loaded)
             </Period>
         </EventFormFields>
 
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudSelect T="int?" Value="model.BudgetId" ValueChanged="v => model.BudgetId = v" Label="@L["Event_Field_Budget"]"
+                       HelperText="@L["Event_Field_BudgetHelp"]" Disabled="Locked" OnOpen="LoadBudgetsAsync" ToStringFunc="BudgetText"
+                       Error="@HasError(EventFields.Budget)" ErrorText="@ErrorText(EventFields.Budget)" data-testid="event-budget">
+                <MudSelectItem T="int?" Value="null">@L["Event_Budget_None"]</MudSelectItem>
+                @foreach (var budget in budgets)
+                {
+                    <MudSelectItem T="int?" Value="budget.Id">@BudgetText(budget.Id)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudPaper>
+
         @foreach (var message in Messages(EventFields.General))
         {
             <MudAlert Severity="Severity.Error">@message</MudAlert>
@@ -232,6 +244,7 @@ else if (loaded)
         }
 
         language = FormLanguage.Start(App.Value.ContentLanguage);
+        await LoadBudgetsAsync();
         loaded = true;
     }
 
@@ -244,6 +257,24 @@ else if (loaded)
         (endDate, endTime) = (ev.End.Date, ev.End.TimeOfDay);
     }
 
+    private List<PaymentBudget> budgets = [];
+
+    /// <summary>Budgets of the responsible user for the chosen start; reloaded when the list opens, as both can change.</summary>
+    private async Task LoadBudgetsAsync()
+    {
+        budgets = await Service.GetBudgetChoicesAsync((await AuthState).User, model.Responsible?.Id, Combine(startDate, startTime) ?? Clock.Now,
+            Combine(endDate, endTime) ?? Combine(startDate, startTime) ?? Clock.Now, Id);
+        if (model.BudgetId is { } chosen && budgets.All(p => p.Id != chosen) && current?.BudgetId == chosen && current.BudgetName is { } name)
+        {
+            budgets.Add(new PaymentBudget(chosen, name, 0m, true));
+        }
+    }
+
+    private string BudgetText(int? budgetId) =>
+        budgetId is null ? L["Event_Budget_None"]
+        : budgets.FirstOrDefault(p => p.Id == budgetId) is { } p ? L["Payment_BudgetRemaining", p.Name, CurrencyFormat.Format(p.Remaining, App.Value.Currency)]
+        : current?.BudgetId == budgetId ? current.BudgetName ?? "" : "";
+
     private string BackHref => Id is { } id ? ReturnLink.With($"events/{id}", ReturnUrl) : "events?tab=manage";
 
     private async Task<List<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
@@ -255,7 +286,7 @@ else if (loaded)
         var start = (startDate ?? day) + (startTime ?? TimeSpan.Zero);
         var end = (endDate ?? startDate ?? day) + (endTime ?? TimeSpan.Zero);
         return new EventInput(model.Name, model.Description, start, end, model.Places, model.Fee, model.Responsible?.Id, model.ResourceInputs(),
-            model.RegistrationInput()) { Translations = model.Translations };
+            model.RegistrationInput(), model.BudgetId) { Translations = model.Translations };
     }
 
     private async Task SaveAsync()

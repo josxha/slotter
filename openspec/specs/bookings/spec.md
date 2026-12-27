@@ -201,7 +201,7 @@ Each booking SHALL keep a history entry when it is created, changed or cancelled
 - **THEN** the booking and its history no longer exist
 
 ### Requirement: Bookings of events
-A booking of an event SHALL contain one resource, the event period and a link to the event, and SHALL be for no user. It SHALL be checked against blocks and bookings of other events (see events, "Resources must be available") and, for the responsible user, for access, self-booking and opening hours; not for slots, minimum duration or options. Its price SHALL be 0. It SHALL be created, changed and cancelled only through its event, with history entries, and SHALL NOT be recorded as booking events.
+A booking of an event SHALL have one resource, the event period, a link to the event and no user. It SHALL be checked against blocks and bookings of other events (see events, "Resources must be available") and, for the responsible user, for access, self-booking and opening hours, not for slots, minimum duration or options. Its price SHALL be 0 unless its event is on a budget. It SHALL change only through its event, with history entries, and SHALL NOT be recorded as booking events.
 
 #### Scenario: Cancel an event booking directly
 - **GIVEN** the event "Laser cutter introduction" uses "Laser cutter" with responsible "assistant"
@@ -322,7 +322,7 @@ The user a booking is for SHALL cancel it until the cancellation deadline of its
 - **THEN** the booking is cancelled
 
 ### Requirement: Payment status
-A booking with a total above 0 SHALL have the payment status "not paid" until a holder of "Book for others" marks it as "paid"; they SHALL also set it back. Each change SHALL be kept with status, time and acting user, recorded in the booking history and as "booking payment changed" in the event log. The system SHALL NOT collect payments. Bookings with total 0 SHALL have no payment status. Changing or cancelling a booking SHALL NOT change its payment status.
+A booking with a total above 0 SHALL be "not paid" until a holder of "Book for others" marks it "paid" (and back) or it is charged to a budget ("paid via <budget>", see budgets). Each change SHALL be kept with status, time and acting user, in the history and as "booking payment changed" in the event log. The system SHALL NOT collect payments. Bookings with total 0 SHALL have no payment status. Cancelling a booking or changing it apart from its budget SHALL NOT change its payment status.
 
 #### Scenario: Paid at the desk
 - **GIVEN** "jdoe" has a booking of "Laser cutter" with total 12.00
@@ -338,3 +338,8 @@ A booking with a total above 0 SHALL have the payment status "not paid" until a 
 - **GIVEN** a booking with total 0.00
 - **WHEN** "assistant" opens its details page
 - **THEN** no payment status is shown
+
+#### Scenario: Charged booking
+- **GIVEN** "jdoe" has a booking with total 12.00 charged to "Drone prototype"
+- **WHEN** "assistant" opens its details page
+- **THEN** the details page shows "paid via Drone prototype" and offers no "Mark as not paid"

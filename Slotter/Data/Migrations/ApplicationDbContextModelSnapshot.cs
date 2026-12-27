@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227175956_InternalNames";
+    public override string LastMigrationId => "20261227203846_AddBudgets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -339,7 +339,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,BlockedTimes,Events,Bookings,Announcements,EmailTemplates",
+                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Announcements,EmailTemplates",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false
@@ -732,6 +732,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("BookedById")
                     .HasColumnType("text");
 
+                b.Property<int?>("BudgetId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("BudgetPurpose")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
                 b.Property<DateTime?>("CancelledAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -808,6 +815,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("BookedById");
+
+                b.HasIndex("BudgetId");
 
                 b.HasIndex("CancelledById");
 
@@ -1118,6 +1127,109 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("BookingValues");
             });
 
+        modelBuilder.Entity("Slotter.Budgets.Budget", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(11, 2)
+                    .HasColumnType("numeric(11,2)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("CreatedById")
+                    .HasColumnType("text");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<DateOnly>("FirstDay")
+                    .HasColumnType("date");
+
+                b.Property<DateOnly>("LastDay")
+                    .HasColumnType("date");
+
+                b.Property<bool>("MayOverdraw")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("OwnerId")
+                    .HasColumnType("text");
+
+                b.Property<string>("PurposeMode")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("OwnerId");
+
+                b.ToTable("Budgets");
+            });
+
+        modelBuilder.Entity("Slotter.Budgets.BudgetChange", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("ActorId")
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("At")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("BudgetId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Fields")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ActorId");
+
+                b.HasIndex("BudgetId");
+
+                b.ToTable("BudgetChanges");
+            });
+
+        modelBuilder.Entity("Slotter.Budgets.BudgetMember", b =>
+            {
+                b.Property<int>("BudgetId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("UserId")
+                    .HasColumnType("text");
+
+                b.HasKey("BudgetId", "UserId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("BudgetMembers");
+            });
+
         modelBuilder.Entity("Slotter.Data.ApplicationUser", b =>
             {
                 b.Property<string>("Id")
@@ -1340,6 +1452,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<int?>("BudgetId")
+                    .HasColumnType("integer");
+
                 b.Property<string>("CancellationReason")
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
@@ -1404,6 +1519,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValueSql("'{}'::jsonb");
 
                 b.HasKey("Id");
+
+                b.HasIndex("BudgetId");
 
                 b.HasIndex("CancelledById");
 
@@ -1523,6 +1640,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<int?>("BudgetId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("BudgetPurpose")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
                 b.Property<string>("CancellationReason")
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
@@ -1572,6 +1696,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text");
 
                 b.HasKey("Id");
+
+                b.HasIndex("BudgetId");
 
                 b.HasIndex("CancelledById");
 
@@ -1906,6 +2032,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("BookingId")
                     .HasColumnType("integer");
 
+                b.Property<int?>("BudgetId")
+                    .HasColumnType("integer");
+
                 b.Property<string>("ById")
                     .HasColumnType("text");
 
@@ -1922,6 +2051,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(16)");
 
                 b.HasKey("Id");
+
+                b.HasIndex("BudgetId");
 
                 b.HasIndex("ById");
 
@@ -2309,6 +2440,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("BookedById")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.HasOne("Slotter.Budgets.Budget", null)
+                    .WithMany()
+                    .HasForeignKey("BudgetId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("CancelledById")
@@ -2418,8 +2554,55 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
+        modelBuilder.Entity("Slotter.Budgets.Budget", b =>
+            {
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("OwnerId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("Slotter.Budgets.BudgetChange", b =>
+            {
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("ActorId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Budgets.Budget", null)
+                    .WithMany()
+                    .HasForeignKey("BudgetId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Budgets.BudgetMember", b =>
+            {
+                b.HasOne("Slotter.Budgets.Budget", null)
+                    .WithMany("Members")
+                    .HasForeignKey("BudgetId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Slotter.Events.Event", b =>
             {
+                b.HasOne("Slotter.Budgets.Budget", null)
+                    .WithMany()
+                    .HasForeignKey("BudgetId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("CancelledById")
@@ -2476,6 +2659,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Slotter.Events.EventRegistration", b =>
             {
+                b.HasOne("Slotter.Budgets.Budget", null)
+                    .WithMany()
+                    .HasForeignKey("BudgetId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("CancelledById")
@@ -2632,6 +2820,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("BookingId")
                     .OnDelete(DeleteBehavior.Cascade);
 
+                b.HasOne("Slotter.Budgets.Budget", null)
+                    .WithMany()
+                    .HasForeignKey("BudgetId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("ById")
@@ -2699,6 +2892,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("FieldValues");
 
                 b.Navigation("Values");
+            });
+
+        modelBuilder.Entity("Slotter.Budgets.Budget", b =>
+            {
+                b.Navigation("Members");
             });
 
         modelBuilder.Entity("Slotter.Events.Event", b =>

@@ -24,15 +24,9 @@ public sealed class LayoutSteps(SlotterDriver driver)
     private int? _bookingId;
     private DateTime _start;
 
-    /// <summary>The header shows the instance name from the title too.</summary>
+    /// <summary>Only the title: whether the header shows the instance name has its own steps (<see cref="BrandingSteps"/>).</summary>
     [Then(@"^the tab title is ""([^""]+)""$")]
-    public async Task TabTitle(string title)
-    {
-        var page = await driver.PageAsync();
-        await Expect(page).ToHaveTitleAsync(title);
-        var instance = title[(title.LastIndexOf(" | ", StringComparison.Ordinal) + 3)..];
-        await Expect(page.Locator(".mud-appbar").GetByText(instance, new() { Exact = true })).ToBeVisibleAsync();
-    }
+    public async Task TabTitle(string title) => await Expect(await driver.PageAsync()).ToHaveTitleAsync(title);
 
     [Given(@"^signed-in user ""(\w+)"" is named (\w+) (\w+)$")]
     public async Task SignedInUserNamed(string userName, string firstName, string lastName)
@@ -179,8 +173,15 @@ public sealed class LayoutSteps(SlotterDriver driver)
     public async Task LogsOut(string userName)
     {
         var page = await driver.PageAsync();
-        await page.Locator($".mud-appbar button[title='{SlotterDriver.TextIn("de", "UserMenu_Open")}']").ClickAsync();
-        await page.Locator(".mud-popover-open").GetByRole(AriaRole.Button, new() { Name = SlotterDriver.TextIn("de", "Nav_Logout") }).ClickAsync();
+        var logout = page.Locator(".mud-popover-open").GetByRole(AriaRole.Button, new() { Name = SlotterDriver.TextIn("de", "Nav_Logout") });
+        // The page reloads after the language change; a click before its circuit is connected does not open the menu, so open it again.
+        for (var attempt = 0; attempt < 5 && !await logout.IsVisibleAsync(); attempt++)
+        {
+            await page.Locator($".mud-appbar button[title='{SlotterDriver.TextIn("de", "UserMenu_Open")}']").ClickAsync();
+            await logout.WaitForAsync(new() { Timeout = 3000 }).ContinueWith(_ => { });
+        }
+
+        await logout.ClickAsync();
         await Expect(page.Locator(".mud-appbar").GetByText(SlotterDriver.TextIn("de", "Nav_Login"), new() { Exact = true }).First).ToBeVisibleAsync();
     }
 

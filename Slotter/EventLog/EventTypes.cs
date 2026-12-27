@@ -106,6 +106,13 @@ public static class EventTypes
         public const string Sent = "Sent";
     }
 
+    public static class Budgets
+    {
+        public const string Created = "Created";
+        public const string Changed = "Changed";
+        public const string Deleted = "Deleted";
+    }
+
     public static class Email
     {
         public const string DeliveryFailed = "DeliveryFailed";

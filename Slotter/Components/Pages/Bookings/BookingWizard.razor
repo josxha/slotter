@@ -174,6 +174,10 @@
                         <BookingExtraInputs @bind-Note="note" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
                                             FieldDefinitions="FieldDefinitions()" Fields="fields" OnChanged="RefreshAsync"/>
                     </div>
+                    <div class="mt-2">
+                        <PaymentChoice Budgets="paymentBudgets" @bind-Choice="paymentChoice" @bind-Purpose="purpose" OnChanged="RefreshAsync"
+                                       ChoiceError="@PaymentError()" PurposeError="@PaymentText.FieldError(check, BookingFields.BudgetPurpose, submitted, L)"/>
+                    </div>
                     @foreach (var message in GeneralMessages())
                     {
                         <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@message</MudAlert>
@@ -236,6 +240,9 @@
     private readonly Dictionary<string, string?> fields = [];
     private BookingCheck? check;
     private bool submitted;
+    private List<PaymentBudget> paymentBudgets = [];
+    private string? paymentChoice;
+    private string? purpose;
     private bool saving;
 
     private bool HasSelection => selection.SlotCandidates().Count > 0;
@@ -286,7 +293,12 @@
         string.Format(CultureInfo.CurrentCulture, InDays ? days.Value : minutes.Value,
             InDays ? Step / 1440 : Step, InDays ? MinDuration / 1440 : MinDuration);
 
-    private bool BlocksSave => check is null || check.Problems.Any(p => !IsAttributeProblem(p));
+    private bool BlocksSave => check is null || check.Problems.Any(p => !IsAttributeProblem(p) && p.Code != BookingProblemCode.PurposeRequired);
+
+    /// <summary>"Payment" is required when budgets are offered; the budget's problems show at the field.</summary>
+    private string? PaymentError() =>
+        submitted && paymentBudgets.Count > 0 && paymentChoice is null ? L["Payment_Required"]
+        : PaymentText.FieldError(check, BookingFields.Budget, true, L);
 
     private string? ForUserId => forUser?.Id;
 
@@ -641,7 +653,8 @@
     private BookingRequest? BuildRequest(string userId) =>
         start is { } s && DurationMinutes is { } minutes && selection.Input() is { } input
             ? new BookingRequest(userId, s, s.AddMinutes(minutes), input.Resource.Id, input.ValueIds(), note, attributes,
-                Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder, fields)
+                Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder, fields,
+                PaymentChoice.BudgetIdOf(paymentChoice), purpose)
             : null;
 
     /// <summary>Booking fields of the chosen resource (for "any" of a group the chosen one).</summary>
@@ -653,7 +666,16 @@
     private async Task RefreshAsync()
     {
         var user = (await AuthState).User;
-        check = BuildRequest(ForUserId ?? user.UserId()) is { } request ? await Service.CheckAsync(user, request) : null;
+        var userId = ForUserId ?? user.UserId();
+        var request = BuildRequest(userId);
+        check = request is not null ? await Service.CheckAsync(user, request) : null;
+        paymentBudgets = check is not null && request is not null ? await Service.GetPaymentBudgetsAsync(userId, request.Start, request.End, check.Total) : [];
+        if (paymentBudgets.Count == 0 || (PaymentChoice.BudgetIdOf(paymentChoice) is { } chosen && paymentBudgets.All(p => p.Id != chosen)))
+        {
+            // No longer offered (other start or user): the user chooses again.
+            paymentChoice = null;
+        }
+
         await HandleTakenAsync(check?.Problems ?? []);
     }
 
@@ -664,7 +686,7 @@
         try
         {
             var user = (await AuthState).User;
-            if (BuildRequest(ForUserId ?? user.UserId()) is not { } request)
+            if (BuildRequest(ForUserId ?? user.UserId()) is not { } request || (paymentBudgets.Count > 0 && paymentChoice is null))
             {
                 return;
             }
@@ -704,6 +726,7 @@
     private static bool IsAttributeProblem(BookingProblem p) => p.Field.StartsWith(BookingFields.AttributePrefix, StringComparison.Ordinal);
 
     private IEnumerable<string> GeneralMessages() =>
-        (check?.Problems ?? []).Where(p => !IsAttributeProblem(p) && p.Field != BookingFields.Note).Select(p => BookingProblemText.Format(L, p));
+        (check?.Problems ?? []).Where(p => !IsAttributeProblem(p) && p.Field is not (BookingFields.Note or BookingFields.Budget or BookingFields.BudgetPurpose))
+            .Select(p => BookingProblemText.Format(L, p));
 
 }

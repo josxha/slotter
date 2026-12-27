@@ -12,7 +12,7 @@ An event, such as an introduction or a workshop, takes resources for a period. R
 2. Answer the event's questions, if any.
 3. Select **Register**.
 
-Registration closes when the event starts or is full. You can cancel your registration until the start. Your registrations are listed under [Bookings](bookings.md#your-bookings). A fee is shown at registration; payment happens outside Slotter.
+Registration closes when the event starts or is full. You can cancel your registration until the start. Your registrations are listed under [Bookings](bookings.md#your-bookings). A fee is shown at registration; payment happens outside Slotter, or the fee is charged to a [budget](budgets.md) you belong to.
 
 ### Waiting list
 
@@ -26,7 +26,7 @@ When an event with limited places is full, **Join waiting list** takes the place
 
 1. Select **New event**, or **Copy** on an existing event.
 2. Enter name, description, start and end. Any time is possible; slots and minimum durations of the resources do not apply.
-3. Optionally limit the places and set a fee per participant.
+3. Optionally limit the places and set a fee per participant, and assign the event to a [budget](budgets.md) that pays its resource bookings and receives the paid fees.
 4. Select the responsible user.
 5. Select the resources the event uses and those it blocks, with all or some of their instances. A resource can be both, e.g. one printer used and a second one kept free.
 6. Choose who may register: nobody, all signed-in users, or holders of selected roles, e.g. a basic introduction as prerequisite for an advanced one. Optionally add questions and roles that participants get on completion; you and the responsible user must hold these roles.

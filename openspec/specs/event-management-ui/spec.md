@@ -171,3 +171,11 @@ In the form for a new event, also when copying, changing the start date or start
 - **GIVEN** an event tomorrow 09:45–11:15
 - **WHEN** an authorized user opens the event's edit page
 - **THEN** start and end cannot be changed
+
+### Requirement: Budget in the event form
+The event form SHALL offer "Budget": "none" or one of the budgets the responsible user may charge for the event's period, with its remaining amount. The event page SHALL show the budget to holders of "Manage events".
+
+#### Scenario: Event on a budget
+- **GIVEN** "assistant" is a member of "Drone prototype"
+- **WHEN** the user chooses responsible "assistant" and budget "Drone prototype" in the event form and saves
+- **THEN** the event page shows the budget "Drone prototype"

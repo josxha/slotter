@@ -97,6 +97,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Slotter.Email.EmailTemplate> EmailTemplates => Set<Slotter.Email.EmailTemplate>();
 
+    public DbSet<Slotter.Budgets.Budget> Budgets => Set<Slotter.Budgets.Budget>();
+
+    public DbSet<Slotter.Budgets.BudgetMember> BudgetMembers => Set<Slotter.Budgets.BudgetMember>();
+
+    public DbSet<Slotter.Budgets.BudgetChange> BudgetChanges => Set<Slotter.Budgets.BudgetChange>();
+
     /// <summary>
     /// <see cref="DateTime"/> values are local wall-clock or UTC times without offset (see each property).
     /// They are stored as <c>timestamp without time zone</c> and read back with kind Unspecified.
@@ -142,6 +148,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         ConfigureEvents(builder);
         ConfigureEventTemplates(builder);
         ConfigurePayments(builder);
+        ConfigureBudgets(builder);
         ConfigureBackups(builder);
         ConfigureTranslations(builder);
     }
@@ -364,6 +371,66 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(p => p.Provider).HasMaxLength(Slotter.Payments.Payment.ProviderMaxLength);
             e.HasIndex(p => new { p.BookingId, p.Id });
             e.HasIndex(p => new { p.EventRegistrationId, p.Id });
+        });
+    }
+
+    private static void ConfigureBudgets(ModelBuilder builder)
+    {
+        builder.Entity<Slotter.Budgets.Budget>(e =>
+        {
+            e.ToTable("Budgets");
+            e.Property(p => p.Name).HasMaxLength(Slotter.Budgets.Budget.NameMaxLength).IsRequired();
+            e.Property(p => p.Description).HasMaxLength(Slotter.Budgets.Budget.DescriptionMaxLength);
+            e.Property(p => p.Amount).HasPrecision(11, 2);
+            e.Property(p => p.PurposeMode).HasConversion<string>().HasMaxLength(16);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(p => p.CreatedById).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(p => p.Members).WithOne().HasForeignKey(m => m.BudgetId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(p => p.OwnerId);
+            e.HasIndex(p => p.CreatedById);
+        });
+
+        builder.Entity<Slotter.Budgets.BudgetMember>(e =>
+        {
+            e.ToTable("BudgetMembers");
+            e.HasKey(m => new { m.BudgetId, m.UserId });
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(m => m.UserId);
+        });
+
+        builder.Entity<Slotter.Budgets.BudgetChange>(e =>
+        {
+            e.ToTable("BudgetChanges");
+            e.HasOne<Slotter.Budgets.Budget>().WithMany().HasForeignKey(c => c.BudgetId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(c => c.ActorId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(c => c.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(c => c.Fields).HasConversion(JsonListConverter<Slotter.Budgets.BudgetFieldChange>(),
+                JsonListComparer<Slotter.Budgets.BudgetFieldChange>()).HasColumnType("jsonb").IsRequired();
+            e.HasIndex(c => c.BudgetId);
+        });
+
+        // A charged booking or registration keeps its budget from being deleted (spec budgets, "Change and delete budgets").
+        builder.Entity<Booking>(e =>
+        {
+            e.HasOne<Slotter.Budgets.Budget>().WithMany().HasForeignKey(b => b.BudgetId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(b => b.BudgetPurpose).HasMaxLength(Slotter.Budgets.Budget.PurposeMaxLength);
+            e.HasIndex(b => b.BudgetId);
+        });
+        builder.Entity<Event>(e =>
+        {
+            e.HasOne<Slotter.Budgets.Budget>().WithMany().HasForeignKey(x => x.BudgetId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.BudgetId);
+        });
+        builder.Entity<EventRegistration>(e =>
+        {
+            e.HasOne<Slotter.Budgets.Budget>().WithMany().HasForeignKey(r => r.BudgetId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(r => r.BudgetPurpose).HasMaxLength(Slotter.Budgets.Budget.PurposeMaxLength);
+            e.HasIndex(r => r.BudgetId);
+        });
+        builder.Entity<Slotter.Payments.Payment>(e =>
+        {
+            e.HasOne<Slotter.Budgets.Budget>().WithMany().HasForeignKey(p => p.BudgetId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(p => p.BudgetId);
         });
     }
 

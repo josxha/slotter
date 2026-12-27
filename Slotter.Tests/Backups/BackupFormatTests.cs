@@ -187,10 +187,11 @@ public sealed class BackupFormatTests
     [Fact]
     public void Dependencies_are_added_and_reported()
     {
-        Assert.Equal([BackupSection.Roles, BackupSection.Users, BackupSection.Resources, BackupSection.Bookings],
+        Assert.Equal([BackupSection.Roles, BackupSection.Users, BackupSection.Resources, BackupSection.Budgets, BackupSection.Bookings],
             BackupCatalog.WithDependencies([BackupSection.Bookings]));
         var required = BackupCatalog.RequiredBy([BackupSection.Bookings]);
         Assert.Equal([BackupSection.Bookings], required[BackupSection.Users]);
+        Assert.Equal([BackupSection.Bookings], required[BackupSection.Budgets]);
         Assert.False(required.ContainsKey(BackupSection.Bookings));
     }
 

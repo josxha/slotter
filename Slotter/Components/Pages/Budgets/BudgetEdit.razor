@@ -1,0 +1,197 @@
+@page "/budgets/new"
+@page "/budgets/{Id:int}/edit"
+@attribute [Authorize(Policy = Permissions.CreateOrManageBudgets)]
+@inject BudgetService Service
+@inject NavigationManager Navigation
+@inject StatusMessages Status
+@inject IOptions<AppOptions> App
+@inject IAuthorizationService Authorization
+
+<AppPageTitle Title="@Title"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="@(Id is null ? "budgets" : $"budgets/{Id}")" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+</MudStack>
+<StatusArea/>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Budget_Problem_NotFound"]</MudAlert>
+}
+else if (loaded)
+{
+    <MudPaper Class="pa-4" Outlined="true">
+        <MudStack Spacing="3">
+            @if (Id is null && !canManage)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">@L["Budget_Form_CreatorHint"]</MudAlert>
+            }
+            <MudTextField @bind-Value="name" Label="@L["Budget_Field_Name"]" Required="true" MaxLength="Budget.NameMaxLength" data-testid="budget-name"
+                          Error="@HasError(BudgetFields.Name)" ErrorText="@ErrorText(BudgetFields.Name)"/>
+            <MudTextField @bind-Value="description" Label="@L["Budget_Field_Description"]" Lines="3" AutoGrow="true" MaxLength="Budget.DescriptionMaxLength"
+                          data-testid="budget-description" Error="@HasError(BudgetFields.Description)" ErrorText="@ErrorText(BudgetFields.Description)"/>
+            <MudAutocomplete T="BookingPerson" @bind-Value="owner" Label="@L["Budget_Field_Owner"]" HelperText="@L["Budget_Field_OwnerHelp"]"
+                             SearchFunc="SearchOwnerAsync" ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength" DebounceInterval="300"
+                             Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]" Required="true" data-testid="budget-owner" Error="@HasError(BudgetFields.Owner)" ErrorText="@ErrorText(BudgetFields.Owner)"/>
+            <div>
+                <MudAutocomplete T="BookingPerson" @ref="memberSearch" Label="@L["Budget_Field_Members"]" HelperText="@L["Budget_Field_MembersHelp"]"
+                                 SearchFunc="SearchMembersAsync" ToStringFunc="BookingPerson.Describe" ValueChanged="AddMember" Clearable="true"
+                                 MinCharacters="UserSearch.MinLength" DebounceInterval="300" ResetValueOnEmptyText="true"
+                                 Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]" data-testid="budget-members"
+                                 Error="@HasError(BudgetFields.Members)" ErrorText="@ErrorText(BudgetFields.Members)"/>
+                <MudChipSet T="string" AllClosable="true" OnClose="RemoveMember" data-testid="budget-member-chips">
+                    @foreach (var member in members)
+                    {
+                        <MudChip T="string" Value="member.Id" Text="@member.Display"/>
+                    }
+                </MudChipSet>
+            </div>
+            <MudNumericField T="decimal" @bind-Value="budget" Label="@L["Budget_Field_Amount"]" Min="0" Converter="DecimalConverter.Money"
+                             Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)" Style="max-width: 14rem"
+                             data-testid="budget-budget" Error="@HasError(BudgetFields.Amount)" ErrorText="@ErrorText(BudgetFields.Amount)"/>
+            <MudStack Row="true" Wrap="Wrap.Wrap">
+                <MudDatePicker @bind-Date="firstDay" Label="@L["Budget_Field_FirstDay"]" Editable="true" Required="true" Style="max-width: 14rem"
+                               data-testid="budget-first-day" Error="@HasError(BudgetFields.Period)"/>
+                <MudDatePicker @bind-Date="lastDay" Label="@L["Budget_Field_LastDay"]" Editable="true" Required="true" Style="max-width: 14rem"
+                               data-testid="budget-last-day" Error="@HasError(BudgetFields.Period)" ErrorText="@ErrorText(BudgetFields.Period)"/>
+            </MudStack>
+            <MudSelect T="BudgetPurposeMode" @bind-Value="purposeMode" Label="@L["Budget_Field_PurposeMode"]" HelperText="@L["Budget_Field_PurposeModeHelp"]"
+                       ToStringFunc="@(m => BudgetText.PurposeMode(m, L))" Style="max-width: 20rem" data-testid="budget-purpose-mode">
+                @foreach (var mode in Enum.GetValues<BudgetPurposeMode>())
+                {
+                    <MudSelectItem T="BudgetPurposeMode" Value="mode">@BudgetText.PurposeMode(mode, L)</MudSelectItem>
+                }
+            </MudSelect>
+            @if (canSetOverdraft)
+            {
+                <div>
+                    <MudCheckBox T="bool" @bind-Value="mayOverdraw" Color="Color.Primary" Label="@L["Budget_Field_MayOverdraw"]" data-testid="budget-may-overdraw"/>
+                    <MudText Typo="Typo.caption" Class="d-block mt-n2 ml-11">@L["Budget_Field_MayOverdrawHelp"]</MudText>
+                </div>
+            }
+            <MudStack Row="true" Spacing="2">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="busy" data-testid="save">@L["Res_Form_Save"]</MudButton>
+                <MudButton Href="@(Id is null ? "budgets" : $"budgets/{Id}")">@L["Res_Cancel"]</MudButton>
+            </MudStack>
+        </MudStack>
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private bool loaded;
+    private bool notFound;
+    private bool busy;
+    private bool canManage;
+    private bool canSetOverdraft;
+    private string name = "";
+    private string savedName = "";
+    private string? description;
+    private BookingPerson? owner;
+    private List<BookingPerson> members = [];
+    private decimal budget;
+    private DateTime? firstDay;
+    private DateTime? lastDay;
+    private bool mayOverdraw;
+    private BudgetPurposeMode purposeMode = BudgetPurposeMode.Required;
+    private IReadOnlyList<BudgetProblem> problems = [];
+    private MudAutocomplete<BookingPerson>? memberSearch;
+
+    private string Title => Id is null ? L["Budget_Form_TitleNew"] : L["Budget_Form_TitleEdit", savedName];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        canManage = (await Authorization.AuthorizeAsync(user, Permissions.ManageBudgets)).Succeeded;
+        canSetOverdraft = await Service.CanSetOverdraftAsync(user);
+        if (Id is null)
+        {
+            loaded = true;
+            return;
+        }
+
+        if (!canManage)
+        {
+            Navigation.NavigateTo("account/access-denied", forceLoad: true);
+            return;
+        }
+
+        var details = await Service.GetAsync(user, Id.Value);
+        if (details is null)
+        {
+            notFound = true;
+            return;
+        }
+
+        var p = details.Budget;
+        (name, savedName, description, budget, mayOverdraw, purposeMode) = (p.Name, p.Name, p.Description, p.Amount, p.MayOverdraw, p.PurposeMode);
+        owner = details.Owner;
+        members = details.Members.ToList();
+        firstDay = p.FirstDay.ToDateTime(TimeOnly.MinValue);
+        lastDay = p.LastDay.ToDateTime(TimeOnly.MinValue);
+        canSetOverdraft = details.CanChangeOverdraft;
+        loaded = true;
+    }
+
+    private bool HasError(string field) => problems.Any(p => p.Field == field);
+
+    private string? ErrorText(string field) =>
+        problems.Where(p => p.Field == field).Select(p => BudgetText.Problem(p, L)).FirstOrDefault();
+
+    private Task<IEnumerable<BookingPerson>> SearchOwnerAsync(string? term, CancellationToken ct) =>
+        SelectedFirstSearch.SearchAsync(owner, term, BookingPerson.Describe, (t, c) => Service.SearchUsersAsync(t, c), ct);
+
+    private async Task<IEnumerable<BookingPerson>> SearchMembersAsync(string? term, CancellationToken ct) =>
+        (await Service.SearchUsersAsync(term, ct)).Where(p => members.All(m => m.Id != p.Id));
+
+    private async Task AddMember(BookingPerson? person)
+    {
+        if (person is not null && members.All(m => m.Id != person.Id))
+        {
+            members.Add(person);
+        }
+
+        if (memberSearch is not null)
+        {
+            await memberSearch.ClearAsync();
+        }
+    }
+
+    private void RemoveMember(MudChip<string> chip) => members.RemoveAll(m => m.Id == chip.Value);
+
+    private async Task SaveAsync()
+    {
+        if (firstDay is null || lastDay is null)
+        {
+            problems = [new BudgetProblem(BudgetProblemCode.PeriodInvalid, BudgetFields.Period)];
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var input = new BudgetInput(name, description, owner?.Id, members.Select(m => m.Id).ToList(), budget,
+                DateOnly.FromDateTime(firstDay.Value), DateOnly.FromDateTime(lastDay.Value), mayOverdraw, purposeMode);
+            var user = (await AuthState).User;
+            var result = Id is null ? await Service.CreateAsync(user, input) : await Service.ChangeAsync(user, Id.Value, input);
+            problems = result.Problems;
+            if (result.Succeeded)
+            {
+                Navigation.NavigateTo($"budgets/{result.Id ?? Id}");
+                return;
+            }
+
+            var general = problems.Where(p => p.Field == BudgetFields.General).Select(p => StatusMessage.Error(BudgetText.Problem(p, L))).ToList();
+            general.Add(StatusMessage.Error(L["Res_Form_HasErrors"]));
+            Status.Show(StatusMessages.FormArea, general);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

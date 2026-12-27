@@ -106,6 +106,13 @@ else
                         <th>@L["Event_Field_Resources"]</th>
                         <td>@EventFormat.Resources(summary.Resources, L)</td>
                     </tr>
+                    @if (summary.BudgetName is { } budgetName)
+                    {
+                        <tr data-testid="event-budget">
+                            <th>@L["Event_Field_Budget"]</th>
+                            <td><MudLink Href="@($"budgets/{summary.BudgetId}")">@budgetName</MudLink></td>
+                        </tr>
+                    }
                 }
                 @if (eventBookings.Count > 0)
                 {
@@ -145,6 +152,14 @@ else
                         @if (own.Fee is { } ownFee && ownFee > 0)
                         {
                             <tr><th style="width: 12rem">@L["Event_Field_Fee"]</th><td>@CurrencyFormat.Format(ownFee, App.Value.Currency)</td></tr>
+                            @if (own.Budget is { } ownBudget)
+                            {
+                                <tr data-testid="own-payment"><th>@L["Payment_Source"]</th><td>@L["Payment_PaidVia", ownBudget]</td></tr>
+                                @if (own.Purpose is { } ownPurpose)
+                                {
+                                    <tr><th>@L["Payment_Purpose"]</th><td>@ownPurpose</td></tr>
+                                }
+                            }
                         }
                         @foreach (var answer in own.Answers)
                         {
@@ -166,6 +181,10 @@ else
                 <MudAlert Severity="Severity.Info" Dense="true" data-testid="waiting">
                     @L["WaitingList_YouAreWaiting", info.Position ?? 0, Clock.ToLocal(waiting.RegisteredAt).ToString("g")]
                 </MudAlert>
+                @if (waiting.Budget is { } waitingBudget)
+                {
+                    <MudText Class="mt-2" data-testid="own-payment">@L["Payment_ReservedOn", waitingBudget]@(waiting.Purpose is { } waitingPurpose ? $" · {waitingPurpose}" : "")</MudText>
+                }
                 @if (info.CanLeaveWaitingList)
                 {
                     <MudButton Class="mt-2" Variant="Variant.Outlined" Color="Color.Error" OnClick="LeaveWaitingListAsync" Disabled="busy"
@@ -197,6 +216,9 @@ else
                             <MudText data-testid="register-problem">@L[$"Registration_Problem_{info.RegisterProblem}"] @L["WaitingList_JoinHelp"]</MudText>
                         }
                         <AttributeInputs Definitions="info.Questions" Values="answers" Errors="answerErrors" ShowErrors="true" Disabled="busy"/>
+                        <PaymentChoice Budgets="paymentBudgets" @bind-Choice="paymentChoice" @bind-Purpose="purpose" Disabled="busy"
+                                       ChoiceError="@(submitted && paymentBudgets.Count > 0 && paymentChoice is null ? L["Payment_Required"] : ChargeError(BookingFields.Budget))"
+                                       PurposeError="@ChargeError(BookingFields.BudgetPurpose)"/>
                         @if (BookingOptions.CurrentValue.ReminderLeadMinutes > 0)
                         {
                             <div>
@@ -253,6 +275,11 @@ else
     private Dictionary<string, string?> answers = [];
     private Dictionary<string, string> answerErrors = [];
     private bool sendReminder = true;
+    private List<PaymentBudget> paymentBudgets = [];
+    private string? paymentChoice;
+    private string? purpose;
+    private bool submitted;
+    private List<RegistrationProblem> chargeProblems = [];
     private bool loaded;
     private bool busy;
     private bool canManageTemplates;
@@ -267,6 +294,7 @@ else
 
         loadedFor = Id;
         (answers, answerErrors, sendReminder) = ([], [], true);
+        (paymentChoice, purpose, submitted, chargeProblems) = (null, null, false, []);
         await ReloadAsync();
     }
 
@@ -277,6 +305,9 @@ else
         var user = (await AuthState).User;
         info = await Registrations.GetPageAsync(user, Id);
         eventBookings = info is null ? [] : await Bookings.GetEventBookingsAsync(user, Id);
+        paymentBudgets = info is not null && (info.RegisterProblem is null || info.JoinProblem is null)
+            ? await Registrations.GetPaymentBudgetsAsync(user, Id)
+            : [];
         if (info is { CanManage: true })
         {
             summary = await Service.GetAsync(user, Id);
@@ -293,14 +324,22 @@ else
 
     private async Task RegisterAsync(bool waitingList)
     {
+        submitted = true;
+        if (paymentBudgets.Count > 0 && paymentChoice is null)
+        {
+            return;
+        }
+
         busy = true;
         try
         {
             var user = (await AuthState).User;
+            var charge = new RegistrationCharge(PaymentChoice.BudgetIdOf(paymentChoice), purpose);
             var result = waitingList
-                ? await Registrations.JoinWaitingListAsync(user, Id, answers, sendReminder)
-                : await Registrations.RegisterAsync(user, Id, answers, sendReminder);
-            answerErrors = result.Problems.Where(p => p.Detail is not null)
+                ? await Registrations.JoinWaitingListAsync(user, Id, answers, sendReminder, charge)
+                : await Registrations.RegisterAsync(user, Id, answers, sendReminder, charge);
+            chargeProblems = result.Problems.Where(p => p.Code == RegistrationProblemCode.Budget).ToList();
+            answerErrors = result.Problems.Where(p => p.Detail is not null && p.Code != RegistrationProblemCode.Budget)
                 .GroupBy(p => p.Field).ToDictionary(g => g.Key, g => string.Join(" ", g.Select(p => BookingProblemText.Format(L, p.Detail!))));
             if (result.Succeeded)
             {
@@ -310,7 +349,7 @@ else
             {
                 var messages = result.Problems.Where(p => p.Detail is null)
                     .Select(p => StatusMessage.Error(L[$"Registration_Problem_{p.Code}"])).ToList();
-                if (answerErrors.Count > 0)
+                if (answerErrors.Count > 0 || chargeProblems.Count > 0)
                 {
                     messages.Add(StatusMessage.Error(L["Res_Form_HasErrors"]));
                 }
@@ -324,6 +363,12 @@ else
         {
             busy = false;
         }
+    }
+
+    private string? ChargeError(string field)
+    {
+        var texts = chargeProblems.Where(p => p.Field == field && p.Detail is not null).Select(p => BookingProblemText.Format(L, p.Detail!)).ToList();
+        return texts.Count == 0 ? null : string.Join(" ", texts);
     }
 
     private async Task CancelOwnAsync()

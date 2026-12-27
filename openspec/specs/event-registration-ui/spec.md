@@ -38,7 +38,7 @@ Pages for event registration: events overview, event page, participant list, reg
 - **THEN** "Join waiting list" is shown instead of "Register" and "no places left" is shown
 
 ### Requirement: Participant list
-The participant list SHALL show per registration the participant's name and email, registration time, answers, fee with paid mark and completion mark; cancelled registrations only with "show cancelled", with reason. It SHALL offer "remove" with an optional reason, "paid" for fees above 0 and, after the start, "completed". The waiting list SHALL show per entry the position, name, email, time of joining and answers, and offer "remove" with an optional reason.
+The participant list SHALL show per registration the participant's name and email, registration time, answers, fee with paid mark or "paid via <budget>" and purpose, completion mark; cancelled ones only with "show cancelled", with reason. It SHALL offer "remove" with an optional reason, "paid" for uncharged fees above 0 and, after the start, "completed". The waiting list SHALL show per entry the position, name, email, time of joining and answers, and offer "remove" with an optional reason.
 
 #### Scenario: Mark completed
 - **GIVEN** the event started and "jdoe" is registered
@@ -115,3 +115,11 @@ If the user may join the waiting list, the event page SHALL show the questions, 
 - **GIVEN** the event has no free place and 1 user on the waiting list
 - **WHEN** "anna" opens it and selects "Join waiting list"
 - **THEN** "anna" is shown on the waiting list at position 2
+
+### Requirement: Payment choice when registering
+If the event's fee is above 0 and the user may charge at least one budget for the event's period (see budgets, "Who may charge a budget"), the event page SHALL ask for "Payment" and "Purpose" (see budgets, "Purpose of a charge") when registering or joining the waiting list, like the booking page (see booking-ui, "Payment choice on the booking page", "Budgets with too little left"). It SHALL show the budget of the user's own registration, "reserved" while waiting.
+
+#### Scenario: Register on a budget
+- **GIVEN** "jdoe" is a member of "Drone prototype" and "Laser cutter introduction" has fee 20.00 and free places
+- **WHEN** "jdoe" chooses "Drone prototype" in "Payment", enters the purpose "Training for the prototype" and selects "Register"
+- **THEN** "jdoe" is shown as registered with "paid via Drone prototype"
