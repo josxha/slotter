@@ -1053,9 +1053,6 @@
   <data name="Role_Members_Add" xml:space="preserve">
     <value>Benutzer hinzufügen</value>
   </data>
-  <data name="Role_Members_AddHelp" xml:space="preserve">
-    <value>Suche nach Benutzername, Name oder E-Mail (mindestens 2 Zeichen).</value>
-  </data>
   <data name="Role_Members_NoResults" xml:space="preserve">
     <value>Keine passenden Benutzer.</value>
   </data>
@@ -2471,6 +2468,9 @@ deine Buchung wurde storniert.
   <data name="Book_CannotChange" xml:space="preserve">
     <value>Du kannst diese Buchung nicht ändern.</value>
   </data>
+  <data name="UserSearch_Placeholder" xml:space="preserve">
+    <value>Name oder E-Mail eingeben</value>
+  </data>
   <data name="Book_For" xml:space="preserve">
     <value>Buchen für</value>
   </data>
@@ -3089,7 +3089,7 @@ deine Veranstaltung wurde abgesagt. Ihre Buchungen sind storniert und ihre Resso
     <value>Leer = kostenlos.</value>
   </data>
   <data name="Event_ResponsibleHelp" xml:space="preserve">
-    <value>Suche nach Name, Benutzername oder E-Mail. Genutzte Ressourcen werden für diese Person gebucht.</value>
+    <value>Genutzte Ressourcen werden für diese Person gebucht.</value>
   </data>
   <data name="Event_Conflicts_Help" xml:space="preserve">
     <value>Diese Buchungen überschneiden sich mit der Veranstaltung. Behalte oder storniere sie; Betroffene erhalten eine E-Mail.</value>

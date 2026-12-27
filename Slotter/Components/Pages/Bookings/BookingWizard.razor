@@ -18,6 +18,7 @@
                         <MudAutocomplete T="BookingPerson" Value="forUser" ValueChanged="ForUserChangedAsync" Label="@L["Book_For"]"
                                          HelperText="@L["Book_ForHelp"]" SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe"
                                          MinCharacters="UserSearch.MinLength" DebounceInterval="300" Clearable="true" Required="true"
+                                         Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]"
                                          RequiredError="@L["Book_ForRequired"]" data-testid="book-for"/>
                     </div>
                     <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Person" OnClick="ForMeAsync"

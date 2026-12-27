@@ -18,6 +18,7 @@
             <MudAutocomplete T="EventUser" Label="@L["EventLog_Filter_User"]" Value="user" ValueChanged="OnUserChanged"
                              SearchFunc="SearchUsersAsync" ToStringFunc="Describe" Clearable="true"
                              MinCharacters="UserSearch.MinLength" DebounceInterval="300" ResetValueOnEmptyText="true"
+                             Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]"
                              Variant="Variant.Outlined" Margin="Margin.Dense">
                 <NoItemsTemplate>
                     <MudText Class="px-4 py-2">@L["EventLog_Filter_NoUsers"]</MudText>
