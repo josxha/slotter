@@ -4,7 +4,7 @@ Resources and resource groups can ask their own questions: when booking (e.g. "P
 
 ## Define fields
 
-Fields are defined once under **Booking fields** and then assigned to [resource groups](resource-groups.md) and [resources](resources.md). Each field has a label, a type (text, checkbox, selection or, for feedback, checklist) and may link to a page such as the terms of use. Feedback fields are answered by the user, by staff, by both, or by either of them. The list shows which groups and resources use each field; a field can be copied as a starting point for a similar one.
+Fields are defined once under **Booking fields** and then assigned to [resource groups](resource-groups.md) and [resources](resources.md). Each field has a unique name, shown only in administration, and a label that users see, so fields with the same label (e.g. "Purpose" for the 3D printers and for the wood shop) can be told apart. Each field has a type (text, checkbox, selection or, for feedback, checklist) and may link to a page such as the terms of use. Feedback fields are answered by the user, by staff, by both, or by either of them. The list shows which groups and resources use each field; a field can be copied as a starting point for a similar one.
 
 ![List of booking fields with the groups and resources that use them](../images/screenshots/booking-field-list.png){ .screenshot }
 

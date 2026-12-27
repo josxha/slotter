@@ -40,6 +40,7 @@ public enum BookingFieldGiver
 public class BookingField
 {
     public const int MaxCount = 20;
+    public const int NameMaxLength = 100;
     public const int LabelMaxLength = 200;
     public const int MaxTextLength = 1000;
     public const int MaxChoices = 20;
@@ -48,6 +49,12 @@ public class BookingField
 
     public int Id { get; set; }
 
+    /// <summary>Internal name: unique, shown only in administration.</summary>
+    public string Name { get; set; } = "";
+
+    public string NormalizedName { get; set; } = "";
+
+    /// <summary>Text users see; not unique.</summary>
     public string Label { get; set; } = "";
 
     public BookingAttributeType Type { get; set; } = BookingAttributeType.Text;
@@ -71,10 +78,11 @@ public class BookingField
     /// <summary>Only for <see cref="BookingFieldPhase.Feedback"/>.</summary>
     public BookingFieldFilledBy FilledBy { get; set; }
 
-    /// <summary>Unsaved copy with the same data.</summary>
-    public BookingField CopyAsNew(string label) => new()
+    /// <summary>Unsaved copy with the same data, named <paramref name="name"/>.</summary>
+    public BookingField CopyAsNew(string name) => new()
     {
-        Label = label,
+        Name = name,
+        Label = Label,
         Type = Type,
         MaxLength = MaxLength,
         Choices = [.. Choices],
@@ -87,6 +95,8 @@ public class BookingField
     public BookingField WithRequired(bool required) => new()
     {
         Id = Id,
+        Name = Name,
+        NormalizedName = NormalizedName,
         Label = Label,
         Type = Type,
         Required = required && Type != BookingAttributeType.Checklist,

@@ -12,7 +12,8 @@ namespace Slotter.Bookables;
 public sealed record ResourceOptionValueSummary(string Name, decimal Price, PriceUnit PriceUnit, PriceMode PriceMode, bool UsableByAll, IReadOnlyList<string> Roles,
     int? SlotMinutes = null, int? MinDurationMinutes = null, EndRule? EndRule = null);
 
-public sealed record ResourceOptionSummary(int Id, string Name, IReadOnlyList<ResourceOptionValueSummary> Values, int ResourceCount);
+/// <summary>An option in the list: internal name, the name users see in the current UI language if it differs, values and usage.</summary>
+public sealed record ResourceOptionSummary(int Id, string Name, string? DisplayName, IReadOnlyList<ResourceOptionValueSummary> Values, int ResourceCount);
 
 /// <summary>
 /// Manages options and their values. Pages guard access with <see cref="Permissions.ManageResources"/>;
@@ -21,7 +22,7 @@ public sealed record ResourceOptionSummary(int Id, string Name, IReadOnlyList<Re
 public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext> dbFactory, IEventRecorder events,
     IOptions<Configuration.AppOptions> app)
 {
-    /// <summary>All options sorted by name, with values (in their order) and the number of resources using them.</summary>
+    /// <summary>All options sorted by internal name, with values (in their order) and the number of resources using them.</summary>
     public async Task<List<ResourceOptionSummary>> GetAllAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -35,10 +36,11 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
             .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         var roleNames = await db.Roles.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r.Name ?? "", ct);
         return options
-            .OrderBy(o => o.LocalName(), StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(o => new ResourceOptionSummary(
                 o.Id,
-                o.LocalName(),
+                o.Name,
+                o.LocalName() is var shown && shown != o.Name ? shown : null,
                 o.Values.OrderBy(v => v.Position).ThenBy(v => v.Id)
                     .Select(v => new ResourceOptionValueSummary(v.LocalName(), v.Price, v.PriceUnit, v.PriceMode, v.UsableByAll,
                         v.Roles.Select(r => roleNames.GetValueOrDefault(r.RoleId, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
@@ -81,11 +83,9 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
             return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);
         }
 
-        var others = await db.ResourceOptions.AsNoTracking().Where(o => o.Id != input.Id)
-            .Select(o => new ResourceOption { Name = o.Name, Translations = o.Translations }).ToListAsync(ct);
-        if (ResourceFields.DuplicateTranslation(input, others, app.Value.ContentLanguage) is { } duplicate)
+        if (input.Id != 0 && await ShownNameConflictAsync(db, input, ct) is { Count: > 0 } shownConflict)
         {
-            return new ResourceResult([duplicate]);
+            return ResourceResult.Fail(ResourceIssueCodes.OptionShownNameConflict, ResourceFields.DisplayName, string.Join(", ", shownConflict));
         }
 
         var roleIds = input.Values.SelectMany(v => v.Roles).Select(r => r.RoleId).Distinct().ToList();
@@ -225,6 +225,23 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
             .Select(r => r.Name)
             .ToListAsync(ct);
 
+    /// <summary>Resources using <paramref name="option"/> on which another option would be shown with the same name.</summary>
+    private static async Task<List<string>> ShownNameConflictAsync(ApplicationDbContext db, ResourceOption option, CancellationToken ct)
+    {
+        var resources = await db.Resources.AsNoTracking()
+            .Where(r => r.Options.Any(a => a.OptionId == option.Id))
+            .OrderBy(r => r.Name)
+            .Select(r => new
+            {
+                r.Name,
+                Others = r.Options.Where(a => a.OptionId != option.Id)
+                    .Select(a => new ResourceOption { Name = a.Option!.Name, DisplayName = a.Option.DisplayName, Translations = a.Option.Translations })
+                    .ToList(),
+            })
+            .ToListAsync(ct);
+        return resources.Where(r => ResourceRules.ShownNameConflict([option, .. r.Others]) is not null).Select(r => r.Name).ToList();
+    }
+
     /// <summary>Resources using <paramref name="option"/> whose slot grid a value of it would leave (see <see cref="ResourceRules.ValuesOffGrid"/>).</summary>
     private static async Task<List<string>> OffGridAsync(ApplicationDbContext db, ResourceOption option, CancellationToken ct)
     {
@@ -240,6 +257,7 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
     {
         to.Name = from.Name;
         to.NormalizedName = from.NormalizedName;
+        to.DisplayName = from.DisplayName;
         to.Description = from.Description;
         to.Translations = from.Translations;
 

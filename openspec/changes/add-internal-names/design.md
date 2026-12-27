@@ -37,10 +37,10 @@ Entries in `ResourceOption.Translations` keep their `Name` key; it now means the
 - Booking field dimensions are labelled with `BookingField.Name`; the owner suffix logic from decision 061 is removed.
 
 ### Migration of field names
-EF migration adds `Name`/`NormalizedName` nullable, a SQL-free data step in C# (`DatabaseMigrationExtensions`, like the field merge of decision 061) fills names from labels in `Id` order with " (2)", " (3)" suffixes, then the column becomes required with the unique index. If EF operations cannot express the fill, use a small `migrationBuilder.Sql` update; decided during apply.
+The EF migration adds `Name`/`NormalizedName` and fills them in a PL/pgSQL block in `Id` order: trimmed label, cut to 100 characters; a taken name gets " (2)", " (3)" … Then the unique index is created. Like the field merge of decision 061, this needs SQL; EF operations cannot loop over rows.
 
 ### Backup format 11
-Adds `DisplayName` to options and `Name` to booking fields. Upgrade 10 → 11 sets no display name and derives field names with the migration rule.
+Adds `DisplayName` to options and `Name`/`NormalizedName` to booking fields. Upgrade 10 → 11 sets no display name. It sees one row at a time and cannot number fields with the same label, so it names each field "label (id)", e.g. "Paid by (12)"; administrators can rename them after a restore. Format 10 existed only briefly.
 
 ## Risks / Trade-offs
 

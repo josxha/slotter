@@ -5,7 +5,7 @@ using Slotter.Bookables;
 namespace Slotter.Bookings;
 
 /// <summary>A problem of a field definition: <see cref="Index"/> in the list (-1 for the list) and an issue code of <see cref="ResourceIssueCodes"/>.</summary>
-public sealed record BookingFieldIssue(int Index, string Code);
+public sealed record BookingFieldIssue(int Index, string Code, string? Name = null);
 
 /// <summary>One answer as shown: <see cref="By"/> names who gave it for fields answered by both or either side, otherwise null.</summary>
 public sealed record BookingFieldAnswer(string? By, string Value, IReadOnlyList<string> Missing)
@@ -28,6 +28,8 @@ public static class BookingFieldRules
     public static List<string> NormalizeAndValidate(BookingField f)
     {
         var issues = new List<string>();
+        f.Name = f.Name.Trim();
+        f.NormalizedName = Resource.Normalize(f.Name);
         f.Label = f.Label.Trim();
         f.Url = BookingAttributeRules.Clean(f.Url);
         f.Choices = f.Type is BookingAttributeType.Select or BookingAttributeType.Checklist
@@ -41,6 +43,15 @@ public static class BookingFieldRules
         if (f.Phase == BookingFieldPhase.Booking)
         {
             f.FilledBy = BookingFieldFilledBy.User;
+        }
+
+        if (f.Name.Length == 0)
+        {
+            issues.Add(ResourceIssueCodes.FieldNameRequired);
+        }
+        else if (f.Name.Length > BookingField.NameMaxLength)
+        {
+            issues.Add(ResourceIssueCodes.FieldNameTooLong);
         }
 
         if (f.Label.Length == 0)
@@ -94,6 +105,7 @@ public static class BookingFieldRules
         }
 
         var seen = new HashSet<int>();
+        var newNames = new HashSet<string>();
         for (var i = 0; i < assignments.Count; i++)
         {
             var a = assignments[i];
@@ -102,6 +114,10 @@ public static class BookingFieldRules
             {
                 a.FieldId = 0;
                 issues.AddRange(NormalizeAndValidate(created).Select(code => new BookingFieldIssue(i, code)));
+                if (created.Name.Length > 0 && !newNames.Add(created.NormalizedName))
+                {
+                    issues.Add(new(i, ResourceIssueCodes.FieldNameDuplicate, created.Name));
+                }
             }
             else if (a.FieldId == 0 || !seen.Add(a.FieldId))
             {

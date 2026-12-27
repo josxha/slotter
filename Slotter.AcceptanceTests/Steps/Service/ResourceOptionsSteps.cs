@@ -16,6 +16,8 @@ public sealed class ResourceOptionsSteps(SlotterDriver driver, CatalogSteps cata
     private List<BookingIssue>? _issues;
     private string? _user;
     private List<ResourceOptionSummary>? _list;
+    private Microsoft.Playwright.IPage? _page;
+    private int? _booking;
 
     private static ResourceOptionValue Value(string name, decimal price = 0m, PriceMode mode = PriceMode.Adds) =>
         new() { Name = name, Price = price, PriceMode = mode };
@@ -428,6 +430,121 @@ public sealed class ResourceOptionsSteps(SlotterDriver driver, CatalogSteps cata
 
     [Then(@"^the values are offered in the order ((?:""[^""]+""(?:, )?)+)$")]
     public void OfferedInOrder(string order) => Assert.Equal(Names(order), _offered);
+
+    // --- Display names ---
+
+    private async Task<int> OptionWithDisplayNameAsync(string name, string? displayName)
+    {
+        if (driver.Option(name) is { } existing)
+        {
+            return existing;
+        }
+
+        var id = await driver.OptionAsync(name, Value("PLA"), Value("PETG"));
+        if (displayName is not null)
+        {
+            var option = await LoadAsync(name);
+            option.DisplayName = displayName;
+            Assert.True((await SaveAsync(option)).Succeeded);
+        }
+
+        return id;
+    }
+
+    [Given(@"^the option ""([^""]+)"" without display name$")]
+    public async Task OptionWithoutDisplayName(string name) => await OptionWithDisplayNameAsync(name, null);
+
+    [Given(@"^(?:the|an) option ""([^""]+)"" with the display name ""([^""]+)""$")]
+    public async Task OptionWithDisplayName(string name, string displayName) => await OptionWithDisplayNameAsync(name, displayName);
+
+    [Given(@"^the options ""([^""]+)"" and ""([^""]+)"" with the display name ""([^""]+)""$")]
+    public async Task TwoOptions(string first, string second, string displayName)
+    {
+        await OptionWithDisplayNameAsync(first, null);
+        await OptionWithDisplayNameAsync(second, displayName);
+    }
+
+    [When(@"^an authorized user saves the option ""([^""]+)"" with the display name ""([^""]+)""$")]
+    public async Task SavesWithDisplayName(string name, string displayName) =>
+        await SaveAsync(new ResourceOption { Name = name, DisplayName = displayName, Values = [Value("PLA")] });
+
+    [Then(@"^the option ""([^""]+)"" exists with the display name ""([^""]+)""$")]
+    public async Task ExistsWithDisplayName(string name, string displayName)
+    {
+        catalog.ExpectSaved();
+        Assert.Equal(displayName, (await LoadAsync(name)).DisplayName);
+    }
+
+    [Then(@"^""([^""]+)"" is listed with the display name ""([^""]+)""$")]
+    public void ListedWithDisplayName(string name, string displayName) =>
+        Assert.Equal(displayName, _list!.Single(o => o.Name == name).DisplayName);
+
+    [When(@"^the user chooses ""copy"" and saves$")]
+    public async Task CopiesUnchanged() => await SaveAsync((await LoadAsync("Material")).CopyAsNew("Material (copy)"));
+
+    [Then(@"^""([^""]+)"" exists with the display name ""([^""]+)""$")]
+    public async Task CopyHasDisplayName(string name, string displayName) => await ExistsWithDisplayName(name, displayName);
+
+    [Given(@"^""([^""]+)"" uses the option ""([^""]+)"" without display name$")]
+    public Task UsesOptionWithoutDisplayName(string resource, string option) => UsesOptionWithDisplayName(resource, option, null);
+
+    [Given(@"^""([^""]+)"" uses the option ""([^""]+)"" with the display name ""([^""]+)""$")]
+    public async Task UsesOptionWithDisplayName(string resource, string option, string? displayName)
+    {
+        var id = await OptionWithDisplayNameAsync(option, string.IsNullOrEmpty(displayName) ? null : displayName);
+        await driver.CreateResourceAsync(resource, configure: r => r.Options = [new ResourceOptionAssignment { OptionId = id }]);
+    }
+
+    /// <summary>The step names the booking page, so it opens it in the browser for tomorrow 13:00–14:00.</summary>
+    [When(@"^""(\w+)"" selects ""([^""]+)"" on the booking page$")]
+    public async Task SelectsOnBookingPage(string userName, string resource)
+    {
+        await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        await driver.SignInAsync(userName);
+        _page = await driver.GotoAsync($"/book?resource={driver.Resource(resource)}&start={driver.Day(1, 13):yyyy-MM-ddTHH:mm}&end={driver.Day(1, 14):yyyy-MM-ddTHH:mm}");
+    }
+
+    [Then(@"^the option is shown as ""([^""]+)""$")]
+    public async Task OptionShownAs(string name) =>
+        await Microsoft.Playwright.Assertions.Expect(_page!.Locator(".mud-select label")
+            .Filter(new() { HasTextRegex = new System.Text.RegularExpressions.Regex($"^\\s*{System.Text.RegularExpressions.Regex.Escape(name)}\\s*\\*?\\s*$") }))
+            .ToBeVisibleAsync();
+
+    [Given(@"^a booking of ""([^""]+)"" with ""([^""]+)"" = ""([^""]+)"", where the option ""([^""]+)"" had the display name ""([^""]+)""$")]
+    public async Task BookingWithShownName(string resource, string _, string value, string option, string displayName)
+    {
+        await UsesOptionWithDisplayName(resource, option, displayName);
+        await driver.EnsureUserAsync("jdoe", Permissions.BookResources);
+        _booking = await driver.BookAsync("jdoe", resource, driver.Day(1, 13), driver.Day(1, 14), valueIds: [await ValueIdAsync(option, value)]);
+    }
+
+    [When(@"^the display name is changed to ""([^""]+)""$")]
+    public async Task DisplayNameChanged(string displayName)
+    {
+        var option = await LoadAsync("Material (no TPU)");
+        option.DisplayName = displayName;
+        Assert.True((await SaveAsync(option)).Succeeded);
+    }
+
+    [Then(@"^the booking details still show ""([^""]+): ([^""]+)""$")]
+    public async Task DetailsStillShow(string option, string value)
+    {
+        var admin = await driver.AdministratorAsync();
+        var details = await driver.WithAsync<Slotter.Bookings.BookingService, Slotter.Bookings.BookingDetails?>(s => s.GetAsync(admin, _booking!.Value));
+        var stored = Assert.Single(details!.Booking.Values);
+        Assert.Equal((option, value), (stored.OptionName, stored.ValueName));
+    }
+
+    [When(@"^a resource is saved with both options$")]
+    public async Task SavedWithBothOptions()
+    {
+        var resource = await catalog.NewResourceAsync("Prusa MK4");
+        resource.Options = [.. new[] { "Material", "Material (no TPU)" }.Select(o => new ResourceOptionAssignment { OptionId = driver.Option(o)!.Value })];
+        await catalog.SaveResourceAsync(resource);
+    }
+
+    [Then(@"^the save is rejected with the message that two options are shown as ""([^""]+)""$")]
+    public void TwoShownAs(string name) => catalog.ExpectRejected(ResourceIssueCodes.OptionShownNameDuplicate, ResourceFields.Options, name);
 
     private static List<string> Names(string quoted) =>
         System.Text.RegularExpressions.Regex.Matches(quoted, @"""([^""]+)""").Select(m => m.Groups[1].Value).ToList();

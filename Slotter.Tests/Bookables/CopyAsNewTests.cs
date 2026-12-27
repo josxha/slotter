@@ -29,11 +29,11 @@ public class CopyAsNewTests
         { typeof(ResourceRoleSchedule), ["RoleId", "ScheduleId"], ["ResourceId"] },
         {
             typeof(Slotter.Bookings.BookingField),
-            ["Label", "Type", "MaxLength", "Choices", "Url", "Phase", "FilledBy"],
-            ["Id", "Required"]
+            ["Name", "Label", "Type", "MaxLength", "Choices", "Url", "Phase", "FilledBy"],
+            ["Id", "NormalizedName", "Required"]
         },
         { typeof(Slotter.Bookings.BookingFieldAssignment), ["FieldId", "Position", "Required"], ["Id", "ResourceId", "ResourceGroupId", "Field"] },
-        { typeof(ResourceOption), ["Name", "Description", "Values", "Translations"], ["Id", "NormalizedName"] },
+        { typeof(ResourceOption), ["Name", "DisplayName", "Description", "Values", "Translations"], ["Id", "NormalizedName"] },
         { typeof(ResourceOptionValue), ["Name", "Position", "Price", "PriceUnit", "PriceMode", "UsableByAll", "Roles", "SlotMinutes", "MinDurationMinutes", "EndRule", "Translations"], ["Id", "OptionId", "NormalizedName"] },
         { typeof(ResourceOptionValueRole), ["RoleId"], ["ValueId"] },
         { typeof(Announcement), ["Title", "Text", "VisibleFrom", "VisibleUntil", "Pinned", "Audience", "Roles", "Translations"], ["Id", "CreatedAt", "EmailSentAt", "EmailRecipients"] },

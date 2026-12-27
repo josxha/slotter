@@ -46,6 +46,11 @@ public static class ResourceIssueCodes
     public const string UnknownSchedule = "UnknownSchedule";
     public const string ResourceNotFound = "ResourceNotFound";
     public const string FieldsTooMany = "FieldsTooMany";
+    public const string OptionShownNameDuplicate = "OptionShownNameDuplicate";
+    public const string OptionShownNameConflict = "OptionShownNameConflict";
+    public const string FieldNameRequired = "FieldNameRequired";
+    public const string FieldNameTooLong = "FieldNameTooLong";
+    public const string FieldNameDuplicate = "FieldNameDuplicate";
     public const string FieldLabelRequired = "FieldLabelRequired";
     public const string FieldLabelTooLong = "FieldLabelTooLong";
     public const string FieldTypeInvalid = "FieldTypeInvalid";
@@ -61,6 +66,7 @@ public static class ResourceIssueCodes
 public static class ResourceFields
 {
     public const string Name = "Name";
+    public const string DisplayName = "DisplayName";
     public const string Description = "Description";
     public const string Price = "Price";
     public const string Instances = "Instances";
@@ -98,6 +104,9 @@ public static class ResourceFields
 
     public static string BookingField(int index) => $"{BookingFieldPrefix}{index}]";
 
+    /// <summary>Name of the booking field in row <paramref name="index"/>.</summary>
+    public static string BookingFieldName(int index) => $"{BookingField(index)}.{Name}";
+
     /// <summary>Field of a translation, e.g. <c>Name:de</c> or <c>Value[2]:de</c>.</summary>
     public static string Translated(string field, string culture) => Localization.TranslationRules.Key(field, culture);
 
@@ -125,10 +134,14 @@ public static class ResourceFields
 
     /// <summary>Issues of booking field definitions as resource issues: list issues at <see cref="BookingFields"/>, row issues at the row.</summary>
     public static IEnumerable<ResourceIssue> Issues(IEnumerable<Bookings.BookingFieldIssue> issues) =>
-        issues.Select(i => i.Index < 0
-            ? new ResourceIssue(i.Code, BookingFields, Bookings.BookingField.MaxCount)
-            : new ResourceIssue(i.Code, BookingField(i.Index), Bookings.BookingField.LabelMaxLength, Bookings.BookingField.MaxTextLength,
-                Bookings.BookingField.MaxChoices, Bookings.BookingField.MaxChecklistItems));
+        issues.Select(i => i switch
+        {
+            { Index: < 0 } => new ResourceIssue(i.Code, BookingFields, Bookings.BookingField.MaxCount),
+            { Code: ResourceIssueCodes.FieldNameRequired or ResourceIssueCodes.FieldNameTooLong or ResourceIssueCodes.FieldNameDuplicate } =>
+                new ResourceIssue(i.Code, BookingFieldName(i.Index), (object?)i.Name ?? Bookings.BookingField.NameMaxLength),
+            _ => new ResourceIssue(i.Code, BookingField(i.Index), Bookings.BookingField.LabelMaxLength, Bookings.BookingField.MaxTextLength,
+                Bookings.BookingField.MaxChoices, Bookings.BookingField.MaxChecklistItems),
+        });
 }
 
 /// <summary>Validation of resource input. No database access.</summary>
@@ -299,6 +312,24 @@ public static class ResourceRules
                 .Where(v => (v.SlotMinutes ?? v.MinDurationMinutes) is { } m && m % resourceSlotMinutes != 0)
                 .Select(v => v.Name)
                 .ToList();
+
+    /// <summary>
+    /// The name shown for two of <paramref name="options"/> in the same supported language (case-insensitive, trimmed), or null. Users could
+    /// not tell such options apart when booking.
+    /// </summary>
+    public static string? ShownNameConflict(IReadOnlyCollection<ResourceOption> options)
+    {
+        foreach (var culture in Localization.LocalizationExtensions.SupportedCultures)
+        {
+            var duplicate = options.GroupBy(o => Resource.Normalize(Localization.Localized.Name(o, culture))).FirstOrDefault(g => g.Count() > 1);
+            if (duplicate is not null)
+            {
+                return Localization.Localized.Name(duplicate.First(), culture);
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>Names of options with a replacing value, if more than one; otherwise empty. Only one may replace the resource price.</summary>
     public static List<string> ReplacingOptionsConflict(IEnumerable<ResourceOption> assigned)

@@ -177,9 +177,9 @@ public sealed class BackupServiceTests : BookingTestBase
     {
         await InitAsync();
         var groups = Scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
-        Slotter.Bookings.BookingField PaidBy() => new() { Label = "Paid by", Type = Slotter.Bookings.BookingAttributeType.Select, Choices = ["Team", "Invoice"] };
-        var printers = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing", FieldAssignments = TestFields.Assign(PaidBy()) })).Id!.Value;
-        var wood = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "Wood shop", FieldAssignments = TestFields.Assign(PaidBy()) })).Id!.Value;
+        Slotter.Bookings.BookingField PaidBy(string name) => new() { Name = name, Label = "Paid by", Type = Slotter.Bookings.BookingAttributeType.Select, Choices = ["Team", "Invoice"] };
+        var printers = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printing", FieldAssignments = TestFields.Assign(PaidBy("Paid by")) })).Id!.Value;
+        var wood = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "Wood shop", FieldAssignments = TestFields.Assign(PaidBy("Paid by (wood)")) })).Id!.Value;
         var backup = await CreateAsync(BackupSection.Resources);
         // Format 9: owner, position and "required" are columns of the field; there is no assignment table.
         var assignments = new Dictionary<int, JsonObject>();

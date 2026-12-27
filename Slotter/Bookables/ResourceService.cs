@@ -125,8 +125,8 @@ public sealed class ResourceService(
     public async Task<List<NamedItem<int>>> GetOptionsAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var options = (await db.ResourceOptions.AsNoTracking().Select(o => new { o.Id, o.Name, o.Translations }).ToListAsync(ct))
-            .Select(o => new NamedItem<int>(o.Id, Localized.LocalName(o.Name, o.Translations))).ToList();
+        // Administration shows the internal name of options.
+        var options = await db.ResourceOptions.AsNoTracking().Select(o => new NamedItem<int>(o.Id, o.Name)).ToListAsync(ct);
         return options.OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -186,6 +186,11 @@ public sealed class ResourceService(
         var optionIds = input.Options.Select(o => o.OptionId).ToList();
         var assigned = await db.ResourceOptions.AsNoTracking().Include(o => o.Values)
             .Where(o => optionIds.Contains(o.Id)).ToListAsync(ct);
+        if (ResourceRules.ShownNameConflict([.. assigned, .. input.NewOptions.Select(n => n.ToOption())]) is { } shown)
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.OptionShownNameDuplicate, ResourceFields.Options, shown);
+        }
+
         if (ResourceRules.ReplacingOptionsConflict(assigned) is { Count: > 0 } conflict)
         {
             return ResourceResult.Fail(ResourceIssueCodes.ReplacingOptionsConflict, ResourceFields.Options, string.Join(", ", conflict));

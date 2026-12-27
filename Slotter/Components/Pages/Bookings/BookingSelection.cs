@@ -203,7 +203,7 @@ public sealed class BookingSelection(IReadOnlyList<BookableResource> bookable)
                 {
                     OptionId = a.OptionId,
                     Required = a.Required,
-                    Option = new ResourceOption { Id = a.Option.Id, Name = a.Option.Name, Translations = a.Option.Translations, Values = a.Option.Values.Where(v => !v.HasBookingRules).ToList() },
+                    Option = new ResourceOption { Id = a.Option.Id, Name = a.Option.Name, DisplayName = a.Option.DisplayName, Translations = a.Option.Translations, Values = a.Option.Values.Where(v => !v.HasBookingRules).ToList() },
                 }
                 : a)
             .ToList();

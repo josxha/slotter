@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227165113_RemoveEventMovedTemplates";
+    public override string LastMigrationId => "20261227175956_InternalNames";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -548,6 +548,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
 
+                b.Property<string>("DisplayName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -910,6 +914,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("MaxLength")
                     .HasColumnType("integer");
 
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
                 b.Property<string>("Phase")
                     .IsRequired()
                     .HasMaxLength(16)
@@ -925,6 +939,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(2000)");
 
                 b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique();
 
                 b.ToTable("BookingFields");
             });

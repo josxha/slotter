@@ -55,7 +55,7 @@ public sealed class BookingFieldData(SlotterDriver driver)
 
         return new BookingField
         {
-            Label = label,
+            Name = label, Label = label,
             Type = Enum.Parse<BookingAttributeType>(match.Groups[1].Value, ignoreCase: true),
             Choices = Regex.Matches(match.Groups[2].Value, "\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToList(),
             Phase = BookingFieldPhase.Feedback,
@@ -147,7 +147,7 @@ public sealed class BookingFieldsSteps(SlotterDriver driver, BookingFieldData da
     private IPage? _page;
 
     private static BookingField Field(string label, bool required = false) =>
-        new() { Label = label, Type = BookingAttributeType.Text, Required = required, Phase = BookingFieldPhase.Booking };
+        new() { Name = label, Label = label, Type = BookingAttributeType.Text, Required = required, Phase = BookingFieldPhase.Booking };
 
     [Given(@"^group ""([^""]+)"" has the field ""([^""]+)"" and ""([^""]+)"" in that group has the field ""([^""]+)""$")]
     public async Task GroupAndResourceFields(string group, string groupField, string resource, string resourceField)

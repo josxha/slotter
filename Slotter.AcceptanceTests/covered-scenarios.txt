@@ -333,6 +333,8 @@ booking-fields: Reuse a field
 booking-fields: Unused field
 booking-fields: Value changed by staff
 booking-fields: Value saved
+booking-fields: Two fields with the same label
+booking-fields: Name already used
 booking-ui: All sewing machines lend
 booking-ui: Another resource replaces the selection
 booking-ui: Any chip for a selected group
@@ -486,6 +488,7 @@ content-translations: Translation equals another name
 content-translations: Translation equals a name without translation
 content-translations: Search a German name
 content-translations: Event from a template
+content-translations: Translated display name of an option
 content-translations-ui: Form starts in the content language
 content-translations-ui: Enter a German name
 content-translations-ui: Content-language value as hint
@@ -936,6 +939,7 @@ resource-management-ui: Two days
 resource-management-ui: Unauthorized user
 resource-management-ui: Validation error
 resource-management-ui: Without permission
+resource-management-ui: Choose between fields with the same label
 resource-options: Booking rules in the list
 resource-options: Create an option
 resource-options: Day price in the option list
@@ -958,6 +962,13 @@ resource-options: Unrestricted value
 resource-options: Value minimum not a multiple
 resource-options: Value with a day price
 resource-options: Values in the saved order
+resource-options: Two options with the same display name
+resource-options: Display name in the option list
+resource-options: Copy keeps the display name
+resource-options: Booking page shows the display name
+resource-options: Option without display name
+resource-options: Stored name
+resource-options: Two options shown as "Material"
 resources: 3D printer runs past closing
 resources: All rules satisfied
 resources: Bookable by all
@@ -1084,6 +1095,7 @@ usage-statistics: Values of an option
 usage-statistics: Weekday sums
 usage-statistics: Weekly values
 usage-statistics: Without permission
+usage-statistics: Options with the same display name
 user-attributes: Definition removed and restored
 user-attributes: Duplicate key
 user-attributes: Find by student number

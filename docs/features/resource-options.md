@@ -2,6 +2,10 @@
 
 An option is a choice made when booking, e.g. "Material" with the values "PLA" and "rPLA". An option is defined once and can be used by any number of resources. Options are managed under **Resources → Options** with the permission "Manage resources".
 
+## Name and display name
+
+Each option has a unique name that only administration shows, e.g. "Material (no TPU)". An optional display name is what users see when booking, e.g. "Material"; without one they see the name. Several options can share a display name, so similar options can be told apart in administration but look the same when booking. A resource cannot use two options shown with the same name. [Statistics](statistics.md) count options shown with the same name together.
+
 ![Option values with prices, access and booking rules](../images/screenshots/option-values.png){ .screenshot }
 
 ## Values

@@ -128,23 +128,23 @@ public sealed class UsageStatisticsServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Shared_field_is_one_dimension_and_fields_with_the_same_label_name_their_owners()
+    public async Task Shared_field_is_one_dimension_and_fields_are_named_by_their_name()
     {
         await InitAsync();
         var fields = Scope.ServiceProvider.GetRequiredService<BookingFieldService>();
-        var paidBy = (await fields.SaveAsync(Admin, new BookingField { Label = "Paid by", Type = BookingAttributeType.Select, Choices = ["Team", "Cost centre"] })).Id!.Value;
+        var paidBy = (await fields.SaveAsync(Admin, new BookingField { Name = "Paid by", Label = "Paid by", Type = BookingAttributeType.Select, Choices = ["Team", "Cost centre"] })).Id!.Value;
         var groups = Scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
         var printers = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "3D printers", FieldAssignments = [new() { FieldId = paidBy }] })).Id!.Value;
         var lasers = (await groups.SaveAsync(Admin, new ResourceGroup { Name = "Laser cutters", FieldAssignments = [new() { FieldId = paidBy }] })).Id!.Value;
         var prusa = await CreateResourceAsync("Prusa MK4", r =>
         {
             r.GroupId = printers;
-            r.FieldAssignments = TestFields.Assign(new BookingField { Label = "Purpose", Type = BookingAttributeType.Select, Choices = ["Study"] });
+            r.FieldAssignments = TestFields.Assign(new BookingField { Name = "Purpose (printing)", Label = "Purpose", Type = BookingAttributeType.Select, Choices = ["Study"] });
         });
         var laser = await CreateResourceAsync("Laser cutter", r =>
         {
             r.GroupId = lasers;
-            r.FieldAssignments = TestFields.Assign(new BookingField { Label = "Purpose", Type = BookingAttributeType.Select, Choices = ["Research"] });
+            r.FieldAssignments = TestFields.Assign(new BookingField { Name = "Purpose (laser)", Label = "Purpose", Type = BookingAttributeType.Select, Choices = ["Research"] });
         });
 
         await BookAsync(Jdoe, Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), prusa) with
@@ -158,29 +158,32 @@ public sealed class UsageStatisticsServiceTests : BookingTestBase
 
         var stats = await GetAsync();
 
-        Assert.Equal(["Paid by", "Purpose (Laser cutter)", "Purpose (Prusa MK4)"], stats.Dimensions.Where(d => d.Kind == DimensionKind.Field).Select(d => d.Label));
+        Assert.Equal(["Paid by", "Purpose (laser)", "Purpose (printing)"], stats.Dimensions.Where(d => d.Kind == DimensionKind.Field).Select(d => d.Label));
         var key = StatisticsDimension.KeyOf(DimensionKind.Field, paidBy.ToString(CultureInfo.InvariantCulture));
         Assert.Equal([("Team", 2)], stats.Breakdowns[key].Select(v => (v.Value, v.Bookings)));
     }
 
     [Fact]
-    public async Task Fields_with_the_same_label_and_owner_are_told_apart_by_type_then_id()
+    public async Task Options_with_the_same_display_name_are_one_dimension()
     {
         await InitAsync();
-        await CreateResourceAsync("Band saw", r => r.FieldAssignments = TestFields.Assign(
-            new BookingField { Label = "Paid by", Type = BookingAttributeType.Select, Choices = ["Team"] },
-            new BookingField { Label = "Paid by", Type = BookingAttributeType.Checkbox },
-            new BookingField { Label = "Paid by", Type = BookingAttributeType.Checkbox }));
-        List<int> ids;
-        await using (var db = await DbAsync())
-        {
-            ids = await db.BookingFields.Where(f => f.Type == BookingAttributeType.Checkbox).OrderBy(f => f.Id).Select(f => f.Id).ToListAsync();
-        }
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA" }, new ResourceOptionValue { Name = "TPU" });
+        var noTpu = await CreateOptionAsync("Material (no TPU)", new ResourceOptionValue { Name = "PLA" });
+        noTpu.DisplayName = "Material";
+        Assert.True((await Scope.ServiceProvider.GetRequiredService<ResourceOptionService>().SaveAsync(Admin, noTpu)).Succeeded);
+        var nozzle = await CreateOptionAsync("Nozzle", new ResourceOptionValue { Name = "0.4 mm" });
+        var prusa = await CreateResourceAsync("Prusa MK4", r => r.Options = [new ResourceOptionAssignment { OptionId = material.Id }]);
+        var mini = await CreateResourceAsync("Prusa Mini", r => r.Options =
+            [new ResourceOptionAssignment { OptionId = noTpu.Id }, new ResourceOptionAssignment { OptionId = nozzle.Id }]);
+        await BookAsync(Jdoe, Request(Jdoe, At(Monday, "13:00"), At(Monday, "14:00"), prusa, material.Values.Single(v => v.Name == "PLA").Id));
+        await BookAsync(Anna, Request(Anna, At(Monday, "13:00"), At(Monday, "15:00"), mini, noTpu.Values.Single().Id));
+        await BookAsync(Jdoe, Request(Jdoe, At(Monday, "15:00"), At(Monday, "16:00"), prusa, material.Values.Single(v => v.Name == "TPU").Id));
 
         var stats = await GetAsync();
 
-        Assert.Equal(["Paid by (Band saw) (Checkbox, " + ids[0] + ")", "Paid by (Band saw) (Checkbox, " + ids[1] + ")", "Paid by (Band saw) (Selection)"],
-            stats.Dimensions.Where(d => d.Kind == DimensionKind.Field).Select(d => d.Label).Order(StringComparer.Ordinal));
+        Assert.Equal(["Material", "Nozzle"], stats.Dimensions.Where(d => d.Kind == DimensionKind.Option).Select(d => d.Label));
+        var key = StatisticsDimension.KeyOf(DimensionKind.Option, material.Id.ToString(CultureInfo.InvariantCulture));
+        Assert.Equal([("PLA", 2), ("TPU", 1)], stats.Breakdowns[key].Select(v => (v.Value, v.Bookings)).OrderBy(v => v.Value));
     }
 
     [Fact]
@@ -194,10 +197,10 @@ public sealed class UsageStatisticsServiceTests : BookingTestBase
         {
             r.GroupId = printers;
             r.Options = [new ResourceOptionAssignment { OptionId = nozzle.Id }];
-            r.FieldAssignments = TestFields.Assign([new BookingField { Label = "Material", Type = BookingAttributeType.Select, Choices = ["PLA", "PETG"] }]);
+            r.FieldAssignments = TestFields.Assign([new BookingField { Name = "Material", Label = "Material", Type = BookingAttributeType.Select, Choices = ["PLA", "PETG"] }]);
         });
         var saw = await CreateResourceAsync("Band saw", r =>
-            r.FieldAssignments = TestFields.Assign([new BookingField { Label = "Wood type", Type = BookingAttributeType.Select, Choices = ["Oak"] }]));
+            r.FieldAssignments = TestFields.Assign([new BookingField { Name = "Wood type", Label = "Wood type", Type = BookingAttributeType.Select, Choices = ["Oak"] }]));
         var material = (await Resources.GetAsync(prusa))!.FieldAssignments.Single().FieldId;
         await using (var db = await DbAsync())
         {

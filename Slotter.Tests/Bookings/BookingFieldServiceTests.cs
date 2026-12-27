@@ -15,7 +15,7 @@ public sealed class BookingFieldServiceTests : BookingTestBase
     private ResourceGroupService Groups => Scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
 
     private static BookingField Select(string label, params string[] choices) =>
-        new() { Label = label, Type = BookingAttributeType.Select, Choices = [.. choices] };
+        new() { Name = label, Label = label, Type = BookingAttributeType.Select, Choices = [.. choices] };
 
     private async Task<int> CreateFieldAsync(BookingField field)
     {
@@ -42,7 +42,7 @@ public sealed class BookingFieldServiceTests : BookingTestBase
     {
         await InitAsync();
         var paidBy = await CreateFieldAsync(Select("Paid by", "Team", "Cost centre"));
-        var notes = await CreateFieldAsync(new BookingField { Label = "Notes", Type = BookingAttributeType.Text, MaxLength = 200 });
+        var notes = await CreateFieldAsync(new BookingField { Name = "Notes", Label = "Notes", Type = BookingAttributeType.Text, MaxLength = 200 });
         await CreateGroupAsync("Laser cutters", new BookingFieldAssignment { FieldId = paidBy, Required = true });
         await CreateGroupAsync("3D printers", new BookingFieldAssignment { FieldId = paidBy });
         await CreateResourceAsync("Prusa MK4", r => r.FieldAssignments = [new BookingFieldAssignment { FieldId = paidBy }]);
@@ -91,9 +91,14 @@ public sealed class BookingFieldServiceTests : BookingTestBase
         await InitAsync();
         var result = await Fields.SaveAsync(Admin, Select(" ", "Team"));
         Assert.False(result.Succeeded);
-        Assert.Equal(ResourceFields.BookingField(0), result.Errors[0].Field);
+        Assert.Contains(result.Errors, e => e.Field == ResourceFields.BookingField(0) && e.Code == ResourceIssueCodes.FieldLabelRequired);
+        Assert.Contains(result.Errors, e => e.Field == ResourceFields.BookingFieldName(0) && e.Code == ResourceIssueCodes.FieldNameRequired);
 
-        var unknown = await Fields.SaveAsync(Admin, new BookingField { Id = 999, Label = "Paid by", Type = BookingAttributeType.Text, MaxLength = 50 });
+        await CreateFieldAsync(Select("Paid by", "Team"));
+        var duplicate = await Fields.SaveAsync(Admin, Select("paid by ", "Invoice"));
+        Assert.Equal((ResourceIssueCodes.FieldNameDuplicate, ResourceFields.BookingFieldName(0)), (Assert.Single(duplicate.Errors).Code, duplicate.Errors[0].Field));
+
+        var unknown = await Fields.SaveAsync(Admin, new BookingField { Id = 999, Name = "Purpose", Label = "Purpose", Type = BookingAttributeType.Text, MaxLength = 50 });
         Assert.Equal(ResourceIssueCodes.FieldNotFound, Assert.Single(unknown.Errors).Code);
         Assert.Equal(ResourceIssueCodes.FieldNotFound, Assert.Single((await Fields.DeleteAsync(Admin, 999)).Errors).Code);
     }
@@ -126,7 +131,7 @@ public sealed class BookingFieldServiceTests : BookingTestBase
         Assert.Equal((ResourceIssueCodes.FieldInUse, "Paid by", "Laser cutters, Prusa MK4"), (error.Code, error.Args[0], error.Args[1]));
         Assert.NotNull(await Fields.GetAsync(paidBy));
 
-        var unused = await CreateFieldAsync(new BookingField { Label = "Notes", Type = BookingAttributeType.Text, MaxLength = 200 });
+        var unused = await CreateFieldAsync(new BookingField { Name = "Notes", Label = "Notes", Type = BookingAttributeType.Text, MaxLength = 200 });
         Assert.True((await Fields.DeleteAsync(Admin, unused)).Succeeded);
         Assert.Null(await Fields.GetAsync(unused));
         Assert.Equal(EventTypes.Resources.FieldDeleted, (await FieldEventsAsync())[^1].Type);
@@ -139,7 +144,7 @@ public sealed class BookingFieldServiceTests : BookingTestBase
         var paidBy = Select("Paid by", "Team");
         await CreateGroupAsync("Laser cutters", BookingFieldAssignment.New(paidBy));
         await CreateResourceAsync("Prusa MK4", r => r.FieldAssignments = TestFields.Assign(
-            new BookingField { Label = "Material", Type = BookingAttributeType.Text, MaxLength = 100 }));
+            new BookingField { Name = "Material", Label = "Material", Type = BookingAttributeType.Text, MaxLength = 100 }));
 
         Assert.Equal(["Material", "Paid by"], (await Fields.GetAllAsync()).Select(f => f.Label));
         Assert.Equal([(EventTypes.Resources.FieldCreated, "Paid by"), (EventTypes.Resources.FieldCreated, "Material")],

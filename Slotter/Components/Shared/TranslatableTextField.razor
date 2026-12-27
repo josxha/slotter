@@ -3,7 +3,7 @@
 
 @if (Language is null || Language.IsContent)
 {
-    <MudTextField T="string" Value="Value" ValueChanged="ValueChanged" Label="@Label" Required="Required" HelperText="@ContentHelperText"
+    <MudTextField T="string" Value="Value" ValueChanged="ValueChanged" Label="@Label" Required="Required" HelperText="@ContentHelperText" Placeholder="@Fallback"
                   Error="@(!string.IsNullOrEmpty(ErrorFor(Field)))" ErrorText="@ErrorFor(Field)" @attributes="Attributes"/>
 }
 else
@@ -11,7 +11,7 @@ else
     var key = TranslationRules.Key(Field, Language.Current);
     var error = ErrorFor(key);
     <MudTextField @key="key" T="string" Value="Translation" ValueChanged="SetTranslationAsync" Label="@Label"
-                  Placeholder="@Value" HelperText="@Hint" HelperTextOnFocus="false" lang="@Language.Current"
+                  Placeholder="@Effective" HelperText="@Hint" HelperTextOnFocus="false" lang="@Language.Current"
                   Adornment="@(IsMissing ? Adornment.End : Adornment.None)" AdornmentIcon="@Icons.Material.Filled.Warning"
                   AdornmentColor="Color.Warning" AdornmentAriaLabel="@L["FormLanguage_FieldMissing"]"
                   Error="@(!string.IsNullOrEmpty(error))" ErrorText="@(string.IsNullOrEmpty(error) ? null : L["FormLanguage_Issue", LanguageName, error])"
@@ -25,6 +25,9 @@ else
     [Parameter] public string? Value { get; set; }
 
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>Text shown instead of an empty value (e.g. the name for an empty display name); translations translate it then.</summary>
+    [Parameter] public string? Fallback { get; set; }
 
     [Parameter, EditorRequired] public Dictionary<string, ContentTranslation> Translations { get; set; } = null!;
 
@@ -89,16 +92,18 @@ else
 
     private string? Translation => Part == TranslatedPart.Name ? Current?.Name : Current?.Description;
 
-    private bool IsMissing => !string.IsNullOrWhiteSpace(Value) && string.IsNullOrWhiteSpace(Translation);
+    private string? Effective => string.IsNullOrWhiteSpace(Value) ? Fallback : Value;
+
+    private bool IsMissing => !string.IsNullOrWhiteSpace(Effective) && string.IsNullOrWhiteSpace(Translation);
 
     private string LanguageName => L[$"LanguageName_{Language!.Current}"];
 
     private const int HintLength = 60;
 
     // The placeholder shows the whole content value; the hint stays on one line.
-    private string? Hint => string.IsNullOrWhiteSpace(Value)
+    private string? Hint => Effective is not { } shown || string.IsNullOrWhiteSpace(shown)
         ? ContentHelperText
-        : L["FormLanguage_Hint", Value.Length > HintLength ? $"{Value[..HintLength].TrimEnd()}…" : Value];
+        : L["FormLanguage_Hint", shown.Length > HintLength ? $"{shown[..HintLength].TrimEnd()}…" : shown];
 
     private async Task SetTranslationAsync(string? text)
     {

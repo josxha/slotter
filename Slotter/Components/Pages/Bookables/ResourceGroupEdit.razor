@@ -49,6 +49,7 @@ else if (group is not null)
                 }
                 <BookingFieldAssignmentList Rows="fields" Fields="bookingFields"
                                             Error="i => HasError(ResourceFields.BookingField(i)) ? ErrorText(ResourceFields.BookingField(i)) : null"
+                                            NameError="i => HasError(ResourceFields.BookingFieldName(i)) ? ErrorText(ResourceFields.BookingFieldName(i)) : null"
                                             OnRowsChanged="() => ClearFieldErrors()"/>
             </MudStack>
         </MudPaper>

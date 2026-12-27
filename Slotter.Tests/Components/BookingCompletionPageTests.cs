@@ -129,7 +129,7 @@ public sealed class BookingCompletionPageTests : PageTestContext
     {
         var laser = await ResourceAsync("Laser cutter", r => r.FieldAssignments = TestFields.Assign(
         [
-            new() { Label = "Condition", Type = BookingAttributeType.Text, Required = true, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Either },
+            new() { Name = "Condition (laser)", Label = "Condition", Type = BookingAttributeType.Text, Required = true, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Either },
         ]));
         Clock.SetLocal(Monday.AddHours(9));
         _booking = await BookAsync(_jdoe, laser, Monday.AddHours(13), Monday.AddHours(14));

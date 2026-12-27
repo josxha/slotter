@@ -38,7 +38,7 @@ A field SHALL have a name (required, at most 100 characters after trimming, uniq
 ### Requirement: Names of existing fields
 On update, each existing field SHALL get its label as name, trimmed and cut to 100 characters. Where this name is already used, the field SHALL get the name followed by " (2)", " (3)" and so on, in the order the fields were created.
 
-#### Scenario: Two fields with the same label
+#### Scenario: Same labels numbered on update
 - **GIVEN** before the update, the fields "Purpose" of "3D printing" and "Purpose" of "Wood shop" were created in this order and differ
 - **WHEN** Slotter is updated
 - **THEN** the fields are named "Purpose" and "Purpose (2)", both with the label "Purpose"

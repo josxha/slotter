@@ -45,8 +45,14 @@ public static class ResourceOptionRules
         var issues = new List<ResourceIssue>();
         o.Name = o.Name.Trim();
         o.NormalizedName = Resource.Normalize(o.Name);
+        o.DisplayName = string.IsNullOrWhiteSpace(o.DisplayName) ? null : o.DisplayName.Trim();
         o.Description = string.IsNullOrWhiteSpace(o.Description) ? null : o.Description.Trim();
         ResourceGroupRules.ValidateName(o.Name, ResourceOption.NameMaxLength, issues);
+        if (o.DisplayName is { Length: > ResourceOption.NameMaxLength })
+        {
+            issues.Add(new(ResourceIssueCodes.NameTooLong, ResourceFields.DisplayName, ResourceOption.NameMaxLength));
+        }
+
         if (o.Description is { Length: > ResourceOption.DescriptionMaxLength })
         {
             issues.Add(new(ResourceIssueCodes.DescriptionTooLong, ResourceFields.Description, ResourceOption.DescriptionMaxLength));
@@ -97,12 +103,16 @@ public static class ResourceOptionRules
 
     /// <summary>
     /// Normalizes the translations of the option and its values in place; returns length issues and value names that are not unique
-    /// within the option in a language.
+    /// within the option in a language. The translated name of an option is its display name.
     /// </summary>
     public static List<ResourceIssue> NormalizeTranslations(ResourceOption o, string contentLanguage)
     {
         var issues = ResourceFields.NormalizeTranslations(o.Translations, t => o.Translations = t, contentLanguage,
-            ResourceOption.NameMaxLength, ResourceOption.DescriptionMaxLength);
+                ResourceOption.NameMaxLength, ResourceOption.DescriptionMaxLength)
+            .Select(i => i.Field.StartsWith(ResourceFields.Name + ":", StringComparison.Ordinal)
+                ? i with { Field = ResourceFields.DisplayName + i.Field[ResourceFields.Name.Length..] }
+                : i)
+            .ToList();
         for (var i = 0; i < o.Values.Count; i++)
         {
             var v = o.Values[i];

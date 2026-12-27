@@ -308,4 +308,21 @@ public sealed class BackupFormatTests
         Assert.Equal("""{"Id":7,"FieldId":7,"ResourceId":null,"ResourceGroupId":2,"Position":3,"Required":true}""", records[1].Row.ToJsonString());
         Assert.Same(resource, Assert.Single(upgrade.Upgrade(resource)));
     }
+
+    /// <summary>Version 10 options get no display name; fields are named by their label and id, so names stay unique.</summary>
+    [Fact]
+    public void Version_10_fields_get_a_unique_name_and_options_no_display_name()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is InternalNamesUpgrade);
+        var option = new BackupRecord("ResourceOptions", new JsonObject { ["Id"] = 3, ["Name"] = "Material" });
+        var field = new BackupRecord("BookingFields", new JsonObject { ["Id"] = 7, ["Label"] = " Paid by " });
+        var resource = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });
+
+        Assert.Equal(10, upgrade.FromVersion);
+        Assert.Equal("""{"Id":3,"Name":"Material","DisplayName":null}""", Assert.Single(upgrade.Upgrade(option)).Row.ToJsonString());
+        var upgraded = Assert.Single(upgrade.Upgrade(field)).Row;
+        Assert.Equal(("Paid by (7)", "PAID BY (7)", " Paid by "),
+            (upgraded["Name"]!.GetValue<string>(), upgraded["NormalizedName"]!.GetValue<string>(), upgraded["Label"]!.GetValue<string>()));
+        Assert.Same(resource, Assert.Single(upgrade.Upgrade(resource)));
+    }
 }

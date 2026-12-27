@@ -24,7 +24,7 @@ public sealed class BookingServiceFieldTests : BookingTestBase
 
     private static BookingField Text(string label, BookingFieldPhase phase = BookingFieldPhase.Booking,
         BookingFieldFilledBy by = BookingFieldFilledBy.User, bool required = false) =>
-        new() { Label = label, Type = BookingAttributeType.Text, Phase = phase, FilledBy = by, Required = required };
+        new() { Name = label, Label = label, Type = BookingAttributeType.Text, Phase = phase, FilledBy = by, Required = required };
 
     private async Task<(int Id, Dictionary<string, int> Fields)> ResourceWithAsync(string name, params BookingField[] fields)
     {
@@ -124,7 +124,7 @@ public sealed class BookingServiceFieldTests : BookingTestBase
         await InitWithDeskAsync();
         var parts = new BookingField
         {
-            Label = "Parts returned", Type = BookingAttributeType.Checklist, Choices = ["Body", "Lens", "Charger"], Phase = BookingFieldPhase.Feedback,
+            Name = "Parts returned", Label = "Parts returned", Type = BookingAttributeType.Checklist, Choices = ["Body", "Lens", "Charger"], Phase = BookingFieldPhase.Feedback,
             FilledBy = BookingFieldFilledBy.Staff,
         };
         var (camera, fields) = await ResourceWithAsync("Camera", parts, Text("Defects", BookingFieldPhase.Feedback, BookingFieldFilledBy.Staff));
@@ -290,7 +290,7 @@ public sealed class BookingServiceFieldTests : BookingTestBase
             .Select(i => i.ToString("00", System.Globalization.CultureInfo.InvariantCulture) + new string('ä', BookingField.LabelMaxLength - 2)).ToArray();
         var (camera, fields) = await ResourceWithAsync("Camera", new BookingField
         {
-            Label = "Parts", Type = BookingAttributeType.Checklist, Choices = [.. items], Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Staff,
+            Name = "Parts", Label = "Parts", Type = BookingAttributeType.Checklist, Choices = [.. items], Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Staff,
         });
         var id = await EndedBookingAsync(camera);
 
@@ -363,6 +363,7 @@ public sealed class BookingServiceFieldTests : BookingTestBase
         Assert.Equal(["Purpose", "Project", "Material colour"], BookingFieldRules.For(resource, BookingFieldPhase.Booking).Select(f => f.Label));
 
         var invalid = await groups.SaveAsync(Admin, new ResourceGroup { Name = "Other", FieldAssignments = [BookingFieldAssignment.New(Text(" "))] });
-        Assert.Equal([(ResourceIssueCodes.FieldLabelRequired, "BookingField[0]")], invalid.Errors.Select(e => (e.Code, e.Field)));
+        Assert.Equal([(ResourceIssueCodes.FieldNameRequired, "BookingField[0].Name"), (ResourceIssueCodes.FieldLabelRequired, "BookingField[0]")],
+            invalid.Errors.Select(e => (e.Code, e.Field)));
     }
 }
