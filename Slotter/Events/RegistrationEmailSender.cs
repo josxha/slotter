@@ -43,18 +43,21 @@ public sealed class RegistrationEmailSender(
             () => registration.CancellationReason is { } reason ? [$"{localizer["Event_Field_CancellationReason"]}: {reason}"] : [], ct);
 
     /// <summary>To each participant and waiting user of a cancelled event, with the reason.</summary>
-    public async Task SendCancelledAsync(Event ev, IEnumerable<EventRegistration> registrations, string reason, CancellationToken ct = default)
+    public async Task SendCancelledAsync(Event ev, IEnumerable<EventRegistration> registrations, string? reason, CancellationToken ct = default)
     {
         foreach (var registration in registrations)
         {
+            // Evaluated per recipient in their language; an automatic cancellation has no stored reason.
+            string Reason() => EventFormat.CancellationReason(reason, ev.CancelledAutomatically, localizer) ?? "";
             if (registration.Status == EventRegistrationStatus.WaitingEnded)
             {
-                await SendWaitingListEndedAsync(ev, registration, reason, ct);
+                await SendToParticipantAsync(EmailTypes.WaitingListEnded, ev, registration,
+                    () => [$"{localizer["Event_Field_CancellationReason"]}: {Reason()}"], ct);
                 continue;
             }
 
             await SendToParticipantAsync(EmailTypes.EventRegistrationEventCancelled, ev, registration,
-                () => [$"{localizer["Event_Field_CancellationReason"]}: {reason}"], ct);
+                () => [$"{localizer["Event_Field_CancellationReason"]}: {Reason()}"], ct);
         }
     }
 

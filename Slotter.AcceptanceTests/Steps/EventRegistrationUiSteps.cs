@@ -1,3 +1,5 @@
+using Slotter.Time;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Reqnroll;
@@ -368,6 +370,81 @@ public sealed class EventRegistrationUiSteps(SlotterDriver driver)
         var page = await OpenAsync(userName, $"/events/{_eventId}");
         await Expect(page.GetByTestId("registration")).ToBeVisibleAsync();
     }
+
+    [When(@"^the user enters minimum (\d+) and deadline (\d+) ""([^""]+)"" and saves$")]
+    public async Task EntersMinimum(int minimum, int amount, string unit)
+    {
+        var page = await driver.PageAsync();
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Event_Field_Name")), "3D printing workshop");
+        await driver.SetDateTimeAsync(page, "Blocked_StartDate", "Blocked_StartTime", At("14:00", 4));
+        var fields = page.GetByTestId("minimum");
+        var minimumField = fields.GetByLabel(driver.Text("Event_Field_Minimum"));
+        await SlotterDriver.FillAsync(minimumField, minimum.ToString(CultureInfo.InvariantCulture));
+        // The deadline fields appear once the server has the minimum, which a numeric field sends when it loses the focus.
+        await minimumField.PressAsync("Tab");
+        await SlotterDriver.FillAsync(fields.GetByLabel(driver.Text("Event_Field_MinimumLead")), amount.ToString(CultureInfo.InvariantCulture));
+        var unitSelect = fields.GetByRole(AriaRole.Combobox, new() { Name = driver.Text("Field_Unit"), Exact = true });
+        await unitSelect.ClickAsync();
+        var key = Enum.GetNames<TimeUnit>().Single(u => driver.Text($"TimeUnit_{u}").Equals(unit, StringComparison.OrdinalIgnoreCase));
+        await page.GetByRole(AriaRole.Option, new() { Name = driver.Text($"TimeUnit_{key}"), Exact = true }).ClickAsync();
+        await Expect(unitSelect).ToHaveValueAsync(driver.Text($"TimeUnit_{key}"));
+        await page.GetByTestId("save").ClickAsync();
+        await Expect(page.GetByText(driver.Text("Event_Saved"), new() { Exact = true })).ToBeVisibleAsync();
+    }
+
+    [Then(@"^the event page shows the minimum of (\d+) participants$")]
+    public async Task PageShowsMinimum(int minimum)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page).ToHaveURLAsync(new Regex(@"/events/\d+$"));
+        await Expect(page.GetByTestId("minimum")).ToHaveTextAsync(MinimumNote(minimum, At("14:00", 2)));
+    }
+
+    [Then(@"^the minimum and the deadline are not shown$")]
+    public async Task MinimumHidden()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByLabel(driver.Text("Event_Field_Minimum"))).ToHaveCountAsync(0);
+        await Expect(page.GetByLabel(driver.Text("Event_Field_MinimumLead"))).ToHaveCountAsync(0);
+    }
+
+    [Given(@"^""([^""]+)"" on Friday (\d\d:\d\d) has minimum (\d+) and deadline (\d+) days$")]
+    public async Task EventWithMinimum(string name, string time, int minimum, int days) =>
+        await EventAsync(name, At(time, 4), registration: new EventRegistrationInput(true, MinimumParticipants: minimum,
+            MinimumLead: new EventLead(days, TimeUnit.Days)));
+
+    [When(@"^""(\w+)"" opens the event(?: on Monday)?$")]
+    public async Task OpensEvent(string userName) => await OpenAsync(userName, $"/events/{_eventId}");
+
+    [Then(@"^the page shows minimum (\d+) participants and deadline Wednesday (\d\d:\d\d)$")]
+    public async Task NoteShown(int minimum, string time) =>
+        await Expect((await driver.PageAsync()).GetByTestId("minimum")).ToHaveTextAsync(MinimumNote(minimum, At(time, 2)));
+
+    [Given(@"^the deadline of ""([^""]+)"" passed with (\d+) registered participants$")]
+    public async Task DeadlinePassed(string name, int registered)
+    {
+        await EventAsync(name, At("14:00", 4), registration: new EventRegistrationInput(true, MinimumParticipants: registered,
+            MinimumLead: new EventLead(2, TimeUnit.Days)));
+        for (var i = 1; i <= registered; i++)
+        {
+            await UserAsync($"user{i}");
+            await driver.RegisterAsync($"user{i}", _eventId!.Value);
+        }
+
+        driver.Server.SetLocal(At("14:01", 2));
+        await driver.WithAsync<EventService, int>(s => s.CancelBelowMinimumAsync());
+    }
+
+    [Then(@"^no minimum is shown$")]
+    public async Task NoMinimum()
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByTestId("free-places")).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("minimum")).ToHaveCountAsync(0);
+    }
+
+    private string MinimumNote(int minimum, DateTime deadline) =>
+        driver.Text("Event_MinimumNote", minimum, driver.InUiCulture(() => $"{deadline:dddd} {deadline:g}"));
 
     [Then(@"^no list ""Bookings"" is shown$")]
     public async Task NoBookingsList() => await Expect((await driver.PageAsync()).GetByTestId("event-bookings")).ToHaveCountAsync(0);

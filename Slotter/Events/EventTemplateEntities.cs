@@ -1,3 +1,4 @@
+using Slotter.Time;
 using Slotter.Bookables;
 using Slotter.Bookings;
 
@@ -41,6 +42,15 @@ public class EventTemplate : Localization.ITranslatable
     public List<EventTemplateCompletionRole> CompletionRoles { get; set; } = [];
 
     public List<EventTemplateQuestion> Questions { get; set; } = [];
+
+    /// <summary>Minimum number of participants of new events; see <see cref="Event.MinimumParticipants"/>.</summary>
+    public int? MinimumParticipants { get; set; }
+
+    public int? MinimumLeadAmount { get; set; }
+
+    public TimeUnit? MinimumLeadUnit { get; set; }
+
+    public EventLead? MinimumLead => MinimumLeadAmount is { } amount && MinimumLeadUnit is { } unit ? new EventLead(amount, unit) : null;
 }
 
 public class EventTemplateResource

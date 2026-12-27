@@ -1,3 +1,4 @@
+using Slotter.Time;
 using Microsoft.EntityFrameworkCore;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
@@ -158,6 +159,19 @@ public sealed class EventTemplatesSteps(SlotterDriver driver, ServiceSteps servi
         Assert.Equal((true, EventRegistrationAccess.AllUsers), (template.RegistrationEnabled, template.RegistrationAccess));
         var question = Assert.Single(template.Questions);
         Assert.Equal(("I passed the online quiz", BookingAttributeType.Checkbox, true), (question.Label, question.Type, question.Required));
+    }
+
+    [When(@"^an authorized user saves the template ""([^""]+)"" with registration on, (\d+) places, minimum (\d+) and deadline (\d+) days$")]
+    public async Task SaveWithMinimum(string name, int places, int minimum, int days) =>
+        await SaveTemplateAsync("authorized", null, Input(name, places: places,
+            registration: new EventRegistrationInput(true, MinimumParticipants: minimum, MinimumLead: new EventLead(days, TimeUnit.Days))));
+
+    [Then(@"^the template exists with minimum (\d+) and deadline (\d+) days$")]
+    public async Task TemplateWithMinimum(int minimum, int days)
+    {
+        ExpectSaved();
+        var template = (await TemplateAsync(_template!.Value))!;
+        Assert.Equal((minimum, new EventLead(days, TimeUnit.Days)), (template.MinimumParticipants, template.MinimumLead));
     }
 
     [When(@"^a template is saved with duration (\d+) minutes$")]
