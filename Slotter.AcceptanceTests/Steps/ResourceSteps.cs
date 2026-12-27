@@ -11,7 +11,7 @@ namespace Slotter.AcceptanceTests.Steps;
 
 /// <summary>
 /// Resource pages. Scenarios that arrange no resources use the catalog of "List resources": "Laser cutter" (group "Laser cutting",
-/// 5.00, 1 instance, role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4 instances, all users) and "Coffee machine" (group "Kitchen"),
+/// 5.00, 1 instance, role "Laser"), the set "Prusa MK4" (group "3D printing", 1.00, members "Prusa MK4 1" … "Prusa MK4 4", all users) and "Coffee machine" (group "Kitchen"),
 /// all open by the opening hours "Lab". Steps that assign the option "Material" create it.
 /// </summary>
 [Binding]
@@ -19,7 +19,7 @@ namespace Slotter.AcceptanceTests.Steps;
 public sealed partial class ResourceSteps(SlotterDriver driver)
 {
     private const string Catalog = """
-        "Laser cutter" (group "Laser cutting", 5.00, 1, "Lab", role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4, "Lab", all) and "Coffee machine" (group "Kitchen")
+        "Laser cutter" (group "Laser cutting", 5.00, 1, "Lab", role "Laser"), the set "Prusa MK4" (group "3D printing", 1.00, 4 members, "Lab", all) and "Coffee machine" (group "Kitchen")
         """;
 
     /// <summary>List columns by resx key of their title, in the order of a value list.</summary>
@@ -28,6 +28,9 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     /// <summary>Cell texts each arranged resource shows in the list, for "with these values".</summary>
     private readonly Dictionary<string, string[]> _values = new();
 
+    /// <summary>Number of members of each arranged set.</summary>
+    private readonly Dictionary<string, int> _members = new();
+
     private const string Owner = "jdoe";
 
     /// <summary>Opening the resource list shows the catalog if no step arranged resources.</summary>
@@ -35,12 +38,42 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     public void ArrangeCatalogOnOpen() =>
         driver.BeforeOpen = path => path == "/resources" ? EnsureCatalogAsync() : Task.CompletedTask;
 
-    [Given(@"^((?:""[^""]+"" \([^)]*\)(?:, | and )?)+)$")]
+    [Given(@"^((?:(?:the set )?""[^""]+"" \([^)]*\)(?:, | and )?)+)$")]
     public async Task Resources(string list)
     {
         foreach (Match item in Regex.Matches(list, @"""([^""]+)"" \(([^)]*)\)"))
         {
             await CreateAsync(item.Groups[1].Value, item.Groups[2].Value.Split(", "));
+        }
+    }
+
+    [Then(@"^the order is (.*"" with its members.*?)(?: with these values)?$")]
+    public async Task OrderWithMembers(string list)
+    {
+        var expected = new List<string>();
+        foreach (Match item in Regex.Matches(list, @"""([^""]+)""( with its members)?"))
+        {
+            expected.Add(item.Groups[1].Value);
+            if (item.Groups[2].Success)
+            {
+                expected.AddRange(Enumerable.Range(1, _members[item.Groups[1].Value]).Select(i => $"{item.Groups[1].Value} {i}"));
+            }
+        }
+
+        var page = await driver.PageAsync();
+        List<string> listed = [];
+        for (var attempt = 0; attempt < 50 && !listed.SequenceEqual(expected); attempt++)
+        {
+            await page.WaitForTimeoutAsync(attempt == 0 ? 0 : 100);
+            listed = (await ListSteps.DataRows(page).Locator("td:first-child").AllInnerTextsAsync()).Select(t => t.Trim()).ToList();
+        }
+
+        Assert.Equal(expected, listed);
+        await ExpectArrangedValuesAsync(page, expected);
+        foreach (var member in expected.Where(n => !_values.ContainsKey(n)))
+        {
+            var set = _members.Keys.Single(k => member.StartsWith(k + " ", StringComparison.Ordinal));
+            await Expect(ListSteps.Row(page, member)).ToContainTextAsync(driver.Text("Res_List_MemberOf", set));
         }
     }
 
@@ -174,6 +207,8 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
         var page = await driver.PageAsync();
         var expected = _values.Where(v => v.Value[0] == group).Select(v => v.Key).ToList();
         Assert.NotEmpty(expected);
+        // Members take the group of their set.
+        expected.AddRange(expected.Where(_members.ContainsKey).SelectMany(set => Enumerable.Range(1, _members[set]).Select(i => $"{set} {i}")).ToList());
         await Expect(ListSteps.DataRows(page)).ToHaveCountAsync(expected.Count);
         foreach (var name in expected)
         {
@@ -373,6 +408,11 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
             else if (int.TryParse(value, out var count))
             {
                 instances = count;
+            }
+            else if (Regex.Match(value, @"^(\d+) members$") is { Success: true } membersMatch)
+            {
+                instances = int.Parse(membersMatch.Groups[1].Value, CultureInfo.InvariantCulture);
+                _members[name] = instances;
             }
             else if (value is not ("all" or "\"Lab\""))
             {

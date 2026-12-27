@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
@@ -114,6 +115,28 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
         await driver.SetDateTimeAsync(page, "Blocked_EndDate", "Blocked_EndTime", driver.Day(4, 18));
         await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Blocked_Field_Reason")), "Out of order");
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
+    }
+
+    [Given(@"^the set ""([^""]+)"" with the members ""([^""]+)"" and ""([^""]+)""$")]
+    public async Task SetWithMembers(string set, string first, string second) => await driver.CreateSetAsync(set, [first, second]);
+
+    [When(@"^the user opens `/blocks/new`, selects ""([^""]+)"", enters the reason ""([^""]+)"" and saves$")]
+    public async Task BlocksOne(string resource, string reason)
+    {
+        var page = await OpenAsync("/blocks/new");
+        await SelectResourceAsync(page, resource);
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Blocked_Field_Reason")), reason);
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
+        await Expect(page.GetByText(driver.Text("Blocked_Saved"), new() { Exact = true })).ToBeVisibleAsync();
+    }
+
+    [Then(@"^a block of ""([^""]+)"" exists and ""([^""]+)"" is not part of it$")]
+    public async Task BlockOfMemberOnly(string member, string set)
+    {
+        await using var db = await driver.DbAsync();
+        var block = await db.BlockedTimes.Include(b => b.Resources).ThenInclude(r => r.Resource).SingleAsync();
+        Assert.Equal([member], block.Resources.Select(r => r.Resource!.Name));
+        Assert.DoesNotContain(set, block.Resources.Select(r => r.Resource!.Name));
     }
 
     [When(@"^the user chooses ""Cancel booking"" and confirms$")]

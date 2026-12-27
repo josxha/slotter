@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
@@ -247,6 +248,42 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
 
     [Then(@"^the booking is rejected$")]
     public void BookingRejected() => ExpectBookingRejected();
+
+    // --- Sets and members ---
+
+    /// <summary>
+    /// The set with its members and blocks Monday 08:00–18:00: "a block of "A"", "two blocks of "A"" or ", a block of "A" and a block of 1
+    /// instance of "X"".
+    /// </summary>
+    [Given(@"^the set ""([^""]+)"" with the members ""([^""]+)"" and ""([^""]+)""(?:,| and) (a block|two blocks) of ""([^""]+)""((?: and a block of \d+ instances? of ""[^""]+"")?),? (?:both )?Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task SetWithBlockedMember(string set, string first, string second, string blocks, string member, string setInstances, string start,
+        string end)
+    {
+        await driver.CreateSetAsync(set, [first, second]);
+        for (var i = 0; i < (blocks == "two blocks" ? 2 : 1); i++)
+        {
+            ExpectSaved(await SaveAsync(new BlockedTimeInput([driver.Resource(member)], service.At(start), service.At(end), null, "Out of order")));
+        }
+
+        if (Regex.Match(setInstances, @"\d+") is { Success: true } count)
+        {
+            ExpectSaved(await SaveAsync(new BlockedTimeInput([driver.Resource(set)], service.At(start), service.At(end), int.Parse(count.Value), "Service")));
+        }
+
+        _resource = set;
+    }
+
+    [When(@"^""(\w+)"" books ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d)(?: and nothing else is booked)?$")]
+    public async Task BooksSet(string userName, string resource, string start, string end) =>
+        await BookAsync(userName, resource, service.At(start), service.At(end));
+
+    [Then(@"^the booking is saved and a second booking at that time is rejected$")]
+    public async Task SavedThenSecondRejected()
+    {
+        BookingSaved();
+        await BookAsync("asmith", _resource, service.At("13:00"), service.At("14:00"));
+        ExpectBookingRejected();
+    }
 
     // --- Conflicting bookings ---
 

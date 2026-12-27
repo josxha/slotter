@@ -1,0 +1,56 @@
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+using Reqnroll;
+using Slotter.Bookables;
+using static Microsoft.Playwright.Assertions;
+
+namespace Slotter.AcceptanceTests.Steps;
+
+/// <summary>Sets and members in the resource form.</summary>
+public sealed partial class ResourceSteps
+{
+    [Given(@"^the set ""([^""]+)"" with (\d+) members$")]
+    public async Task SetWithMembers(string set, int count)
+    {
+        await driver.CreateSetAsync(set, Enumerable.Range(1, count).Select(i => $"{set} {i}"));
+        _members[set] = count;
+    }
+
+    [Given(@"^the member ""([^""]+)"" of the set ""([^""]+)""$")]
+    public async Task MemberOfSet(string member, string set) => await driver.CreateSetAsync(set, [member]);
+
+    [When(@"^the user opens the form of ""([^""]+)"", adds the member ""([^""]+)"" and saves it$")]
+    public async Task AddsMember(string set, string member)
+    {
+        var page = await OpenEditAsync(set);
+        await page.GetByTestId("members").GetByRole(AriaRole.Link, new() { Name = driver.Text("Res_Form_AddMember") }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex(@"/resources/new\?set=\d+$"));
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Set"), new() { Exact = true })).ToHaveValueAsync(set);
+        await Support.SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Res_Form_Name")), member);
+        await SaveAsync(page);
+        await Expect(page).ToHaveURLAsync(new Regex($"/resources/{driver.Resource(set)}$"));
+    }
+
+    [Then(@"^""([^""]+)"" lists (\d+) members and has (\d+) instances$")]
+    public async Task ListsMembers(string set, int members, int instances)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByTestId("members").GetByRole(AriaRole.Link).Filter(new() { HasNotText = driver.Text("Res_Form_AddMember") }))
+            .ToHaveCountAsync(members);
+        await using var db = await driver.DbAsync();
+        Assert.Equal(instances, db.Resources.Single(r => r.Name == set).Instances);
+    }
+
+    [Then(@"^only name, description and the set ""([^""]+)"" are shown$")]
+    public async Task MemberFormFields(string set)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToBeVisibleAsync();
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Description"))).ToBeVisibleAsync();
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Set"), new() { Exact = true })).ToHaveValueAsync(set);
+        await Expect(page.GetByTestId("group")).ToHaveCountAsync(0);
+        await Expect(page.GetByTestId("booking-fields")).ToHaveCountAsync(0);
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_AddOption") })).ToHaveCountAsync(0);
+        await Expect(page.GetByLabel(driver.Text("Res_Form_SlotMinutes"), new() { Exact = true })).ToHaveCountAsync(0);
+    }
+}

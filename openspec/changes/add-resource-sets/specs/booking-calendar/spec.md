@@ -23,6 +23,6 @@ Signed-in users SHALL have the navigation entry "Calendar" leading to `/calendar
 A blocked member SHALL be shown on the rows of its set like a block of one instance, with the block's reason and without the member name, because bookings are not bound to a member. A member blocked by overlapping blocks SHALL take one row at a time.
 
 #### Scenario: Member blocked
-- **GIVEN** the set "Prusa MK4" with 3 members and a block of the member "Prusa MK4 Right" Monday 08:00–12:00 with reason "Broken nozzle"
+- **GIVEN** the set "Prusa MK4" with 3 members and a block of the member "Prusa MK4 Right" Monday 13:00–15:00 with reason "Broken nozzle"
 - **WHEN** the user opens Monday
 - **THEN** one row of "Prusa MK4" shows "Blocked" with "Broken nozzle" and no row or entry names "Prusa MK4 Right"

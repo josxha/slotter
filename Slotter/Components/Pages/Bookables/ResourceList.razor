@@ -45,10 +45,6 @@ else
                 <CellTemplate>
                     @* Members are indented below their set. *@
                     <MudLink Href="@($"resources/{context.Item.Id}")" Class="@(context.Item.SetId is null ? null : "pl-6")">@context.Item.Name</MudLink>
-                    @if (context.Item.Kind == ResourceKind.Set)
-                    {
-                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ml-2">@L["Res_Kind_Set"]</MudChip>
-                    }
                 </CellTemplate>
             </TemplateColumn>
             <PropertyColumn Property="r => r.Group" Title="@L["Res_Col_Group"]"/>
