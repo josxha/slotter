@@ -314,6 +314,9 @@
     "DurationMinutes",
     "Fee",
     "Id",
+    "MinimumLeadAmount",
+    "MinimumLeadUnit",
+    "MinimumParticipants",
     "Name",
     "Places",
     "RegistrationAccess",
@@ -324,6 +327,7 @@
     "BudgetId",
     "CancellationReason",
     "CancelledAt",
+    "CancelledAutomatically",
     "CancelledById",
     "ChangedAt",
     "CreatedAt",
@@ -332,6 +336,10 @@
     "End",
     "Fee",
     "Id",
+    "MinimumCheckedAt",
+    "MinimumLeadAmount",
+    "MinimumLeadUnit",
+    "MinimumParticipants",
     "Name",
     "Places",
     "RegistrationAccess",
@@ -472,34 +480,5 @@
     "Key",
     "UserId",
     "Value"
-  ],
-  "WikiPageResources": [
-    "PageId",
-    "ResourceId"
-  ],
-  "WikiPageRoles": [
-    "PageId",
-    "RoleId"
-  ],
-  "WikiPageVersions": [
-    "AuthorId",
-    "Content",
-    "CreatedAt",
-    "Id",
-    "Number",
-    "PageId",
-    "Title"
-  ],
-  "WikiPages": [
-    "Address",
-    "Audience",
-    "Content",
-    "Id",
-    "NormalizedTitle",
-    "ParentId",
-    "PlainText",
-    "Revision",
-    "Title",
-    "UpdatedAt"
   ]
 }

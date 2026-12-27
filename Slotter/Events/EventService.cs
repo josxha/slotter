@@ -30,7 +30,9 @@ public sealed record EventRegistrationInput(
     EventRegistrationAccess Access = EventRegistrationAccess.AllUsers,
     IReadOnlyList<string>? RoleIds = null,
     IReadOnlyList<string>? CompletionRoleIds = null,
-    IReadOnlyList<EventQuestionInput>? Questions = null)
+    IReadOnlyList<EventQuestionInput>? Questions = null,
+    int? MinimumParticipants = null,
+    EventLead? MinimumLead = null)
 {
     public static readonly EventRegistrationInput Off = new(false);
 }
@@ -117,6 +119,19 @@ public enum EventProblemCode
 
     /// <summary>Duration of an event template outside 1 minute to 365 days.</summary>
     DurationOutOfRange,
+
+    /// <summary>Minimum number of participants below 1 or not below the places; <see cref="EventProblem.Count"/> is the highest allowed.</summary>
+    MinimumOutOfRange,
+
+    /// <summary>A minimum number of participants without deadline.</summary>
+    DeadlineRequired,
+    DeadlineOutOfRange,
+
+    /// <summary>A set or changed minimum whose deadline has already passed.</summary>
+    DeadlinePassed,
+
+    /// <summary>A minimum number of participants with registration off.</summary>
+    MinimumWithoutRegistration,
 }
 
 public static class EventFields
@@ -137,6 +152,8 @@ public static class EventFields
     public const string Questions = "Questions";
     public const string Duration = "Duration";
     public const string Budget = "Budget";
+    public const string Minimum = "Minimum";
+    public const string MinimumLead = "MinimumLead";
 
     /// <summary>Field of the question at 0-based <paramref name="index"/>.</summary>
     public static string Question(int index) => $"Question{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
@@ -209,6 +226,14 @@ public sealed record EventSummary(
     /// <summary>Users on the waiting list.</summary>
     public int Waiting { get; init; }
 
+    /// <summary>Minimum number of participants; null if none.</summary>
+    public int? MinimumParticipants { get; init; }
+
+    public EventLead? MinimumLead { get; init; }
+
+    /// <summary>Cancelled by the system; <see cref="CancellationReason"/> is null then.</summary>
+    public bool CancelledAutomatically { get; init; }
+
     /// <summary>Scheduled and not ended: may be changed and cancelled.</summary>
     public bool IsChangeable => Status == EventStatus.Scheduled && !HasEnded;
 }
@@ -235,7 +260,9 @@ public sealed class EventService(
     RegistrationEmailSender registrationEmails,
     LocalClock clock,
     IEventRecorder events,
-    IOptions<Configuration.AppOptions> app)
+    IOptions<Configuration.AppOptions> app,
+    Microsoft.Extensions.Localization.IStringLocalizer<Resources.AppStrings> localizer,
+    ILogger<EventService> logger)
 {
     /// <summary>Violations of the booking rules that apply to used resources; slots, minimum duration and options do not.</summary>
     private static readonly HashSet<BookingViolation> UseViolations =
@@ -406,6 +433,12 @@ public sealed class EventService(
                 problems.Add(new EventProblem(EventProblemCode.StartInPast, EventFields.Start));
             }
 
+            if (EventMinimum.DeadlinePassed(input.Start, registration.MinimumParticipants, registration.MinimumLead,
+                    id is null ? null : entity.MinimumParticipants, id is null ? null : entity.MinimumLead, clock.UtcNow, clock.Zone))
+            {
+                problems.Add(new EventProblem(EventProblemCode.DeadlinePassed, EventFields.MinimumLead));
+            }
+
             problems.AddRange(await RegistrationProblemsAsync(db, actorId, responsibleId, id is null ? null : entity, registration, input.Places, ct));
             problems.AddRange(await BudgetProblemsAsync(db, id is null ? null : entity, input, responsibleId, byId, ct));
             if (problems.Count > 0)
@@ -530,9 +563,6 @@ public sealed class EventService(
         }
 
         var actorId = UserId(actor);
-        Event entity;
-        EventSnapshot snapshot;
-        List<EventRegistration> participants;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -557,32 +587,132 @@ public sealed class EventService(
                 return EventResult.Fail(EventProblemCode.ChangedMeanwhile);
             }
 
-            entity = loaded;
-            snapshot = EventSnapshot.Of(loaded);
-            entity.Status = EventStatus.Cancelled;
-            entity.CancellationReason = text;
-            entity.CancelledAt = clock.UtcNow;
-            entity.CancelledById = actorId;
-            entity.ChangedAt = clock.UtcNow;
-            db.BlockedTimes.RemoveRange(await db.BlockedTimes.Where(b => b.EventId == id).ToListAsync(ct));
-            await bookings.SyncEventBookingsAsync(db, id, actorId, entity.Start, entity.End,
-                new Dictionary<int, int>(), ct);
-            db.EventChanges.Add(HistoryEntry(id, actorId, EventChangeKind.Cancelled, EventHistory.Cancellation(text)));
-            participants = await registrations.CancelAllAsync(db, id, actorId, text, ct);
-            await db.SaveChangesAsync(ct);
+            var cancellation = await CancelInTransactionAsync(db, loaded, actorId, text, ct);
             await tx.CommitAsync(ct);
-        }
-
-        await EventLogEntries.RecordAsync(events, actor, EventTypes.Resources.EventCancelled, id, snapshot, null, ct, text);
-        await registrationEmails.SendCancelledAsync(entity, participants, text, ct);
-        await registrations.RecordWaitingListLeftAsync(actor, entity,
-            participants.Where(r => r.Status == EventRegistrationStatus.WaitingEnded), text, ct);
-        if (entity.ResponsibleUserId is { } responsibleId && responsibleId != actorId)
-        {
-            await emails.SendAsync(Email.EmailTypes.EventCancelled, entity, responsibleId, actorId, ct);
+            await NotifyCancelledAsync(actor, cancellation, ct);
         }
 
         return new EventResult([], [], id);
+    }
+
+    /// <summary>
+    /// Cancels every scheduled event whose minimum number of participants is not reached at its deadline (spec event-minimum-participants)
+    /// and marks those that reached it as checked. Called every minute; returns the number of cancelled events.
+    /// </summary>
+    public async Task<int> CancelBelowMinimumAsync(CancellationToken ct = default)
+    {
+        var now = clock.Now;
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        // Read without the write lock first; most minutes have nothing to do. The deadline depends on the unit, so it is checked in memory.
+        var candidates = await db.Events.AsNoTracking()
+            .Where(e => e.Status == EventStatus.Scheduled && e.MinimumParticipants != null && e.MinimumCheckedAt == null && e.Start > now)
+            .Select(e => new { e.Id, e.Start, e.MinimumParticipants, e.MinimumLeadAmount, e.MinimumLeadUnit }).ToListAsync(ct);
+        var due = candidates.Where(e => e.MinimumLeadAmount is { } amount && e.MinimumLeadUnit is { } unit
+            && EventMinimum.IsDue(e.Start, e.MinimumParticipants, new EventLead(amount, unit), clock.UtcNow, clock.Zone)).Select(e => e.Id).ToList();
+        var count = 0;
+        foreach (var id in due)
+        {
+            try
+            {
+                if (await CheckMinimumAsync(db, id, ct) is { } cancellation)
+                {
+                    await NotifyCancelledAsync(null, cancellation, ct);
+                    count++;
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The next minute tries this event again; the other due events must not wait for it.
+                logger.LogError(ex, "Checking the minimum of participants of event {EventId} failed.", id);
+            }
+            finally
+            {
+                db.ChangeTracker.Clear();
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// Checks the minimum of event <paramref name="id"/> again under the write lock, as a registration or a change may have come in
+    /// meanwhile: marks a reached minimum as checked, cancels the event otherwise. Returns the committed cancellation, or null.
+    /// </summary>
+    private async Task<Cancellation?> CheckMinimumAsync(ApplicationDbContext db, int id, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var ev = await db.Events.Include(e => e.Resources).ThenInclude(r => r.Resource).FirstOrDefaultAsync(e => e.Id == id, ct);
+        if (ev is not { Status: EventStatus.Scheduled, MinimumParticipants: { } minimum, MinimumCheckedAt: null }
+            || !EventMinimum.IsDue(ev.Start, minimum, ev.MinimumLead, clock.UtcNow, clock.Zone))
+        {
+            return null;
+        }
+
+        Cancellation? cancellation = null;
+        var registered = await db.EventRegistrations.CountAsync(r => r.EventId == id && r.Status == EventRegistrationStatus.Registered, ct);
+        if (registered >= minimum)
+        {
+            ev.MinimumCheckedAt = clock.UtcNow;
+            await db.SaveChangesAsync(ct);
+        }
+        else
+        {
+            cancellation = await CancelInTransactionAsync(db, ev, null, null, ct);
+        }
+
+        await tx.CommitAsync(ct);
+        return cancellation;
+    }
+
+    /// <summary>What a cancellation needs for its log entry and emails after the transaction.</summary>
+    private sealed record Cancellation(Event Event, EventSnapshot Snapshot, List<EventRegistration> Participants, string? ActorId, string? Reason);
+
+    /// <summary>
+    /// Cancels <paramref name="ev"/> inside the caller's transaction and saves: status, blocked times, bookings, registrations, history.
+    /// <paramref name="actorId"/> null = automatic cancellation (minimum not reached); <paramref name="reason"/> is null then.
+    /// </summary>
+    private async Task<Cancellation> CancelInTransactionAsync(ApplicationDbContext db, Event ev, string? actorId, string? reason, CancellationToken ct)
+    {
+        var snapshot = EventSnapshot.Of(ev);
+        var automatic = actorId is null;
+        ev.Status = EventStatus.Cancelled;
+        ev.CancellationReason = reason;
+        ev.CancelledAutomatically = automatic;
+        ev.CancelledAt = clock.UtcNow;
+        ev.CancelledById = actorId;
+        ev.ChangedAt = clock.UtcNow;
+        db.BlockedTimes.RemoveRange(await db.BlockedTimes.Where(b => b.EventId == ev.Id).ToListAsync(ct));
+        await bookings.SyncEventBookingsAsync(db, ev.Id, actorId, ev.Start, ev.End, new Dictionary<int, int>(), ct);
+        db.EventChanges.Add(automatic
+            ? HistoryEntry(ev.Id, null, EventChangeKind.AutoCancelled, [])
+            : HistoryEntry(ev.Id, actorId, EventChangeKind.Cancelled, EventHistory.Cancellation(reason!)));
+        var participants = await registrations.CancelAllAsync(db, ev.Id, actorId, reason, ct);
+        // One time for the event and the registrations it ends, so pages can tell these from earlier cancellations.
+        participants.ForEach(r => r.CancelledAt = ev.CancelledAt);
+        await db.SaveChangesAsync(ct);
+        return new Cancellation(ev, snapshot, participants, actorId, reason);
+    }
+
+    /// <summary>Event log entry and emails of a committed cancellation; <paramref name="actor"/> null for an automatic one.</summary>
+    private async Task NotifyCancelledAsync(ClaimsPrincipal? actor, Cancellation c, CancellationToken ct)
+    {
+        var ev = c.Event;
+        if (actor is null)
+        {
+            await EventLogEntries.RecordAsync(events, null, EventTypes.Resources.EventCancelledAutomatically, ev.Id, c.Snapshot, null, ct);
+        }
+        else
+        {
+            await EventLogEntries.RecordAsync(events, actor, EventTypes.Resources.EventCancelled, ev.Id, c.Snapshot, null, ct, c.Reason);
+        }
+
+        await registrationEmails.SendCancelledAsync(ev, c.Participants, c.Reason, ct);
+        await registrations.RecordWaitingListLeftAsync(actor, ev, c.Participants.Where(r => r.Status == EventRegistrationStatus.WaitingEnded),
+            c.Reason ?? EventFormat.CancellationReason(null, true, localizer), ct);
+        if (ev.ResponsibleUserId is { } responsibleId && responsibleId != c.ActorId)
+        {
+            await emails.SendAsync(Email.EmailTypes.EventCancelled, ev, responsibleId, c.ActorId, ct);
+        }
     }
 
     /// <summary>Deletes a cancelled or ended event. Its bookings stay without the link to the event.</summary>
@@ -810,7 +940,17 @@ public sealed class EventService(
             problems.Add(new(EventProblemCode.InstancesOutOfRange, EventFields.Resources));
         }
 
-        problems.AddRange(ValidateRegistration(registration ?? EventRegistrationInput.Off));
+        var settings = registration ?? EventRegistrationInput.Off;
+        problems.AddRange(ValidateRegistration(settings));
+        if (settings.Enabled)
+        {
+            problems.AddRange(EventMinimum.Validate(settings.MinimumParticipants, settings.MinimumLead, places));
+        }
+        else if (settings.MinimumParticipants is not null)
+        {
+            problems.Add(new(EventProblemCode.MinimumWithoutRegistration, EventFields.Minimum));
+        }
+
         return problems;
     }
 
@@ -957,6 +1097,10 @@ public sealed class EventService(
             ? (registration.RoleIds ?? []).Where(r => !string.IsNullOrEmpty(r)).Distinct(StringComparer.Ordinal).ToList()
             : [];
 
+    /// <summary>Minimum and deadline to store: none with registration off or without minimum.</summary>
+    internal static (int? Minimum, EventLead? Lead) Minimum(EventRegistrationInput registration) =>
+        registration is { Enabled: true, MinimumParticipants: { } minimum } ? (minimum, registration.MinimumLead) : (null, null);
+
     internal static List<string> CleanChoices(IReadOnlyList<string>? choices) =>
         (choices ?? []).Select(c => c.Trim()).Where(c => c.Length > 0).ToList();
 
@@ -965,6 +1109,14 @@ public sealed class EventService(
     {
         ev.RegistrationEnabled = registration.Enabled;
         ev.RegistrationAccess = registration.Enabled ? registration.Access : EventRegistrationAccess.AllUsers;
+        var (minimum, lead) = Minimum(registration);
+        if (minimum != ev.MinimumParticipants || lead != ev.MinimumLead)
+        {
+            // A new minimum or deadline is checked again at its deadline.
+            ev.MinimumCheckedAt = null;
+        }
+
+        (ev.MinimumParticipants, ev.MinimumLeadAmount, ev.MinimumLeadUnit) = (minimum, lead?.Amount, lead?.Unit);
         var completionRoleIds = CompletionRoleIds(registration);
         ev.CompletionRoles.RemoveAll(r => !completionRoleIds.Contains(r.RoleId));
         foreach (var roleId in completionRoleIds.Where(id => ev.CompletionRoles.All(r => r.RoleId != id)))
@@ -1209,7 +1361,8 @@ public sealed class EventService(
                 people.GetValueOrDefault(e.ResponsibleUserId ?? ""),
                 e.Resources.OrderBy(r => r.Resource!.LocalName(), StringComparer.CurrentCultureIgnoreCase)
                     .Select(r => new EventResourceSummary(r.ResourceId, r.Resource!.LocalName(), r.Mode, r.Instances, r.Resource.Instances)).ToList(),
-                e.Status, e.CancellationReason, people.GetValueOrDefault(e.CreatedById ?? ""), e.ChangedAt,
+                e.Status, EventFormat.CancellationReason(e.CancellationReason, e.CancelledAutomatically, localizer),
+                people.GetValueOrDefault(e.CreatedById ?? ""), e.ChangedAt,
                 e.Status == EventStatus.Scheduled && e.Start <= now && now < e.End, e.End <= now)
             {
                 Translations = e.Translations,
@@ -1222,6 +1375,9 @@ public sealed class EventService(
                 BudgetName = e.BudgetId is { } budgetId ? budgetNames.GetValueOrDefault(budgetId) : null,
                 Registered = registered.GetValueOrDefault(e.Id),
                 Waiting = waiting.GetValueOrDefault(e.Id),
+                MinimumParticipants = e.MinimumParticipants,
+                MinimumLead = e.MinimumLead,
+                CancelledAutomatically = e.CancelledAutomatically,
             })
             .ToList();
     }

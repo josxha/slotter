@@ -470,6 +470,13 @@ Format:
 - Decision: A view re-issues the Identity cookie, non-persistent. A view as user carries the viewed user's principal, a view as roles the viewer's own; both add claims with the viewer's id and security stamp and the selected roles, like the actor claim `act` of RFC 8693. The cookie's `OnValidatePrincipal` checks a view on every request and ends it when it is no longer allowed; `PermissionStore` and the role lookups of resources, events and announcements read the view's roles. Account pages are blocked in a view. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-27-add-view-as/design.md).
 - Consequences: Every request in a view costs a few database queries. Actions in a view as user are recorded as the viewed user's; only start and end of a view name the viewer.
 
+## 066 – Automatic cancellation without an acting user
+- Date: 2026-12-27
+- Status: Accepted
+- Context: Events with too few participants at a deadline are cancelled by the per-minute background run, not by a person (issue #191). The manual cancellation needs a user with "Manage events", and a minimum that was reached must not be checked again when people cancel later.
+- Decision: Manual and automatic cancellation share one transaction and one notification step; the automatic one passes no acting user instead of a system principal. The event stores `CancelledAutomatically` with no reason text, so pages, emails, bookings and the history show the reason and "automatic" in the reader's language. `MinimumCheckedAt` marks a reached minimum; changing minimum or deadline clears it. Deadlines in days count on the wall clock, in minutes and hours in real time. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-27-add-event-minimum-participants/design.md).
+- Consequences: Records without an actor (history, bookings, event log) need the automatic flag to be told apart from deleted users. A crash between the commit and the notifications loses the emails and log entries of that cancellation, as for manual ones.
+
 ## 067 – Wiki content as sanitized HTML from the existing editor
 - Date: 2026-12-27
 - Status: Accepted

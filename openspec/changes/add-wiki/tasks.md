@@ -25,7 +25,7 @@
 
 ## 4. Backups
 
-- [x] 4.1 Section `Wiki` with dependencies roles, users, resources; format version 15 with upgrade; verify with `BackupFormatTests` and the acceptance scenario "Wiki section".
+- [x] 4.1 Section `Wiki` with dependencies roles, users, resources; format version 16 with upgrade; verify with `BackupFormatTests` and the acceptance scenario "Wiki section".
 
 ## 5. Acceptance tests
 

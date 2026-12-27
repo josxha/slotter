@@ -126,12 +126,17 @@ All texts of the event pages and emails SHALL be available in English and German
 - **THEN** "− Blocks: Prusa MK4 (2 instances)" is shown as removed and "+ Blocks: Prusa MK4" as added
 
 ### Requirement: Cancellation in the history
-Selecting a cancelled entry SHALL show the cancellation reason. The history SHALL also be shown for cancelled and ended events.
+Selecting a cancelled entry SHALL show the cancellation reason. An automatic cancellation SHALL show "automatic" instead of the acting user. The history SHALL also be shown for cancelled and ended events.
 
 #### Scenario: Cancelled event
 - **GIVEN** the event was cancelled with reason "Trainer ill"
 - **WHEN** the user opens the event and selects the entry "cancelled"
 - **THEN** "Trainer ill" is shown
+
+#### Scenario: Cancelled automatically
+- **GIVEN** the event was cancelled automatically because the minimum was not reached
+- **WHEN** the user opens the event
+- **THEN** the entry "cancelled" shows "automatic" as acting user
 
 ### Requirement: Sort and search the event list
 The view "Manage" SHALL be sortable by name, period (by start), resources, registered participants, fee or responsible user. A search field SHALL filter the loaded events by name, resources and responsible user, case-insensitive.

@@ -21,7 +21,7 @@ public sealed record EventSnapshot(string Name, DateTime Start, DateTime End, IR
 /// <summary>Records event log entries for events; used by the event service and by resource deletion.</summary>
 public static class EventLogEntries
 {
-    public static Task RecordAsync(IEventRecorder events, ClaimsPrincipal actor, string type, int id, EventSnapshot snapshot,
+    public static Task RecordAsync(IEventRecorder events, ClaimsPrincipal? actor, string type, int id, EventSnapshot snapshot,
         List<string>? changes, CancellationToken ct, string? cancellationReason = null)
     {
         var details = new Dictionary<string, string>

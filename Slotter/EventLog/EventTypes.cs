@@ -62,6 +62,7 @@ public static class EventTypes
         public const string EventCreated = "EventCreated";
         public const string EventChanged = "EventChanged";
         public const string EventCancelled = "EventCancelled";
+        public const string EventCancelledAutomatically = "EventCancelledAutomatically";
         public const string EventDeleted = "EventDeleted";
         public const string EventTemplateCreated = "EventTemplateCreated";
         public const string EventTemplateChanged = "EventTemplateChanged";
