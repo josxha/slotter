@@ -6,13 +6,20 @@
 @inject ResourceService Resources
 @inject ResourceGroupService Groups
 @inject ISnackbar Snackbar
+@inject IOptions<AppOptions> App
 @inject NavigationManager Navigation
 
 <AppPageTitle Title="@Title"/>
 
-<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
-    <MudIconButton Href="events/templates" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
-    <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
+        <MudIconButton Href="events/templates" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+        <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+    </MudStack>
+    @if (loaded)
+    {
+        <FormLanguageSelector @bind-Language="language" Missing="IsMissing" ErrorFields="problems.Select(p => p.Field)"/>
+    }
 </MudStack>
 
 @if (notFound)
@@ -21,6 +28,7 @@
 }
 else if (loaded)
 {
+    <CascadingValue Value="language">
     <MudStack Spacing="4">
         <EventFormFields Model="model" Problems="problems" Resources="resources" Groups="groups" Roles="roles" SearchUsers="SearchUsersAsync"
                          ResponsibleRequired="false" ResponsibleHelp="@L["EventTemplate_ResponsibleHelp"]" Changed="StateHasChanged">
@@ -49,6 +57,7 @@ else if (loaded)
             <MudButton Href="events/templates">@L["Res_Form_Back"]</MudButton>
         </MudStack>
     </MudStack>
+    </CascadingValue>
 }
 
 @code {
@@ -70,6 +79,7 @@ else if (loaded)
     private List<EventProblem> problems = [];
     private (int? Id, int? Copy, int? Event)? loadedFor;
     private bool loaded;
+    private FormLanguage language = FormLanguage.Start(LocalizationExtensions.DefaultCulture);
     private bool notFound;
     private bool saving;
 
@@ -98,6 +108,8 @@ else if (loaded)
                 if (Id is null)
                 {
                     model.Name = CopyName.Of(template.Name, L["Common_CopyName"], Slotter.Events.Event.NameMaxLength);
+                    model.Translations = Localized.CopyRenamed(model.Translations,
+                        n => CopyName.Of(n, L["Common_CopyName"], Slotter.Events.Event.NameMaxLength));
                 }
             }
         }
@@ -106,8 +118,11 @@ else if (loaded)
             (model, duration) = (EventFormModel.From(ev), (int)(ev.End - ev.Start).TotalMinutes);
         }
 
+        language = FormLanguage.Start(App.Value.ContentLanguage);
         loaded = true;
     }
+
+    private bool IsMissing(string culture) => TranslationRules.MissingFields(model.Name, model.Description, model.Translations, culture).Any();
 
     private async Task<List<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
         await Events.SearchUsersAsync((await AuthState).User, term, ct);
@@ -118,7 +133,7 @@ else if (loaded)
         try
         {
             var input = new EventTemplateInput(model.Name, model.Description, duration ?? 0, model.Places, model.Fee, model.Responsible?.Id,
-                model.ResourceInputs(), model.RegistrationInput());
+                model.ResourceInputs(), model.RegistrationInput()) { Translations = model.Translations };
             var result = await Service.SaveAsync((await AuthState).User, Id, input);
             problems = result.Problems.ToList();
             if (problems.Count > 0)

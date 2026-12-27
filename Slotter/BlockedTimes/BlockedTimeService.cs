@@ -1,3 +1,4 @@
+using Slotter.Localization;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -474,12 +475,12 @@ public sealed class BlockedTimeService(
         var eventIds = list.Select(b => b.EventId).OfType<int>().Distinct().ToList();
         var links = eventIds.Count == 0
             ? []
-            : await db.Events.AsNoTracking().Where(e => eventIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => new EventLink(e.Id, e.Name), ct);
+            : await db.Events.AsNoTracking().Where(e => eventIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => new EventLink(e.Id, e.LocalName()), ct);
         var now = clock.Now;
         return list.Select(b =>
         {
-            var resources = b.Resources.Select(r => r.Resource!).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-            return new BlockedTimeSummary(b.Id, resources.Select(r => r.Id).ToList(), resources.Select(r => r.Name).ToList(), b.Start, b.End,
+            var resources = b.Resources.Select(r => r.Resource!).OrderBy(r => r.LocalName(), StringComparer.CurrentCultureIgnoreCase).ToList();
+            return new BlockedTimeSummary(b.Id, resources.Select(r => r.Id).ToList(), resources.Select(r => r.LocalName()).ToList(), b.Start, b.End,
                 b.Instances, b.Reason, people.GetValueOrDefault(b.CreatedById ?? ""), b.ChangedAt, b.Start <= now && (b.End is null || now < b.End),
                 links.GetValueOrDefault(b.EventId ?? 0));
         }).ToList();

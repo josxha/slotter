@@ -141,11 +141,13 @@
     "BookingId",
     "Id",
     "OptionName",
+    "OptionNameTranslations",
     "Price",
     "PriceMode",
     "PriceUnit",
     "ValueId",
-    "ValueName"
+    "ValueName",
+    "ValueNameTranslations"
   ],
   "Bookings": [
     "BookedById",
@@ -166,6 +168,7 @@
     "ReminderSentAt",
     "ResourceId",
     "ResourceName",
+    "ResourceNameTranslations",
     "ScheduledAt",
     "SendReminder",
     "Start",

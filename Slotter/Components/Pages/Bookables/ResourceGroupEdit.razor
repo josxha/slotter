@@ -3,6 +3,7 @@
 @inject ResourceGroupService Service
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
+@inject IOptions<AppOptions> App
 
 <AppPageTitle Title="@Title"/>
 
@@ -11,6 +12,10 @@
         <MudIconButton Href="resource-groups" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
         <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
     </MudStack>
+    @if (group is not null)
+    {
+        <FormLanguageSelector @bind-Language="language" Missing="IsMissing" ErrorFields="errors.Select(e => e.Field)"/>
+    }
 </MudStack>
 
 @if (notFound)
@@ -19,14 +24,15 @@
 }
 else if (group is not null)
 {
+    <CascadingValue Value="language">
     <MudStack Spacing="4">
         <MudPaper Class="pa-4" Outlined="true">
             <MudStack Spacing="2">
-                <MudTextField @bind-Value="group.Name" Label="@L["Res_Form_Name"]" Required="true" MaxLength="ResourceGroup.NameMaxLength"
-                              Error="@HasError(ResourceFields.Name)" ErrorText="@ErrorText(ResourceFields.Name)"/>
-                <MudTextField @bind-Value="group.Description" Label="@L["Res_Form_Description"]" Lines="3" Sizing="InputSizing.Auto"
-                              MaxLength="ResourceGroup.DescriptionMaxLength"
-                              Error="@HasError(ResourceFields.Description)" ErrorText="@ErrorText(ResourceFields.Description)"/>
+                <TranslatableTextField @bind-Value="group.Name" Translations="group.Translations" Field="@ResourceFields.Name"
+                                       ErrorFor="ErrorText" TranslationChanged="StateHasChanged" Label="@L["Res_Form_Name"]" Required="true" MaxLength="ResourceGroup.NameMaxLength"/>
+                <TranslatableTextField @bind-Value="group.Description" Translations="group.Translations" Part="TranslatedPart.Description"
+                                       Field="@ResourceFields.Description" ErrorFor="ErrorText" TranslationChanged="StateHasChanged" Label="@L["Res_Form_Description"]" Lines="3"
+                                       Sizing="InputSizing.Auto" MaxLength="ResourceGroup.DescriptionMaxLength"/>
             </MudStack>
         </MudPaper>
 
@@ -56,6 +62,7 @@ else if (group is not null)
             <MudButton Href="resource-groups">@L["Res_Form_Back"]</MudButton>
         </MudStack>
     </MudStack>
+    </CascadingValue>
 }
 
 @code {
@@ -67,6 +74,7 @@ else if (group is not null)
     private List<ResourceIssue> errors = [];
     private List<FieldModel> fields = [];
     private bool notFound;
+    private FormLanguage language = FormLanguage.Start(LocalizationExtensions.DefaultCulture);
     private bool saving;
 
     private string Title => Id is null ? L["ResGroup_Form_TitleNew"] : L["ResGroup_Form_TitleEdit"];
@@ -88,6 +96,7 @@ else if (group is not null)
             group = new ResourceGroup();
         }
 
+        language = FormLanguage.Start(App.Value.ContentLanguage);
         fields = group?.BookingFields.OrderBy(f => f.Position).Select(FieldModel.From).ToList() ?? [];
         errors = [];
     }
@@ -114,6 +123,9 @@ else if (group is not null)
             saving = false;
         }
     }
+
+    private bool IsMissing(string culture) =>
+        TranslationRules.MissingFields(group!.Name, group.Description, group.Translations, culture).Any();
 
     private bool HasError(string field) => errors.Any(e => e.Field == field);
 

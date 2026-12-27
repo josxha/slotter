@@ -1,0 +1,114 @@
+@* Text field of a translatable value. In the content language it edits the value itself; in another form language it edits the
+   translation, shows the content-language value as hint, and an empty field means no translation. *@
+
+@if (Language is null || Language.IsContent)
+{
+    <MudTextField T="string" Value="Value" ValueChanged="ValueChanged" Label="@Label" Required="Required" HelperText="@ContentHelperText"
+                  Error="@(!string.IsNullOrEmpty(ErrorFor(Field)))" ErrorText="@ErrorFor(Field)" @attributes="Attributes"/>
+}
+else
+{
+    var key = TranslationRules.Key(Field, Language.Current);
+    var error = ErrorFor(key);
+    <MudTextField @key="key" T="string" Value="Translation" ValueChanged="SetTranslationAsync" Label="@Label"
+                  Placeholder="@Value" HelperText="@Hint" HelperTextOnFocus="false" lang="@Language.Current"
+                  Adornment="@(IsMissing ? Adornment.End : Adornment.None)" AdornmentIcon="@Icons.Material.Filled.Warning"
+                  AdornmentColor="Color.Warning" AdornmentAriaLabel="@L["FormLanguage_FieldMissing"]"
+                  Error="@(!string.IsNullOrEmpty(error))" ErrorText="@(string.IsNullOrEmpty(error) ? null : L["FormLanguage_Issue", LanguageName, error])"
+                  @attributes="Attributes"/>
+}
+
+@code {
+    [CascadingParameter] public FormLanguage? Language { get; set; }
+
+    /// <summary>The content-language value.</summary>
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    [Parameter, EditorRequired] public Dictionary<string, ContentTranslation> Translations { get; set; } = null!;
+
+    [Parameter] public TranslatedPart Part { get; set; }
+
+    /// <summary>Field key for errors; the key of a translation is <c>Field:culture</c>.</summary>
+    [Parameter, EditorRequired] public string Field { get; set; } = "";
+
+    /// <summary>Error text of a field key; null or empty for none.</summary>
+    [Parameter] public Func<string, string?> ErrorFor { get; set; } = _ => null;
+
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Helper text in the content language; in other languages the field shows the content-language value instead.</summary>
+    [Parameter] public string? ContentHelperText { get; set; }
+
+    /// <summary>Required in the content language; translations are always optional.</summary>
+    [Parameter] public bool Required { get; set; }
+
+    /// <summary>Called after a translation changed, so the form can update its missing-translation marks.</summary>
+    [Parameter] public EventCallback TranslationChanged { get; set; }
+
+    [Parameter] public int? MaxLength { get; set; }
+
+    [Parameter] public int? Lines { get; set; }
+
+    [Parameter] public int? MaxLines { get; set; }
+
+    [Parameter] public InputSizing? Sizing { get; set; }
+
+    [Parameter] public int? Counter { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Other attributes, e.g. <c>data-testid</c>, passed to the text field.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // Typed text field parameters, only those given, so the text field keeps its own defaults for the others.
+    private Dictionary<string, object> Attributes
+    {
+        get
+        {
+            var attributes = new Dictionary<string, object>(AdditionalAttributes ?? []) { [nameof(Disabled)] = Disabled };
+            Add(attributes, nameof(MaxLength), MaxLength);
+            Add(attributes, nameof(Lines), Lines);
+            Add(attributes, nameof(MaxLines), MaxLines);
+            Add(attributes, nameof(Sizing), Sizing);
+            Add(attributes, nameof(Counter), Counter);
+            return attributes;
+        }
+    }
+
+    private static void Add<T>(Dictionary<string, object> attributes, string name, T? value) where T : struct
+    {
+        if (value is { } v)
+        {
+            attributes[name] = v;
+        }
+    }
+
+    private ContentTranslation? Current => Translations.GetValueOrDefault(Language!.Current);
+
+    private string? Translation => Part == TranslatedPart.Name ? Current?.Name : Current?.Description;
+
+    private bool IsMissing => !string.IsNullOrWhiteSpace(Value) && string.IsNullOrWhiteSpace(Translation);
+
+    private string LanguageName => L[$"LanguageName_{Language!.Current}"];
+
+    private string? Hint => string.IsNullOrWhiteSpace(Value) ? null : L["FormLanguage_Hint", Value];
+
+    private async Task SetTranslationAsync(string? text)
+    {
+        var value = string.IsNullOrEmpty(text) ? null : text;
+        var current = Current ?? new ContentTranslation();
+        var updated = Part == TranslatedPart.Name ? current with { Name = value } : current with { Description = value };
+        if (updated.IsEmpty)
+        {
+            Translations.Remove(Language!.Current);
+        }
+        else
+        {
+            Translations[Language!.Current] = updated;
+        }
+
+        await TranslationChanged.InvokeAsync();
+    }
+}

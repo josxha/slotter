@@ -1,3 +1,4 @@
+using Slotter.Localization;
 using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Claims;
@@ -53,8 +54,10 @@ public sealed class ResourceService(
             {
                 r.Id,
                 r.Name,
+                r.Translations,
                 r.GroupId,
                 Group = r.Group == null ? null : r.Group.Name,
+                GroupTranslations = r.Group == null ? null : r.Group.Translations,
                 r.Price,
                 r.PriceUnit,
                 r.Instances,
@@ -66,7 +69,8 @@ public sealed class ResourceService(
             })
             .ToListAsync(ct);
         return rows
-            .Select(r => new ResourceSummary(r.Id, r.Name, r.GroupId, r.Group, r.Price, r.PriceUnit, r.Instances, r.Schedule, r.BookableByAll,
+            .Select(r => new ResourceSummary(r.Id, Localized.LocalName(r.Name, r.Translations), r.GroupId,
+                r.Group is null ? null : Localized.LocalName(r.Group, r.GroupTranslations ?? []), r.Price, r.PriceUnit, r.Instances, r.Schedule, r.BookableByAll,
                 r.Roles.Order(StringComparer.CurrentCultureIgnoreCase).ToList()))
             .OrderBy(r => r.Group is null)
             .ThenBy(r => r.Group, StringComparer.CurrentCultureIgnoreCase)
@@ -112,7 +116,8 @@ public sealed class ResourceService(
     public async Task<List<NamedItem<int>>> GetGroupsAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var groups = await db.ResourceGroups.AsNoTracking().Select(g => new NamedItem<int>(g.Id, g.Name)).ToListAsync(ct);
+        var groups = (await db.ResourceGroups.AsNoTracking().Select(g => new { g.Id, g.Name, g.Translations }).ToListAsync(ct))
+            .Select(g => new NamedItem<int>(g.Id, Localized.LocalName(g.Name, g.Translations))).ToList();
         return groups.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -120,7 +125,8 @@ public sealed class ResourceService(
     public async Task<List<NamedItem<int>>> GetOptionsAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var options = await db.ResourceOptions.AsNoTracking().Select(o => new NamedItem<int>(o.Id, o.Name)).ToListAsync(ct);
+        var options = (await db.ResourceOptions.AsNoTracking().Select(o => new { o.Id, o.Name, o.Translations }).ToListAsync(ct))
+            .Select(o => new NamedItem<int>(o.Id, Localized.LocalName(o.Name, o.Translations))).ToList();
         return options.OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 

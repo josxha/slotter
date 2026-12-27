@@ -9,8 +9,8 @@
             var option = assignment.Option!;
             <MudItem xs="12" sm="6">
                 <MudSelect T="int?" Value="Values.GetValueOrDefault(option.Id)" ValueChanged="v => ValueChangedAsync(option, v)"
-                           Label="@option.Name" Required="assignment.Required" Clearable="!assignment.Required"
-                           ToStringFunc="id => option.Values.FirstOrDefault(v => v.Id == id)?.Name ?? string.Empty">
+                           Label="@option.LocalName()" Required="assignment.Required" Clearable="!assignment.Required"
+                           ToStringFunc="id => option.Values.FirstOrDefault(v => v.Id == id)?.LocalName() ?? string.Empty">
                     @foreach (var value in option.Values)
                     {
                         <MudSelectItem T="int?" Value="value.Id">@ValueLabel(value)</MudSelectItem>

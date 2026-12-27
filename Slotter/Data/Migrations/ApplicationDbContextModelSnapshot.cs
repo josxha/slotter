@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227104804_ContentTranslations";
+    public override string LastMigrationId => "20261227105434_AddContentTranslations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -775,6 +775,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<string>("ResourceNameTranslations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
+
                 b.Property<DateTime>("ScheduledAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -1022,6 +1028,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<string>("OptionNameTranslations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
+
                 b.Property<decimal>("Price")
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
@@ -1043,6 +1055,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
+
+                b.Property<string>("ValueNameTranslations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
 
                 b.HasKey("Id");
 

@@ -279,7 +279,7 @@ public sealed class AddPreferredCultureUpgrade : IBackupUpgrade
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }
 
-/// <summary>Version 9 adds translations to translatable content; rows of version 8 get none.</summary>
+/// <summary>Version 9 adds translations to translatable content and to the names stored with bookings; rows of version 8 get none.</summary>
 public sealed class AddContentTranslationsUpgrade : IBackupUpgrade
 {
     public static readonly IReadOnlySet<string> Tables = new HashSet<string>
@@ -291,6 +291,14 @@ public sealed class AddContentTranslationsUpgrade : IBackupUpgrade
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
     {
+        switch (record.Table)
+        {
+            case "Bookings":
+                return Snapshot(record, "ResourceNameTranslations");
+            case "BookingValues":
+                return Snapshot(record, "OptionNameTranslations", "ValueNameTranslations");
+        }
+
         if (!Tables.Contains(record.Table))
         {
             return [record];
@@ -298,6 +306,17 @@ public sealed class AddContentTranslationsUpgrade : IBackupUpgrade
 
         var row = record.Row.DeepClone().AsObject();
         row["Translations"] = new JsonObject();
+        return [record with { Row = row }];
+    }
+
+    private static IEnumerable<BackupRecord> Snapshot(BackupRecord record, params string[] columns)
+    {
+        var row = record.Row.DeepClone().AsObject();
+        foreach (var column in columns)
+        {
+            row[column] = new JsonObject();
+        }
+
         return [record with { Row = row }];
     }
 }

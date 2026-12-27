@@ -7,6 +7,7 @@
 @inject ResourceService Resources
 @inject ResourceGroupService Groups
 @inject ISnackbar Snackbar
+@inject IOptions<AppOptions> App
 @inject NavigationManager Navigation
 @inject LocalClock Clock
 
@@ -17,6 +18,10 @@
         <MudIconButton Href="@BackHref" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
         <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
     </MudStack>
+    @if (loaded)
+    {
+        <FormLanguageSelector @bind-Language="language" Missing="IsMissing" ErrorFields="problems.Select(p => p.Field)"/>
+    }
 </MudStack>
 
 @if (notFound)
@@ -25,6 +30,7 @@
 }
 else if (loaded)
 {
+    <CascadingValue Value="language">
     <MudStack Spacing="4">
         @if (templateNotFound)
         {
@@ -98,6 +104,7 @@ else if (loaded)
         }
 
     </MudStack>
+    </CascadingValue>
 }
 
 @code {
@@ -128,6 +135,7 @@ else if (loaded)
     private Dictionary<int, bool> choices = [];
     private (int? Id, int? Copy, int? Template)? loadedFor;
     private bool loaded;
+    private FormLanguage language = FormLanguage.Start(LocalizationExtensions.DefaultCulture);
     private bool notFound;
     private bool templateNotFound;
     private bool saving;
@@ -223,8 +231,11 @@ else if (loaded)
             (endDate, endTime) = (end.Date, end.TimeOfDay);
         }
 
+        language = FormLanguage.Start(App.Value.ContentLanguage);
         loaded = true;
     }
+
+    private bool IsMissing(string culture) => TranslationRules.MissingFields(model.Name, model.Description, model.Translations, culture).Any();
 
     private void Fill(EventSummary ev)
     {
@@ -244,7 +255,7 @@ else if (loaded)
         var start = (startDate ?? day) + (startTime ?? TimeSpan.Zero);
         var end = (endDate ?? startDate ?? day) + (endTime ?? TimeSpan.Zero);
         return new EventInput(model.Name, model.Description, start, end, model.Places, model.Fee, model.Responsible?.Id, model.ResourceInputs(),
-            model.RegistrationInput());
+            model.RegistrationInput()) { Translations = model.Translations };
     }
 
     private async Task SaveAsync()

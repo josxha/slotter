@@ -47,12 +47,12 @@ public sealed class EventEmailSender(
         var period = BlockedTimeFormat.Period(ev.Start, ev.End, localizer);
         var lines = new List<string>
         {
-            $"{localizer["Event_Field_Name"]}: {ev.Name}",
+            $"{localizer["Event_Field_Name"]}: {ev.LocalName()}",
             $"{localizer["Event_Field_Period"]}: {period}",
         };
         if (ev.Resources.Count > 0)
         {
-            lines.Add($"{localizer["Event_Field_Resources"]}: {string.Join(", ", ev.Resources.Select(r => r.Resource!.Name).Distinct().Order(StringComparer.CurrentCultureIgnoreCase))}");
+            lines.Add($"{localizer["Event_Field_Resources"]}: {string.Join(", ", ev.Resources.Select(r => r.Resource!.LocalName()).Distinct().Order(StringComparer.CurrentCultureIgnoreCase))}");
         }
 
         if (actor is not null)
@@ -69,7 +69,7 @@ public sealed class EventEmailSender(
         var values = new Dictionary<string, string>
         {
             ["RecipientName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email,
-            ["EventName"] = ev.Name,
+            ["EventName"] = ev.LocalName(),
             ["Interval"] = period,
             ["Details"] = string.Join("\n", lines),
         };

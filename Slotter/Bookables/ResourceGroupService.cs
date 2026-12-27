@@ -1,3 +1,4 @@
+using Slotter.Localization;
 using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Claims;
@@ -20,9 +21,11 @@ public sealed class ResourceGroupService(IDbContextFactory<ApplicationDbContext>
     public async Task<List<ResourceGroupSummary>> GetAllAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var rows = await db.ResourceGroups.AsNoTracking()
-            .Select(g => new ResourceGroupSummary(g.Id, g.Name, g.Description, db.Resources.Count(r => r.GroupId == g.Id)))
-            .ToListAsync(ct);
+        var rows = (await db.ResourceGroups.AsNoTracking()
+            .Select(g => new { Group = g, Count = db.Resources.Count(r => r.GroupId == g.Id) })
+            .ToListAsync(ct))
+            .Select(x => new ResourceGroupSummary(x.Group.Id, x.Group.LocalName(), x.Group.LocalDescription(), x.Count))
+            .ToList();
         return rows.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 

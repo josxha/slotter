@@ -1,3 +1,4 @@
+using Slotter.Localization;
 using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Claims;
@@ -34,12 +35,12 @@ public sealed class ResourceOptionService(IDbContextFactory<ApplicationDbContext
             .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         var roleNames = await db.Roles.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r.Name ?? "", ct);
         return options
-            .OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(o => o.LocalName(), StringComparer.CurrentCultureIgnoreCase)
             .Select(o => new ResourceOptionSummary(
                 o.Id,
-                o.Name,
+                o.LocalName(),
                 o.Values.OrderBy(v => v.Position).ThenBy(v => v.Id)
-                    .Select(v => new ResourceOptionValueSummary(v.Name, v.Price, v.PriceUnit, v.PriceMode, v.UsableByAll,
+                    .Select(v => new ResourceOptionValueSummary(v.LocalName(), v.Price, v.PriceUnit, v.PriceMode, v.UsableByAll,
                         v.Roles.Select(r => roleNames.GetValueOrDefault(r.RoleId, "")).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
                         v.SlotMinutes, v.MinDurationMinutes, v.EndRule))
                     .ToList(),

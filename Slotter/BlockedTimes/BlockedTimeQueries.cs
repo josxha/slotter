@@ -16,6 +16,31 @@ public static class BlockedTimeQueries
             .OrderBy(b => b.Start).ThenBy(b => b.Id)
             .ToListAsync(ct);
 
+    /// <summary>
+    /// Reasons of <paramref name="blocked"/> as shown in the current UI language, by block id: the event name in that language for
+    /// blocks of events, otherwise the stored reason.
+    /// </summary>
+    public static async Task<Dictionary<int, string>> ReasonsAsync(ApplicationDbContext db, IEnumerable<BlockedTime> blocked, CancellationToken ct)
+    {
+        var list = blocked.ToList();
+        var names = await EventNamesAsync(db, list.Select(b => b.EventId), ct);
+        return list.ToDictionary(b => b.Id, b => b.EventId is { } id && names.TryGetValue(id, out var name) ? name : b.Reason);
+    }
+
+    /// <summary>Names of the given events in the current UI language.</summary>
+    public static async Task<Dictionary<int, string>> EventNamesAsync(ApplicationDbContext db, IEnumerable<int?> eventIds, CancellationToken ct)
+    {
+        var ids = eventIds.OfType<int>().Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var events = await db.Events.AsNoTracking().Where(e => ids.Contains(e.Id))
+            .Select(e => new { e.Id, e.Name, e.Translations }).ToListAsync(ct);
+        return events.ToDictionary(e => e.Id, e => Localization.Localized.LocalName(e.Name, e.Translations));
+    }
+
     /// <summary>The blocked instances of <paramref name="blocked"/> for a resource with <paramref name="instances"/> instances.</summary>
     public static List<BookedInterval> Intervals(IEnumerable<BlockedTime> blocked, int instances) =>
         blocked.SelectMany(b => BlockedTimeConflicts.Intervals(b.Id, b.Start, b.End, b.Instances, instances)).ToList();

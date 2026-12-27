@@ -1,3 +1,5 @@
+using System.Globalization;
+using Slotter.Localization;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -26,7 +28,8 @@ public sealed class CalendarFeedService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     LocalClock clock,
     IOptions<CalendarFeedOptions> options,
-    IEventRecorder events)
+    IEventRecorder events,
+    IOptions<Configuration.AppOptions> app)
 {
     /// <summary>Items that ended at most this many days ago are in the feed.</summary>
     public const int PastDays = 30;
@@ -80,25 +83,30 @@ public sealed class CalendarFeedService(
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var owner = await db.Users.AsNoTracking()
             .Where(u => u.CalendarFeedToken == token && !u.IsDeactivated)
-            .Select(u => new { u.Id, u.UserName })
+            .Select(u => new { u.Id, u.UserName, u.PreferredCulture })
             .SingleOrDefaultAsync(ct);
         if (owner is null)
         {
             return null;
         }
 
+        // Names in the owner's preferred language, else the content language; the request comes from a calendar app.
+        using var culture = CultureScope.Use(LocalizationExtensions.Supported(owner.PreferredCulture)
+                                             ?? CultureInfo.GetCultureInfo(app.Value.ContentLanguage));
         var from = clock.Now.AddDays(-PastDays);
-        var bookings = await db.Bookings.AsNoTracking()
+        var bookings = (await db.Bookings.AsNoTracking()
             .Where(b => b.UserId == owner.Id && b.EventId == null && b.CancelledAt == null && b.End >= from)
-            .Select(b => new CalendarFeedItem(CalendarFeedItem.Booking, b.Id, b.ResourceName, b.Start, b.End, b.ChangedAt ?? b.CreatedAt))
-            .ToListAsync(ct);
+            .ToListAsync(ct))
+            .Select(b => new CalendarFeedItem(CalendarFeedItem.Booking, b.Id, BookingFormat.ResourceName(b), b.Start, b.End, b.ChangedAt ?? b.CreatedAt))
+            .ToList();
         var registered = db.EventRegistrations
             .Where(r => r.UserId == owner.Id && r.Status == EventRegistrationStatus.Registered)
             .Select(r => r.EventId);
-        var eventItems = await db.Events.AsNoTracking()
+        var eventItems = (await db.Events.AsNoTracking()
             .Where(e => e.Status == EventStatus.Scheduled && e.End >= from && (e.ResponsibleUserId == owner.Id || registered.Contains(e.Id)))
-            .Select(e => new CalendarFeedItem(CalendarFeedItem.Event, e.Id, e.Name, e.Start, e.End, e.ChangedAt))
-            .ToListAsync(ct);
+            .ToListAsync(ct))
+            .Select(e => new CalendarFeedItem(CalendarFeedItem.Event, e.Id, e.LocalName(), e.Start, e.End, e.ChangedAt))
+            .ToList();
         var items = bookings.Concat(eventItems).OrderBy(i => i.Start).ThenBy(i => i.Kind).ThenBy(i => i.Id).ToList();
         return new CalendarFeed(owner.UserName ?? owner.Id, items);
     }

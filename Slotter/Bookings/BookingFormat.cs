@@ -74,11 +74,24 @@ public static class BookingFormat
             ? string.Create(CultureInfo.InvariantCulture, $"{start:yyyy-MM-dd HH:mm}–{end:HH:mm}")
             : string.Create(CultureInfo.InvariantCulture, $"{start:yyyy-MM-dd HH:mm} – {end:yyyy-MM-dd HH:mm}");
 
-    /// <summary>"Prusa MK4 (Material: PLA)" or the resource name alone.</summary>
-    public static string Resource(Booking booking) =>
-        booking.Values.Count == 0
-            ? booking.ResourceName
-            : $"{booking.ResourceName} ({string.Join(", ", booking.Values.OrderBy(v => v.OptionName, StringComparer.CurrentCultureIgnoreCase).Select(v => $"{v.OptionName}: {v.ValueName}"))})";
+    /// <summary>"Prusa MK4 (Material: PLA)" or the resource name alone, in the current UI language.</summary>
+    public static string Resource(Booking booking)
+    {
+        var name = ResourceName(booking);
+        if (booking.Values.Count == 0)
+        {
+            return name;
+        }
+
+        var values = booking.Values
+            .Select(v => (Option: Localization.Localized.Pick(v.OptionName, v.OptionNameTranslations), Value: Localization.Localized.Pick(v.ValueName, v.ValueNameTranslations)))
+            .OrderBy(v => v.Option, StringComparer.CurrentCultureIgnoreCase)
+            .Select(v => $"{v.Option}: {v.Value}");
+        return $"{name} ({string.Join(", ", values)})";
+    }
+
+    /// <summary>The resource name stored with the booking, in the current UI language.</summary>
+    public static string ResourceName(Booking booking) => Localization.Localized.Pick(booking.ResourceName, booking.ResourceNameTranslations);
 
     /// <summary>Display value of a stored attribute: Yes/No for checkboxes, the choice label for selects.</summary>
     public static string Attribute(BookingAttributeValue value, IStringLocalizer localizer) => value.Type switch

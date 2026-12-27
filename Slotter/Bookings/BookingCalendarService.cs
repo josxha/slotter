@@ -1,3 +1,4 @@
+using Slotter.Localization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -25,10 +26,11 @@ public sealed class BookingCalendarService(
     public async Task<List<NamedItem<int>>> GetGroupsAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var groups = await db.ResourceGroups.AsNoTracking()
+        var groups = (await db.ResourceGroups.AsNoTracking()
             .Where(g => db.Resources.Any(r => r.GroupId == g.Id))
-            .Select(g => new NamedItem<int>(g.Id, g.Name))
-            .ToListAsync(ct);
+            .ToListAsync(ct))
+            .Select(g => new NamedItem<int>(g.Id, g.LocalName()))
+            .ToList();
         return groups.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -36,7 +38,8 @@ public sealed class BookingCalendarService(
     public async Task<List<NamedItem<int>>> GetResourcesAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var list = await db.Resources.AsNoTracking().Select(r => new NamedItem<int>(r.Id, r.Name)).ToListAsync(ct);
+        var list = (await db.Resources.AsNoTracking().Select(r => new { r.Id, r.Name, r.Translations }).ToListAsync(ct))
+            .Select(r => new NamedItem<int>(r.Id, Localized.LocalName(r.Name, r.Translations))).ToList();
         return list.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -156,8 +159,8 @@ public sealed class BookingCalendarService(
             .ToListAsync(ct);
         list = list
             .OrderBy(r => r.Group is null)
-            .ThenBy(r => r.Group?.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(r => r.Group?.LocalName(), StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(r => r.LocalName(), StringComparer.CurrentCultureIgnoreCase)
             .ToList();
         var ids = list.Select(r => r.Id).ToList();
 
@@ -175,7 +178,7 @@ public sealed class BookingCalendarService(
         var eventIds = bookings.Select(b => b.EventId).Concat(blocked.Select(b => b.EventId)).OfType<int>().Distinct().ToList();
         var eventNames = eventIds.Count == 0
             ? []
-            : await db.Events.AsNoTracking().Where(e => eventIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.Name, ct);
+            : await db.Events.AsNoTracking().Where(e => eventIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.LocalName(), ct);
         var viewableEvents = await registrations.ViewableAsync(userId, eventNames.Keys, ct);
 
         var schedules = new Dictionary<int, OpeningHoursSchedule?>();
@@ -292,7 +295,8 @@ public sealed class BookingCalendarService(
 
                     for (var i = 0; i < count; i++)
                     {
-                        entries.Add(new CalendarEntry(start, end, CalendarEntryKind.Blocked, Reason: b.Reason, Blocked: count,
+                        entries.Add(new CalendarEntry(start, end, CalendarEntryKind.Blocked,
+                            Reason: b.EventId is { } blockEvent ? eventNames.GetValueOrDefault(blockEvent, b.Reason) : b.Reason, Blocked: count,
                             Instances: resource.Instances,
                             EventName: b.EventId is { } eventId ? eventNames.GetValueOrDefault(eventId) : null,
                             EventId: b.EventId is { } e && viewableEvents.Contains(e) ? e : null,
@@ -319,7 +323,7 @@ public sealed class BookingCalendarService(
                         party.IgnoresBuffers ? 0 : resource.BufferBeforeMinutes, party.IgnoresBuffers ? 0 : resource.BufferAfterMinutes))
                     .ToList();
 
-                result.Add(new CalendarResource(resource.Id, resource.Name, resource.GroupId, resource.Group?.Name, resource.Instances,
+                result.Add(new CalendarResource(resource.Id, resource.LocalName(), resource.GroupId, resource.Group?.LocalName(), resource.Instances,
                     resource.SlotMinutes, resource.EffectiveMinDurationMinutes, canBook,
                     rows.Select(r => (IReadOnlyList<CalendarEntry>)r).ToList(), freeRow,
                     from < to ? CalendarLayout.Closed(from, to, open[resource.Id]) : [], slots, freeSlots,

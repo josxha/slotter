@@ -49,10 +49,14 @@ public sealed class OptionValueRow
         }
     }
 
-    /// <summary>Copy for "duplicate": same data and overrides, name <paramref name="name"/>, not saved yet.</summary>
-    public OptionValueRow Duplicate(string name) => new(new ResourceOptionValue
+    /// <summary>
+    /// Copy for "duplicate": same data and overrides, name <paramref name="name"/>, translated names renamed by
+    /// <paramref name="renameTranslation"/>, not saved yet.
+    /// </summary>
+    public OptionValueRow Duplicate(string name, Func<string, string>? renameTranslation = null) => new(new ResourceOptionValue
     {
         Name = name,
+        Translations = Localization.Localized.CopyRenamed(Value.Translations, renameTranslation ?? (n => n)),
         Price = Value.Price,
         PriceUnit = Value.PriceUnit,
         PriceMode = Value.PriceMode,
@@ -76,6 +80,7 @@ public sealed class OptionValueRow
         Id = Value.Id,
         OptionId = Value.OptionId,
         Name = Value.Name,
+        Translations = Value.Translations,
         Price = OverridesPrice ? Value.Price : 0,
         PriceUnit = OverridesPrice ? Value.PriceUnit : PriceUnit.Hour,
         PriceMode = OverridesPrice ? Value.PriceMode : PriceMode.Adds,
@@ -122,9 +127,9 @@ public sealed class OptionValueRows
     }
 
     /// <summary>Inserts a copy named <paramref name="name"/> directly after the row at <paramref name="index"/> and opens it.</summary>
-    public void Duplicate(int index, string name)
+    public void Duplicate(int index, string name, Func<string, string>? renameTranslation = null)
     {
-        var copy = _rows[index].Duplicate(name);
+        var copy = _rows[index].Duplicate(name, renameTranslation);
         _rows.Insert(index + 1, copy);
         Open = copy;
     }

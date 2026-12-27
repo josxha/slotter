@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261227104804_AddContentTranslations")]
+[Migration("20261227105434_AddContentTranslations")]
 partial class AddContentTranslations
 {
     /// <inheritdoc />
@@ -773,6 +773,12 @@ partial class AddContentTranslations
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<string>("ResourceNameTranslations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
+
                 b.Property<DateTime>("ScheduledAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -1020,6 +1026,12 @@ partial class AddContentTranslations
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<string>("OptionNameTranslations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
+
                 b.Property<decimal>("Price")
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
@@ -1041,6 +1053,12 @@ partial class AddContentTranslations
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
+
+                b.Property<string>("ValueNameTranslations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
 
                 b.HasKey("Id");
 

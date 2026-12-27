@@ -1,0 +1,58 @@
+@* Language selection of a form with translatable fields (see TranslatableTextField). Starts in the content language. Marks languages
+   with missing translations and languages with validation errors. *@
+
+<div class="flex-none">
+<MudSelect T="string" Value="Language.Current" ValueChanged="ChangeAsync" Label="@L["FormLanguage_Label"]" Dense="true"
+           Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Translate"
+           ToStringFunc="Name" HelperText="@HelperText" Error="@(ErrorCultures.Count > 0)" ErrorText="@ErrorText"
+           Style="width: 15rem" data-testid="form-language">
+    @foreach (var culture in LocalizationExtensions.SupportedCultures)
+    {
+        <MudSelectItem T="string" Value="culture">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" lang="@culture">
+                <span>@Name(culture)</span>
+                @if (HasErrors(culture))
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.Error" Color="Color.Error" Size="Size.Small" title="@L["FormLanguage_HasErrors"]"/>
+                }
+                else if (IsMissing(culture))
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.Warning" Color="Color.Warning" Size="Size.Small" title="@L["FormLanguage_HasMissing"]"
+                             data-testid="missing-translations"/>
+                }
+            </MudStack>
+        </MudSelectItem>
+    }
+</MudSelect>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FormLanguage Language { get; set; } = null!;
+
+    [Parameter] public EventCallback<FormLanguage> LanguageChanged { get; set; }
+
+    /// <summary>Whether a translatable field has a content-language value but no translation into the given language.</summary>
+    [Parameter] public Func<string, bool> Missing { get; set; } = _ => false;
+
+    /// <summary>Field keys with validation errors; translation fields end with their culture (e.g. <c>Name:de</c>).</summary>
+    [Parameter] public IEnumerable<string> ErrorFields { get; set; } = [];
+
+    private List<string> ErrorCultures => ErrorFields.Select(TranslationRules.CultureOf).OfType<string>()
+        .Where(c => c != Language.Current).Distinct().ToList();
+
+    private bool HasErrors(string culture) => culture != Language.Current && ErrorCultures.Contains(culture);
+
+    private bool IsMissing(string culture) => culture != Language.Content && Missing(culture);
+
+    private string Name(string culture) => culture == Language.Content
+        ? L["FormLanguage_Content", L[$"LanguageName_{culture}"]]
+        : L[$"LanguageName_{culture}"];
+
+    private string? HelperText => LocalizationExtensions.SupportedCultures.Where(IsMissing).ToList() is { Count: > 0 } missing
+        ? L["FormLanguage_Missing", string.Join(", ", missing.Select(c => L[$"LanguageName_{c}"].Value))]
+        : null;
+
+    private string ErrorText => L["FormLanguage_Errors", string.Join(", ", ErrorCultures.Select(c => L[$"LanguageName_{c}"].Value))];
+
+    private Task ChangeAsync(string culture) => LanguageChanged.InvokeAsync(Language with { Current = culture });
+}

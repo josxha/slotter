@@ -4,6 +4,7 @@
 @inject AnnouncementEmailSender EmailSender
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
+@inject Microsoft.Extensions.Options.IOptions<Slotter.Configuration.AppOptions> App
 @inject Slotter.Bookings.LocalClock Clock
 
 <AppPageTitle Title="@Title"/>
@@ -13,6 +14,10 @@
         <MudIconButton Href="announcements" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Ann_Form_Back"]"/>
         <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
     </MudStack>
+    @if (model is not null)
+    {
+        <FormLanguageSelector @bind-Language="language" Missing="IsMissing" ErrorFields="errors.Select(e => e.Field)"/>
+    }
 </MudStack>
 
 @if (notFound)
@@ -21,14 +26,18 @@
 }
 else if (model is not null)
 {
+    <CascadingValue Value="language">
     <MudStack Spacing="4">
         <MudPaper Class="pa-4" Outlined="true">
             <MudStack Spacing="2">
-                <MudTextField @bind-Value="model.Title" Label="@L["Ann_Form_Title"]" Required="true" MaxLength="Announcement.TitleMaxLength"
-                              Error="@HasError(AnnouncementFields.Title)" ErrorText="@ErrorText(AnnouncementFields.Title)" data-testid="ann-title"/>
-                <MudTextField @bind-Value="model.Text" Label="@L["Ann_Form_Text"]" HelperText="@L["Ann_Form_TextHelp"]" Required="true" Lines="5"
-                              Sizing="InputSizing.Auto" MaxLength="Announcement.TextMaxLength" Counter="Announcement.TextMaxLength"
-                              Error="@HasError(AnnouncementFields.Text)" ErrorText="@ErrorText(AnnouncementFields.Text)" data-testid="ann-text"/>
+                <TranslatableTextField @bind-Value="model.Title" Translations="model.Translations" Field="@AnnouncementFields.Title"
+                                       ErrorFor="ErrorText" TranslationChanged="StateHasChanged" Label="@L["Ann_Form_Title"]" Required="true"
+                                       MaxLength="Announcement.TitleMaxLength" data-testid="ann-title"/>
+                <TranslatableTextField @bind-Value="model.Text" Translations="model.Translations" Part="TranslatedPart.Description"
+                                       Field="@AnnouncementFields.Text" ErrorFor="ErrorText" TranslationChanged="StateHasChanged"
+                                       Label="@L["Ann_Form_Text"]" ContentHelperText="@L["Ann_Form_TextHelp"]" Required="true" Lines="5"
+                                       Sizing="InputSizing.Auto" MaxLength="Announcement.TextMaxLength" Counter="Announcement.TextMaxLength"
+                                       data-testid="ann-text"/>
                 <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="4">
                     <MudDatePicker @bind-Date="from" Label="@L["Ann_Form_VisibleFrom"]" HelperText="@L["Ann_Form_VisibleFromHelp"]" Editable="true"
                                    Clearable="true" Style="max-width: 220px"/>
@@ -101,6 +110,7 @@ else if (model is not null)
             <MudButton Href="announcements">@L["Ann_Form_Back"]</MudButton>
         </MudStack>
     </MudStack>
+    </CascadingValue>
 }
 
 @code {
@@ -116,6 +126,7 @@ else if (model is not null)
     private List<AnnouncementRoleChoice> roles = [];
     private List<AnnouncementIssue> errors = [];
     private bool notFound;
+    private FormLanguage language = FormLanguage.Start(LocalizationExtensions.DefaultCulture);
     private bool saving;
     private bool sendEmail;
     private bool activeOnly;
@@ -141,7 +152,8 @@ else if (model is not null)
         }
         else if (Copy is { } copyId && await Service.GetAsync(copyId) is { } source)
         {
-            model = source.CopyAsNew(CopyName.Of(source.Title, L["Common_CopyName"], Announcement.TitleMaxLength));
+            model = source.CopyAsNew(CopyName.Of(source.Title, L["Common_CopyName"], Announcement.TitleMaxLength),
+                n => CopyName.Of(n, L["Common_CopyName"], Announcement.TitleMaxLength));
         }
         else
         {
@@ -151,6 +163,7 @@ else if (model is not null)
         from = model?.VisibleFrom?.ToDateTime(TimeOnly.MinValue);
         until = model?.VisibleUntil?.ToDateTime(TimeOnly.MinValue);
         errors = [];
+        language = FormLanguage.Start(App.Value.ContentLanguage);
     }
 
     private void RolesChanged(IEnumerable<string> ids) => model!.Roles = ids.Select(id => new AnnouncementRole { RoleId = id }).ToList();
@@ -181,6 +194,9 @@ else if (model is not null)
     }
 
     private string Local(DateTime utc) => Clock.ToLocal(utc).ToString("g", System.Globalization.CultureInfo.CurrentCulture);
+
+    private bool IsMissing(string culture) =>
+        TranslationRules.MissingFields(model!.Title, model.Text, model.Translations, culture).Any();
 
     private bool HasError(string field) => errors.Any(e => e.Field == field);
 

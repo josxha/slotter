@@ -53,6 +53,27 @@ public partial class AddContentTranslations : Migration
             defaultValueSql: "'{}'::jsonb");
 
         migrationBuilder.AddColumn<string>(
+            name: "OptionNameTranslations",
+            table: "BookingValues",
+            type: "jsonb",
+            nullable: false,
+            defaultValueSql: "'{}'::jsonb");
+
+        migrationBuilder.AddColumn<string>(
+            name: "ValueNameTranslations",
+            table: "BookingValues",
+            type: "jsonb",
+            nullable: false,
+            defaultValueSql: "'{}'::jsonb");
+
+        migrationBuilder.AddColumn<string>(
+            name: "ResourceNameTranslations",
+            table: "Bookings",
+            type: "jsonb",
+            nullable: false,
+            defaultValueSql: "'{}'::jsonb");
+
+        migrationBuilder.AddColumn<string>(
             name: "Translations",
             table: "Announcements",
             type: "jsonb",
@@ -86,6 +107,18 @@ public partial class AddContentTranslations : Migration
         migrationBuilder.DropColumn(
             name: "Translations",
             table: "Events");
+
+        migrationBuilder.DropColumn(
+            name: "OptionNameTranslations",
+            table: "BookingValues");
+
+        migrationBuilder.DropColumn(
+            name: "ValueNameTranslations",
+            table: "BookingValues");
+
+        migrationBuilder.DropColumn(
+            name: "ResourceNameTranslations",
+            table: "Bookings");
 
         migrationBuilder.DropColumn(
             name: "Translations",

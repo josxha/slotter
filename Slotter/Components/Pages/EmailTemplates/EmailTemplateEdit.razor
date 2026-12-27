@@ -43,7 +43,7 @@ else
                                    Style="max-width: 240px" data-testid="email-language">
                             @foreach (var c in LocalizationExtensions.SupportedCultures)
                             {
-                                <MudSelectItem T="string" Value="c">@L[$"EmailTemplates_Language_{c}"]</MudSelectItem>
+                                <MudSelectItem T="string" Value="c">@L[$"LanguageName_{c}"]</MudSelectItem>
                             }
                         </MudSelect>
                         <MudChip T="string" Size="Size.Small" Variant="@(isCustomized ? Variant.Filled : Variant.Outlined)"
@@ -249,7 +249,7 @@ else
     private async Task ResetAsync()
     {
         if (await DialogService.ShowMessageBoxAsync(L["EmailTemplates_ResetTitle"],
-                L["EmailTemplates_ResetConfirm", L[$"EmailType_{type}"], L[$"EmailTemplates_Language_{culture}"]],
+                L["EmailTemplates_ResetConfirm", L[$"EmailType_{type}"], L[$"LanguageName_{culture}"]],
                 yesText: L["EmailTemplates_Reset"], cancelText: L["EmailTemplates_Cancel"]) != true)
         {
             return;

@@ -37,7 +37,7 @@ else
                 {
                     <MudIcon Icon="@Icons.Material.Filled.PushPin" Size="Size.Small" Class="mr-1" Style="vertical-align: middle" title="@L["Ann_Pinned"]"/>
                 }
-                <MudLink Href="@($"announcements/{context.Id}")">@context.Title</MudLink>
+                <MudLink Href="@($"announcements/{context.Id}")">@context.LocalName()</MudLink>
             </MudTd>
             <MudTd DataLabel="@L["Ann_Col_Audience"]">@AudienceText(context)</MudTd>
             <MudTd DataLabel="@L["Ann_Col_Visible"]">

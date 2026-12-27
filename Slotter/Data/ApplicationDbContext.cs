@@ -669,6 +669,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<Slotter.Announcements.Announcement>().Property(e => e.Translations).HasTranslations();
         builder.Entity<Event>().Property(e => e.Translations).HasTranslations();
         builder.Entity<EventTemplate>().Property(e => e.Translations).HasTranslations();
+        builder.Entity<Booking>().Property(e => e.ResourceNameTranslations).HasNameTranslations();
+        builder.Entity<BookingValue>().Property(e => e.OptionNameTranslations).HasNameTranslations();
+        builder.Entity<BookingValue>().Property(e => e.ValueNameTranslations).HasNameTranslations();
     }
 
     private static ValueConverter<List<T>, string> JsonListConverter<T>() => new(
@@ -697,6 +700,19 @@ internal static class TranslationPropertyExtensions
         (a, b) => JsonSerializer.Serialize(a, (JsonSerializerOptions?)null) == JsonSerializer.Serialize(b, (JsonSerializerOptions?)null),
         v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null).GetHashCode(),
         v => v.ToDictionary(p => p.Key, p => p.Value));
+
+    private static readonly ValueConverter<Dictionary<string, string>, string> NameConverter = new(
+        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+        v => JsonSerializer.Deserialize<Dictionary<string, string>>(v, (JsonSerializerOptions?)null) ?? new());
+
+    private static readonly ValueComparer<Dictionary<string, string>> NameComparer = new(
+        (a, b) => JsonSerializer.Serialize(a, (JsonSerializerOptions?)null) == JsonSerializer.Serialize(b, (JsonSerializerOptions?)null),
+        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null).GetHashCode(),
+        v => v.ToDictionary(p => p.Key, p => p.Value));
+
+    /// <summary>Translated names of a snapshot (e.g. the resource name of a booking) as one jsonb column.</summary>
+    public static PropertyBuilder<Dictionary<string, string>> HasNameTranslations(this PropertyBuilder<Dictionary<string, string>> property) =>
+        property.HasConversion(NameConverter, NameComparer).HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb").IsRequired();
 
     public static PropertyBuilder<Dictionary<string, Localization.ContentTranslation>> HasTranslations(
         this PropertyBuilder<Dictionary<string, Localization.ContentTranslation>> property) =>

@@ -34,8 +34,26 @@ public static class Localized
     public static string Name(ITranslatable item, string culture) =>
         item.Translations.TryGetValue(culture, out var t) && !string.IsNullOrEmpty(t.Name) ? t.Name : item.Name;
 
+    /// <summary>Name in the current UI language from a content-language <paramref name="name"/> and its <paramref name="translations"/>.</summary>
+    public static string LocalName(string name, IReadOnlyDictionary<string, ContentTranslation> translations) =>
+        Name(name, translations, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+
+    /// <summary>Name in <paramref name="culture"/> from a content-language <paramref name="name"/> and its <paramref name="translations"/>.</summary>
+    public static string Name(string name, IReadOnlyDictionary<string, ContentTranslation> translations, string culture) =>
+        translations.TryGetValue(culture, out var t) && !string.IsNullOrEmpty(t.Name) ? t.Name : name;
+
     public static string? Description(ITranslatable item, string culture) =>
         item.Translations.TryGetValue(culture, out var t) && !string.IsNullOrEmpty(t.Description) ? t.Description : item.Description;
+
+    /// <summary>Translated names by culture, for snapshots that keep the name of an item at a point in time (e.g. bookings).</summary>
+    public static Dictionary<string, string> NameSnapshot(ITranslatable item) =>
+        item.Translations.Where(p => !string.IsNullOrEmpty(p.Value.Name)).ToDictionary(p => p.Key, p => p.Value.Name!);
+
+    /// <summary>A snapshot text in the current UI language: its translation from <paramref name="translations"/>, else <paramref name="value"/>.</summary>
+    public static string Pick(string value, IReadOnlyDictionary<string, string>? translations) =>
+        translations is not null && translations.TryGetValue(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, out var t) && t.Length > 0
+            ? t
+            : value;
 
     /// <summary>Deep copy, e.g. for copies of an item.</summary>
     public static Dictionary<string, ContentTranslation> Copy(Dictionary<string, ContentTranslation> translations) =>
@@ -71,6 +89,9 @@ public static class TranslationRules
 
     /// <summary>Field key of a translation, as used for form errors: e.g. <c>Name:de</c>.</summary>
     public static string Key(string field, string culture) => $"{field}:{culture}";
+
+    /// <summary>Culture of a translation field key (<c>Name:de</c> → <c>de</c>); null for keys of content-language fields.</summary>
+    public static string? CultureOf(string key) => key.LastIndexOf(':') is var i and >= 0 ? key[(i + 1)..] : null;
 
     /// <summary>
     /// Trims all values, drops empty translations and those for <paramref name="contentLanguage"/> or unsupported cultures, and checks

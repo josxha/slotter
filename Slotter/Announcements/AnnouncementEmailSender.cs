@@ -83,8 +83,8 @@ public sealed class AnnouncementEmailSender(
                 var values = new Dictionary<string, string>
                 {
                     ["RecipientName"] = to.DisplayName ?? user.UserName ?? user.Email!,
-                    ["Title"] = announcement.Title,
-                    ["Text"] = announcement.Text,
+                    ["Title"] = announcement.LocalName(),
+                    ["Text"] = announcement.LocalDescription()!,
                     ["Visible"] = AnnouncementText.Visible(announcement, localizer),
                 };
                 message = renderer.Render(to, EmailTypes.Announcement, values, link);

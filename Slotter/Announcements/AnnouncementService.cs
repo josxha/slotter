@@ -1,3 +1,4 @@
+using Slotter.Localization;
 using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Claims;
@@ -54,7 +55,7 @@ public sealed class AnnouncementService(
             .Where(a => roleIds != null || a.Audience == AnnouncementAudience.Everyone)
             .ToListAsync(ct);
         return AnnouncementRules.Order(candidates.Where(a => AnnouncementRules.IsVisible(a, today) && AnnouncementRules.AppliesTo(a, roleIds)))
-            .Select(a => new ShownAnnouncement(a.Id, a.Title, a.Text, AnnouncementRules.Since(a), a.Pinned, AnnouncementRules.IsNew(a, today)))
+            .Select(a => new ShownAnnouncement(a.Id, a.LocalName(), a.LocalDescription()!, AnnouncementRules.Since(a), a.Pinned, AnnouncementRules.IsNew(a, today)))
             .ToList();
     }
 

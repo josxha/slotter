@@ -5065,10 +5065,10 @@ Total: 12.00</value>
   <data name="EmailTemplates_Issue_UnknownType" xml:space="preserve">
     <value>Unknown email template or language.</value>
   </data>
-  <data name="EmailTemplates_Language_en" xml:space="preserve">
+  <data name="LanguageName_en" xml:space="preserve">
     <value>English</value>
   </data>
-  <data name="EmailTemplates_Language_de" xml:space="preserve">
+  <data name="LanguageName_de" xml:space="preserve">
     <value>German</value>
   </data>
   <data name="EmailEditor_Undo" xml:space="preserve">
@@ -5635,5 +5635,32 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="Event_Authentication_CalendarFeedTurnedOff" xml:space="preserve">
     <value>{Actor} turned off the calendar subscription.</value>
+  </data>
+  <data name="FormLanguage_Label" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="FormLanguage_Content" xml:space="preserve">
+    <value>{0} (default)</value>
+  </data>
+  <data name="FormLanguage_Missing" xml:space="preserve">
+    <value>Missing translations: {0}</value>
+  </data>
+  <data name="FormLanguage_Errors" xml:space="preserve">
+    <value>Errors in: {0}</value>
+  </data>
+  <data name="FormLanguage_HasErrors" xml:space="preserve">
+    <value>Has errors</value>
+  </data>
+  <data name="FormLanguage_HasMissing" xml:space="preserve">
+    <value>Missing translations</value>
+  </data>
+  <data name="FormLanguage_FieldMissing" xml:space="preserve">
+    <value>No translation, the default is shown</value>
+  </data>
+  <data name="FormLanguage_Issue" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="FormLanguage_Hint" xml:space="preserve">
+    <value>Default: {0}</value>
   </data>
 </root>

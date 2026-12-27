@@ -1,3 +1,4 @@
+using Slotter.Localization;
 using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Claims;
@@ -84,7 +85,7 @@ public sealed class EventTemplateService(
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         return (await SummariesAsync(db, db.EventTemplates.AsNoTracking(), ct))
-            .OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(t => t.Id).ToList();
+            .OrderBy(t => t.LocalName(), StringComparer.CurrentCultureIgnoreCase).ThenBy(t => t.Id).ToList();
     }
 
     /// <summary>The template, or null if it does not exist or the actor lacks permission.</summary>
@@ -344,8 +345,8 @@ public sealed class EventTemplateService(
             .ToDictionaryAsync(u => u.Id, u => new BookingPerson(u.Id, u.UserName ?? u.Id, UserSearch.FullName(u.FirstName, u.LastName)), ct);
         return list.Select(t => new EventTemplateSummary(t.Id, t.Name, t.Description, t.DurationMinutes, t.Places, t.Fee,
                 t.ResponsibleUserId is { } r ? people.GetValueOrDefault(r) : null,
-                t.Resources.OrderBy(r => r.Resource!.Name, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(r => new EventResourceSummary(r.ResourceId, r.Resource!.Name, r.Mode, r.Instances, r.Resource.Instances)).ToList())
+                t.Resources.OrderBy(r => r.Resource!.LocalName(), StringComparer.CurrentCultureIgnoreCase)
+                    .Select(r => new EventResourceSummary(r.ResourceId, r.Resource!.LocalName(), r.Mode, r.Instances, r.Resource.Instances)).ToList())
             {
                 Translations = t.Translations,
                 RegistrationEnabled = t.RegistrationEnabled,
