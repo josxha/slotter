@@ -469,3 +469,10 @@ Format:
 - Context: Users with the right permission should see Slotter as roles or as another user to check access, without a second account and without gaining permissions (issue #88).
 - Decision: A view re-issues the Identity cookie, non-persistent. A view as user carries the viewed user's principal, a view as roles the viewer's own; both add claims with the viewer's id and security stamp and the selected roles, like the actor claim `act` of RFC 8693. The cookie's `OnValidatePrincipal` checks a view on every request and ends it when it is no longer allowed; `PermissionStore` and the role lookups of resources, events and announcements read the view's roles. Account pages are blocked in a view. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-27-add-view-as/design.md).
 - Consequences: Every request in a view costs a few database queries. Actions in a view as user are recorded as the viewed user's; only start and end of a view name the viewer.
+
+## 066 – Booking horizon counts the start, with its own ignore permission
+- Date: 2026-12-28
+- Status: Accepted
+- Context: Operators want to limit how far ahead resources can be booked (issue #201). Open were whether the start or the end counts and whether "Book for others" lifts the limit.
+- Decision: The start counts; the latest start is now plus the horizon of the resource (group default, resource override, empty = no limit). A new permission "Ignore booking horizon" turns a violation into a warning, like "Ignore buffer times"; "Book for others" alone does not lift it. The check runs in `BookingService` next to "start not in the past", because the pure rule check has no clock; free start times and calendar slots apply the same cut-off. Details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-booking-horizon/design.md).
+- Consequences: Long bookings that start in time may end beyond the horizon. Event bookings and blocks are not limited.
