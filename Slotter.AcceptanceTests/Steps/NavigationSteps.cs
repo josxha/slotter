@@ -128,7 +128,7 @@ public sealed class NavigationSteps(SlotterDriver driver)
     {
         var page = await driver.PageAsync();
         await Expect(NavLink(page, entry)).ToBeVisibleAsync();
-        foreach (var resourceEntry in new[] { "Resources", "Resource groups", "Options" })
+        foreach (var resourceEntry in new[] { "Resources", "Resource groups", "Options", "Booking fields" })
         {
             await EntryNotShown(resourceEntry);
         }

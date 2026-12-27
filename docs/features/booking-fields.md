@@ -4,11 +4,17 @@ Resources and resource groups can ask their own questions: when booking (e.g. "P
 
 ## Define fields
 
-Fields are added under **Booking fields** in the [resource form](resources.md) or the [group form](resource-groups.md). Each field has a label, a type (text, checkbox, selection or, for feedback, checklist), may be required and may link to a page such as the terms of use. Feedback fields are answered by the user, by staff, by both, or by either of them.
+Fields are defined once under **Booking fields** and then assigned to [resource groups](resource-groups.md) and [resources](resources.md). Each field has a label, a type (text, checkbox, selection or, for feedback, checklist) and may link to a page such as the terms of use. Feedback fields are answered by the user, by staff, by both, or by either of them. The list shows which groups and resources use each field; a field can be copied as a starting point for a similar one.
 
-![Booking fields of a camera: purpose when booking, a checklist and a condition as feedback](../images/screenshots/booking-fields.png){ .screenshot }
+![List of booking fields with the groups and resources that use them](../images/screenshots/booking-field-list.png){ .screenshot }
 
-A booking asks the fields of the group first, then those of the resource. Answers keep the label they were given with, so changing a field does not change earlier answers.
+## Assign fields
+
+The resource and group forms list the assigned fields under **Booking fields**. Choose a field from the list, set whether it is required there, and change the order. **New booking field** creates a field in the form; it is added to the list when the form is saved.
+
+![Booking fields of a group: one field from the list, required, and a new field](../images/screenshots/booking-fields.png){ .screenshot }
+
+A booking asks the fields of the group first, then those of the resource. A field assigned to both is asked once. Changing a field changes it for every group and resource that uses it; answers keep the label they were given with, so earlier answers stay as they were. A field can only be deleted when no group or resource uses it. [Statistics](statistics.md) show a shared field as one breakdown and filter.
 
 ## Feedback and completion
 

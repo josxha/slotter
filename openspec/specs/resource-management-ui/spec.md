@@ -7,11 +7,11 @@ Defines the pages to manage resources, their access control and navigation entry
 ## Requirements
 
 ### Requirement: Permission for resource pages
-The permission catalog SHALL contain "Manage resources". Only signed-in users holding it SHALL access the resource pages (`/resources`), group pages (`/resource-groups`) and option pages (`/resource-options`), each with `/new` and `/{id}`. Anonymous visitors SHALL be redirected to sign-in.
+The permission catalog SHALL contain "Manage resources". Only signed-in users holding it SHALL access the resource pages (`/resources`), group pages (`/resource-groups`), option pages (`/resource-options`) and booking field pages (`/booking-fields`), each with `/new` and `/{id}`. Anonymous visitors SHALL be redirected to sign-in.
 
 #### Scenario: Unauthorized user
 - **GIVEN** a user who holds every permission but not "Manage resources"
-- **WHEN** the user opens `/resources`, `/resource-groups` or `/resource-options`
+- **WHEN** the user opens `/resources`, `/resource-groups`, `/resource-options` or `/booking-fields`
 - **THEN** the access denied page is shown
 
 #### Scenario: Anonymous visitor
@@ -19,7 +19,7 @@ The permission catalog SHALL contain "Manage resources". Only signed-in users ho
 - **THEN** the sign-in page is shown
 
 ### Requirement: Navigation entry
-The administration navigation SHALL show "Resources", "Resource groups" and "Options" to users with "Manage resources".
+The administration navigation SHALL show "Resources", "Resource groups", "Options" and "Booking fields" to users with "Manage resources".
 
 #### Scenario: Without permission
 - **GIVEN** a user who holds only "Manage roles"
@@ -165,10 +165,11 @@ The resource form SHALL offer "New option", which adds an option with a name and
 - **AND** "Laser cutter" is unchanged
 
 ### Requirement: Booking fields in resource and group forms
-The resource form and the group form SHALL offer a list of booking fields with label, type, choices, checklist items or maximum length, required, link, phase ("when booking", "feedback") and, for feedback fields, who gives them ("user", "staff", "both", "either"). Fields SHALL be added, removed and reordered like event registration questions.
+The resource form and the group form SHALL offer a list of assigned booking fields, each chosen from the field list with a flag "required" (not offered for checklists), showing its type and phase. Fields SHALL be added, removed and reordered like event registration questions.
 
 #### Scenario: Add a field to a resource
-- **WHEN** the user adds the required text field "Cost centre" asked when booking to "Laser cutter" and saves
+- **GIVEN** the text field "Cost centre" asked when booking exists
+- **WHEN** the user assigns the field "Cost centre" as required to "Laser cutter" and saves
 - **THEN** booking "Laser cutter" asks for "Cost centre"
 
 ### Requirement: Price with unit in the resource form
@@ -245,3 +246,16 @@ The option form SHALL let the user move each value one position up or down, and 
 - **GIVEN** the option "Material" with the values "PLA" and "Resin"
 - **WHEN** the user moves "Resin" up and saves
 - **THEN** the values of "Material" are in the order "Resin", "PLA"
+
+### Requirement: New booking field from the resource and group forms
+The resource form and the group form SHALL offer "New booking field", which adds a field with all field data directly in the form. The field SHALL be created in the field list and assigned only in the same save as the resource or group; the rules of booking-fields, "Field definitions", SHALL apply.
+
+#### Scenario: Create a field while editing a group
+- **WHEN** the user adds the new select field "Paid by" with the choices "Internal team" and "Invoice" to group "Wood shop" and saves
+- **THEN** the field "Paid by" exists in the field list
+- **AND** "Wood shop" has "Paid by" assigned
+
+#### Scenario: Leave the group form without saving
+- **WHEN** the user adds the new field "Paid by" to group "Wood shop"
+- **AND** the user leaves the group form without saving
+- **THEN** no field "Paid by" exists

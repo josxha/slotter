@@ -434,3 +434,10 @@ Format:
 - Context: Staff enter names and descriptions of resources, groups, options, values, events, templates and announcements in one language; users with another UI language should see them translated (issue #129).
 - Decision: The existing columns hold the value in the content language `App:ContentLanguage`. Each of these tables gets a jsonb column `Translations` (culture → name and description) that loads, copies, deletes and backs up with its row. Bookings store the translations of their resource and option snapshots. Uniqueness per language is checked by the services inside the write transaction. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-27-add-content-translations/design.md).
 - Consequences: Uniqueness of translated names has no database index. Changing the content language later does not move texts. Translated texts cannot be searched in SQL; lists search in memory.
+
+## 061 – Booking fields as a central list with assignments
+- Date: 2026-12-27
+- Status: Accepted
+- Context: Each booking field belonged to one resource or group. Groups that ask the same question had separate copies, and statistics showed one filter per copy (issue #192).
+- Decision: Booking fields are stand-alone records. Groups and resources assign them through a table with position and "required", like options. The booking rules work on copies of the assigned fields that carry "required". The migration merges fields that are identical in label, type, length, choices, link, phase and answering side, and moves stored answers to the kept field. The backup upgrade from format 9 splits fields without merging. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-27-add-shared-booking-fields/design.md).
+- Consequences: Changing a field changes it for every group and resource. A field cannot be deleted while assigned. Statistic links that named a merged field id lose that breakdown.

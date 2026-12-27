@@ -53,7 +53,7 @@ public sealed class NavMenuTests : IAsyncLifetime
     {
         var (categories, _) = await MenuAsync(Permissions.ManageResources, Permissions.ManageOpeningHours, Permissions.ViewStatistics);
 
-        Assert.Equal(["resources", "resource-groups", "resource-options", "opening-hours", "statistics"],
+        Assert.Equal(["resources", "resource-groups", "resource-options", "booking-fields", "opening-hours", "statistics"],
             Assert.Single(categories, c => c.Key == "Resources").Value);
     }
 }

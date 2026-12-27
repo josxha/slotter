@@ -22,51 +22,75 @@ public sealed class BookingFieldEditorTests : PageTestContext
     private static Task ClickNthAsync<T>(IRenderedComponent<T> page, string label, int index) where T : Microsoft.AspNetCore.Components.IComponent =>
         page.InvokeAsync(() => page.FindAll($"button[aria-label='{label}']")[index].ClickAsync(new MouseEventArgs()));
 
+    private static Task CheckAsync<T>(IRenderedComponent<T> page, string testId) where T : Microsoft.AspNetCore.Components.IComponent =>
+        page.InvokeAsync(() => page.Find($"input[data-testid='{testId}']").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true }));
+
+    private Task<List<BookingFieldAssignment>> AssignmentsAsync(Func<BookingFieldAssignment, bool> owner) =>
+        DbAsync(async db => (await db.BookingFieldAssignments.Include(a => a.Field).ToListAsync()).Where(owner).OrderBy(a => a.Position).ToList());
+
     [Fact]
-    public async Task Resource_fields_are_added_reordered_removed_and_saved()
+    public async Task New_fields_are_created_reordered_removed_and_assigned_to_a_resource()
     {
         var id = await ResourceAsync("Camera");
         var page = RenderPage<ResourceEdit>(p => p.Add(x => x.Id, id));
         page.WaitForElement("[data-testid='booking-fields']");
 
-        await ClickAsync(page, "Add field");
+        await ClickAsync(page, "New booking field");
         await FillAsync(page, "Label", "Parts", 0);
         await SelectAsync(page, "Asked", "As feedback", 0);
         await SelectAsync(page, "Type", "Checklist", 0);
         await FillAsync(page, "Items", "Body\nLens", 0);
         await SelectAsync(page, "Given by", "Staff", 0);
 
-        await ClickAsync(page, "Add field");
+        await ClickAsync(page, "New booking field");
         await FillAsync(page, "Label", "Purpose", 1);
-        await ClickAsync(page, "Add field");
+        await CheckAsync(page, "new-booking-field-required");
+        await ClickAsync(page, "New booking field");
         await FillAsync(page, "Label", "Removed", 2);
         await ClickNthAsync(page, "Move up", 1);
         await ClickNthAsync(page, "Delete", 2);
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
-        var fields = await DbAsync(db => db.BookingFields.Where(f => f.ResourceId == id).OrderBy(f => f.Position).ToListAsync());
-        Assert.Equal(["Purpose", "Parts"], fields.Select(f => f.Label));
+        var assigned = await AssignmentsAsync(a => a.ResourceId == id);
+        Assert.Equal([("Purpose", true), ("Parts", false)], assigned.Select(a => (a.Field!.Label, a.Required)));
         Assert.Equal((BookingAttributeType.Checklist, BookingFieldPhase.Feedback, BookingFieldFilledBy.Staff),
-            (fields[1].Type, fields[1].Phase, fields[1].FilledBy));
-        Assert.Equal(["Body", "Lens"], fields[1].Choices);
+            (assigned[1].Field!.Type, assigned[1].Field!.Phase, assigned[1].Field!.FilledBy));
+        Assert.Equal(["Body", "Lens"], assigned[1].Field!.Choices);
+        Assert.Equal(2, await DbAsync(db => db.BookingFields.CountAsync()));
     }
 
     [Fact]
-    public async Task Feedback_field_for_either_side_is_saved()
+    public async Task Field_of_the_list_is_assigned_as_required_to_a_group()
     {
-        var id = await ResourceAsync("Camera");
-        var page = RenderPage<ResourceEdit>(p => p.Add(x => x.Id, id));
+        var saved = await WithAsync<BookingFieldService, ResourceResult>(s => s.SaveAsync(User, new BookingField { Label = "Cost centre", Type = BookingAttributeType.Text }));
+        Assert.True(saved.Succeeded);
+        var page = RenderPage<ResourceGroupEdit>();
         page.WaitForElement("[data-testid='booking-fields']");
+        await FillAsync(page, "Name", "Cameras");
 
         await ClickAsync(page, "Add field");
-        await FillAsync(page, "Label", "Condition", 0);
-        await SelectAsync(page, "Asked", "As feedback", 0);
-        await SelectAsync(page, "Given by", "Either", 0);
+        await SelectAsync(page, "Field", "Cost centre (Text, When booking)");
+        await CheckAsync(page, "booking-field-required");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
-        Assert.Equal(BookingFieldFilledBy.Either, await DbAsync(db => db.BookingFields.Where(f => f.ResourceId == id).Select(f => f.FilledBy).SingleAsync()));
+        page.WaitForAssertion(() => Assert.DoesNotContain("/resource-groups/new", Navigation.Uri));
+        var assigned = Assert.Single(await AssignmentsAsync(a => a.ResourceGroupId != null));
+        Assert.Equal((saved.Id!.Value, true), (assigned.FieldId, assigned.Required));
+    }
+
+    [Fact]
+    public async Task Unchosen_field_is_rejected()
+    {
+        await WithAsync<BookingFieldService, ResourceResult>(s => s.SaveAsync(User, new BookingField { Label = "Cost centre", Type = BookingAttributeType.Text }));
+        var page = RenderPage<ResourceGroupEdit>();
+        page.WaitForElement("[data-testid='booking-fields']");
+        await FillAsync(page, "Name", "Cameras");
+
+        await ClickAsync(page, "Add field");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains("Choose a field.", page.Markup));
     }
 
     [Fact]
@@ -76,7 +100,7 @@ public sealed class BookingFieldEditorTests : PageTestContext
         page.WaitForElement("[data-testid='booking-fields']");
         await FillAsync(page, "Name", "Cameras");
 
-        await ClickAsync(page, "Add field");
+        await ClickAsync(page, "New booking field");
         await SelectAsync(page, "Asked", "As feedback");
         await SelectAsync(page, "Type", "Checklist");
         await SelectAsync(page, "Asked", "When booking");
@@ -88,7 +112,7 @@ public sealed class BookingFieldEditorTests : PageTestContext
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.DoesNotContain("/resource-groups/new", Navigation.Uri));
-        var field = await DbAsync(db => db.BookingFields.SingleAsync(f => f.ResourceGroupId != null));
+        var field = await DbAsync(db => db.BookingFields.SingleAsync());
         Assert.Equal(("Purpose", BookingAttributeType.Text, BookingFieldPhase.Booking), (field.Label, field.Type, field.Phase));
     }
 
@@ -96,11 +120,11 @@ public sealed class BookingFieldEditorTests : PageTestContext
     public async Task Completion_dialog_requires_staff_fields_and_user_saves_feedback()
     {
         var ben = await App.CreateUserAsync("ben", Permissions.BookResources);
-        var camera = await ResourceAsync("Camera", r => r.BookingFields =
+        var camera = await ResourceAsync("Camera", r => r.FieldAssignments = TestFields.Assign(
         [
             new BookingField { Label = "Defects", Type = BookingAttributeType.Text, Required = true, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.Staff },
             new BookingField { Label = "Condition", Type = BookingAttributeType.Text, Phase = BookingFieldPhase.Feedback, FilledBy = BookingFieldFilledBy.User },
-        ]);
+        ]));
         var id = await BookAsync(ben, camera, Monday.AddHours(13), Monday.AddHours(14));
         Clock.SetLocal(Monday.AddHours(15));
 

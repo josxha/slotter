@@ -383,4 +383,54 @@ public sealed class DatabaseMigrationTests : IDisposable
                 (await db.Bookings.AsNoTracking().OrderBy(b => b.Id).Select(b => new { b.Id, b.UserId }).ToListAsync()).Select(b => (b.Id, b.UserId)));
         }
     }
+
+    [Fact]
+    public async Task Shared_booking_fields_merge_identical_fields_and_keep_answers()
+    {
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var migrations = db.Database.GetMigrations().ToList();
+            await db.GetService<IMigrator>().MigrateAsync(migrations[migrations.FindIndex(m => m.EndsWith("_SharedBookingFields")) - 1]);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "OpeningHoursSchedules" ("Id", "Name", "NormalizedName") VALUES (1, 'Lab', 'LAB');
+                INSERT INTO "ResourceGroups" ("Id", "Name", "NormalizedName") VALUES (1, '3D printers', '3D PRINTERS'), (2, 'Laser cutters', 'LASER CUTTERS');
+                INSERT INTO "Resources" ("Id", "Name", "NormalizedName", "BookableByAll", "DefaultScheduleId", "EndRule", "Instances",
+                    "Price", "PriceUnit", "SlotMinutes", "BufferBeforeMinutes", "BufferAfterMinutes", "GroupId")
+                VALUES (1, 'Prusa MK4', 'PRUSA MK4', true, 1, 'WithinOpeningHours', 1, 0, 'Hour', 30, 0, 0, 1);
+                INSERT INTO "BookingFields" ("Id", "ResourceGroupId", "ResourceId", "Position", "Label", "Type", "MaxLength", "Choices", "Required", "Phase", "FilledBy")
+                VALUES (1, 1, NULL, 0, 'Paid by', 'Select', 0, '["Team","Cost centre"]', false, 'Booking', 'User'),
+                       (2, 2, NULL, 0, 'Paid by', 'Select', 0, '["Team","Cost centre"]', true, 'Booking', 'User'),
+                       (3, 2, NULL, 1, 'Paid by', 'Select', 0, '["Team"]', false, 'Booking', 'User'),
+                       (4, NULL, 1, 0, 'Notes', 'Text', 200, '[]', false, 'Booking', 'User'),
+                       (5, NULL, 1, 1, 'Notes', 'Text', 200, '[]', true, 'Booking', 'User'),
+                       (6, NULL, 1, 2, 'Material', 'Text', 100, '[]', false, 'Booking', 'User');
+                INSERT INTO "Bookings" ("Id", "CreatedAt", "Culture", "Start", "End", "ScheduledAt", "SendReminder", "ResourceId", "ResourceName")
+                VALUES (1, now(), 'en', '2027-01-04 13:00', '2027-01-04 14:30', now(), true, 1, 'Prusa MK4');
+                INSERT INTO "BookingFieldValues" ("BookingId", "FieldId", "Position", "Label", "Type", "Phase", "FilledBy", "GivenBy", "Items", "Value")
+                VALUES (1, 2, 0, 'Paid by', 'Select', 'Booking', 'User', 'User', '[]', 'Team'),
+                       (1, 4, 1, 'Notes', 'Text', 'Booking', 'User', 'User', '[]', ''),
+                       (1, 5, 2, 'Notes', 'Text', 'Booking', 'User', 'User', '[]', 'Fragile');
+                """);
+        }
+
+        await _services.MigrateDatabaseAsync(TimeSpan.FromMinutes(1));
+
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            // Fields 1 and 2 are identical; 3 differs in its choices. Fields 4 and 5 are identical on one resource: one assignment, required.
+            Assert.Equal([1, 3, 4, 6], await db.BookingFields.AsNoTracking().OrderBy(f => f.Id).Select(f => f.Id).ToListAsync());
+            var assignments = (await db.BookingFieldAssignments.AsNoTracking().ToListAsync())
+                .OrderBy(a => a.ResourceGroupId).ThenBy(a => a.ResourceId).ThenBy(a => a.Position)
+                .Select(a => (a.ResourceGroupId, a.ResourceId, a.FieldId, a.Position, a.Required)).ToList();
+            Assert.Equal([
+                ((int?)null, (int?)1, 4, 1, true), (null, 1, 6, 2, false),
+                (1, null, 1, 1, false),
+                (2, null, 1, 1, true), (2, null, 3, 2, false)], assignments);
+            // Answers move to the kept field; of two answers to merged fields the non-empty one stays.
+            Assert.Equal([(1, "Team"), (4, "Fragile")], (await db.BookingFieldValues.AsNoTracking().OrderBy(v => v.FieldId).ToListAsync())
+                .Select(v => (v.FieldId ?? 0, v.Value)));
+        }
+    }
 }
