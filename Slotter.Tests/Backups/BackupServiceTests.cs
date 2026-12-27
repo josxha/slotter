@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Slotter.Backups;
 using Slotter.BlockedTimes;
 using Slotter.Data;
-using Slotter.Projects;
+using Slotter.Budgets;
 using Slotter.Bookables;
 using Slotter.EventLog;
 using Slotter.Tests.Bookings;
@@ -477,26 +477,26 @@ public sealed class BackupServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Projects_with_members_and_charges_are_restored()
+    public async Task Budgets_with_members_and_charges_are_restored()
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
-        var projects = Scope.ServiceProvider.GetRequiredService<ProjectService>();
-        var input = new ProjectInput("Drone prototype", null, Anna.Id, [Jdoe.Id], 500m, DateOnly.FromDateTime(Monday), DateOnly.FromDateTime(Monday.AddMonths(6)), false);
-        var id = (await projects.CreateAsync(Admin, input)).Id!.Value;
-        var booking = await BookAsync(Jdoe, new Slotter.Bookings.BookingRequest(Jdoe.Id, At(Monday, "13:00"), At(Monday, "14:00"), laser, [], ProjectId: id, ProjectPurpose: "Print"));
-        var backup = await CreateAsync(BackupSection.Projects, BackupSection.Bookings);
-        var extra = (await projects.CreateAsync(Admin, input with { Name = "Solar boat" })).Id!.Value;
-        Assert.True((await projects.ChangeAsync(Admin, id, input with { MemberIds = [] })).Succeeded);
+        var budgets = Scope.ServiceProvider.GetRequiredService<BudgetService>();
+        var input = new BudgetInput("Drone prototype", null, Anna.Id, [Jdoe.Id], 500m, DateOnly.FromDateTime(Monday), DateOnly.FromDateTime(Monday.AddMonths(6)), false);
+        var id = (await budgets.CreateAsync(Admin, input)).Id!.Value;
+        var booking = await BookAsync(Jdoe, new Slotter.Bookings.BookingRequest(Jdoe.Id, At(Monday, "13:00"), At(Monday, "14:00"), laser, [], BudgetId: id, BudgetPurpose: "Print"));
+        var backup = await CreateAsync(BackupSection.Budgets, BackupSection.Bookings);
+        var extra = (await budgets.CreateAsync(Admin, input with { Name = "Solar boat" })).Id!.Value;
+        Assert.True((await budgets.ChangeAsync(Admin, id, input with { MemberIds = [] })).Succeeded);
 
-        Assert.Equal(1, (await PreviewAsync(backup, BackupSection.Projects)).OnlyInSystem);
-        await RestoreAsync(backup, Request([BackupSection.Projects], preferBackup: true, delete: true));
+        Assert.Equal(1, (await PreviewAsync(backup, BackupSection.Budgets)).OnlyInSystem);
+        await RestoreAsync(backup, Request([BackupSection.Budgets], preferBackup: true, delete: true));
 
         await using var db = await DbAsync();
-        Assert.False(await db.Projects.AnyAsync(p => p.Id == extra));
-        var restored = await db.Projects.Include(p => p.Members).SingleAsync(p => p.Id == id);
+        Assert.False(await db.Budgets.AnyAsync(p => p.Id == extra));
+        var restored = await db.Budgets.Include(p => p.Members).SingleAsync(p => p.Id == id);
         Assert.Equal([Jdoe.Id], restored.Members.Select(m => m.UserId));
-        Assert.Equal(id, (await db.Bookings.SingleAsync(b => b.Id == booking)).ProjectId);
+        Assert.Equal(id, (await db.Bookings.SingleAsync(b => b.Id == booking)).BudgetId);
     }
 
     [Fact]

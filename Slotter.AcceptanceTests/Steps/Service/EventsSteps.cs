@@ -6,7 +6,7 @@ using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Email;
 using Slotter.Events;
-using Slotter.Projects;
+using Slotter.Budgets;
 using Slotter.History;
 using Slotter.OpeningHours;
 using Slotter.Users;
@@ -799,58 +799,58 @@ public sealed class EventsSteps(SlotterDriver driver, ServiceSteps service, Scen
         ExpectSaved();
     }
 
-    // --- Projects ---
+    // --- Budgets ---
 
-    private int? _project;
+    private int? _budget;
 
     [Given(@"^""(\w+)"" is a member of ""([^""]+)""$")]
-    public async Task ProjectMember(string userName, string project)
+    public async Task BudgetMember(string userName, string budget)
     {
         var admin = await driver.AdministratorAsync();
-        var input = new ProjectInput(project, null, await driver.AdminIdAsync(), [await UserAsync(userName)], 500m, DateOnly.FromDateTime(driver.Day(0, 0)),
+        var input = new BudgetInput(budget, null, await driver.AdminIdAsync(), [await UserAsync(userName)], 500m, DateOnly.FromDateTime(driver.Day(0, 0)),
             DateOnly.FromDateTime(driver.Day(365, 0)), false);
-        var result = await driver.WithAsync<ProjectService, ProjectResult>(s => s.CreateAsync(admin, input));
+        var result = await driver.WithAsync<BudgetService, BudgetResult>(s => s.CreateAsync(admin, input));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
-        _project = result.Id;
+        _budget = result.Id;
     }
 
     [When(@"^an event with responsible ""(\w+)"" is saved on ""([^""]+)""$")]
-    public async Task SavedOnProject(string responsible, string project)
+    public async Task SavedOnBudget(string responsible, string budget)
     {
         var input = await InputAsync(service.At("13:00", 1), service.At("14:00", 1), responsible);
-        await SaveAsync("admin", null, input with { ProjectId = _project });
+        await SaveAsync("admin", null, input with { BudgetId = _budget });
         ExpectSaved();
     }
 
     [Then(@"^the event is on ""([^""]+)""$")]
-    public async Task EventOnProject(string project)
+    public async Task EventOnBudget(string budget)
     {
         var ev = (await GetAsync(_event!.Value))!;
-        Assert.Equal((_project, project), (ev.ProjectId, ev.ProjectName));
+        Assert.Equal((_budget, budget), (ev.BudgetId, ev.BudgetName));
     }
 
     [Given(@"^the event is on ""([^""]+)""$")]
-    public async Task EventIsOnProject(string project)
+    public async Task EventIsOnBudget(string budget)
     {
-        await ProjectMember("assistant", project);
-        await SavedOnProject("assistant", project);
+        await BudgetMember("assistant", budget);
+        await SavedOnBudget("assistant", budget);
     }
 
-    [When(@"^""(\w+)"" removes the project$")]
-    public async Task RemovesProject(string actor)
+    [When(@"^""(\w+)"" removes the budget$")]
+    public async Task RemovesBudget(string actor)
     {
         await SaveAsync(actor, _event, await CurrentInputAsync(_event!.Value));
         ExpectSaved();
     }
 
-    [Then(@"^the event has a history entry ""changed"" by ""(\w+)"" with field project, old value ""([^""]+)"" and no new value$")]
-    public async Task ProjectHistory(string actor, string project)
+    [Then(@"^the event has a history entry ""changed"" by ""(\w+)"" with field budget, old value ""([^""]+)"" and no new value$")]
+    public async Task BudgetHistory(string actor, string budget)
     {
         var entry = (await HistoryAsync()).First();
         Assert.Equal((EventChangeKind.Changed, actor), (entry.Kind, entry.Actor!.UserName));
         var field = Assert.Single(entry.Fields);
-        Assert.Equal(EventHistory.Project, field.Field);
-        Assert.Equal([project], field.Before);
+        Assert.Equal(EventHistory.Budget, field.Field);
+        Assert.Equal([budget], field.Before);
         Assert.Empty(field.After);
     }
 

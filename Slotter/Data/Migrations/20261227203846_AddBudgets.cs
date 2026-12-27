@@ -7,51 +7,51 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Slotter.Data.Migrations;
 
 /// <inheritdoc />
-public partial class AddProjects : Migration
+public partial class AddBudgets : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.AddColumn<int>(
-            name: "ProjectId",
+            name: "BudgetId",
             table: "Payments",
             type: "integer",
             nullable: true);
 
         migrationBuilder.AddColumn<int>(
-            name: "ProjectId",
+            name: "BudgetId",
             table: "Events",
             type: "integer",
             nullable: true);
 
         migrationBuilder.AddColumn<int>(
-            name: "ProjectId",
+            name: "BudgetId",
             table: "EventRegistrations",
             type: "integer",
             nullable: true);
 
         migrationBuilder.AddColumn<string>(
-            name: "ProjectPurpose",
+            name: "BudgetPurpose",
             table: "EventRegistrations",
             type: "character varying(200)",
             maxLength: 200,
             nullable: true);
 
         migrationBuilder.AddColumn<int>(
-            name: "ProjectId",
+            name: "BudgetId",
             table: "Bookings",
             type: "integer",
             nullable: true);
 
         migrationBuilder.AddColumn<string>(
-            name: "ProjectPurpose",
+            name: "BudgetPurpose",
             table: "Bookings",
             type: "character varying(200)",
             maxLength: 200,
             nullable: true);
 
         migrationBuilder.CreateTable(
-            name: "Projects",
+            name: "Budgets",
             columns: table => new
             {
                 Id = table.Column<int>(type: "integer", nullable: false)
@@ -61,7 +61,7 @@ public partial class AddProjects : Migration
                 OwnerId = table.Column<string>(type: "text", nullable: true),
                 CreatedById = table.Column<string>(type: "text", nullable: true),
                 CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
-                Budget = table.Column<decimal>(type: "numeric(11,2)", precision: 11, scale: 2, nullable: false),
+                Amount = table.Column<decimal>(type: "numeric(11,2)", precision: 11, scale: 2, nullable: false),
                 FirstDay = table.Column<DateOnly>(type: "date", nullable: false),
                 LastDay = table.Column<DateOnly>(type: "date", nullable: false),
                 MayOverdraw = table.Column<bool>(type: "boolean", nullable: false),
@@ -69,15 +69,15 @@ public partial class AddProjects : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey("PK_Projects", x => x.Id);
+                table.PrimaryKey("PK_Budgets", x => x.Id);
                 table.ForeignKey(
-                    name: "FK_Projects_AspNetUsers_CreatedById",
+                    name: "FK_Budgets_AspNetUsers_CreatedById",
                     column: x => x.CreatedById,
                     principalTable: "AspNetUsers",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.SetNull);
                 table.ForeignKey(
-                    name: "FK_Projects_AspNetUsers_OwnerId",
+                    name: "FK_Budgets_AspNetUsers_OwnerId",
                     column: x => x.OwnerId,
                     principalTable: "AspNetUsers",
                     principalColumn: "Id",
@@ -85,12 +85,12 @@ public partial class AddProjects : Migration
             });
 
         migrationBuilder.CreateTable(
-            name: "ProjectChanges",
+            name: "BudgetChanges",
             columns: table => new
             {
                 Id = table.Column<int>(type: "integer", nullable: false)
                     .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                ProjectId = table.Column<int>(type: "integer", nullable: false),
+                BudgetId = table.Column<int>(type: "integer", nullable: false),
                 At = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                 ActorId = table.Column<string>(type: "text", nullable: true),
                 Kind = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
@@ -98,124 +98,124 @@ public partial class AddProjects : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey("PK_ProjectChanges", x => x.Id);
+                table.PrimaryKey("PK_BudgetChanges", x => x.Id);
                 table.ForeignKey(
-                    name: "FK_ProjectChanges_AspNetUsers_ActorId",
+                    name: "FK_BudgetChanges_AspNetUsers_ActorId",
                     column: x => x.ActorId,
                     principalTable: "AspNetUsers",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.SetNull);
                 table.ForeignKey(
-                    name: "FK_ProjectChanges_Projects_ProjectId",
-                    column: x => x.ProjectId,
-                    principalTable: "Projects",
+                    name: "FK_BudgetChanges_Budgets_BudgetId",
+                    column: x => x.BudgetId,
+                    principalTable: "Budgets",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Cascade);
             });
 
         migrationBuilder.CreateTable(
-            name: "ProjectMembers",
+            name: "BudgetMembers",
             columns: table => new
             {
-                ProjectId = table.Column<int>(type: "integer", nullable: false),
+                BudgetId = table.Column<int>(type: "integer", nullable: false),
                 UserId = table.Column<string>(type: "text", nullable: false)
             },
             constraints: table =>
             {
-                table.PrimaryKey("PK_ProjectMembers", x => new { x.ProjectId, x.UserId });
+                table.PrimaryKey("PK_BudgetMembers", x => new { x.BudgetId, x.UserId });
                 table.ForeignKey(
-                    name: "FK_ProjectMembers_AspNetUsers_UserId",
+                    name: "FK_BudgetMembers_AspNetUsers_UserId",
                     column: x => x.UserId,
                     principalTable: "AspNetUsers",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Cascade);
                 table.ForeignKey(
-                    name: "FK_ProjectMembers_Projects_ProjectId",
-                    column: x => x.ProjectId,
-                    principalTable: "Projects",
+                    name: "FK_BudgetMembers_Budgets_BudgetId",
+                    column: x => x.BudgetId,
+                    principalTable: "Budgets",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Cascade);
             });
 
-        // Bookings and events depend on projects: schedules with one of them get the new section after resources.
+        // Bookings and events depend on budgets: schedules with one of them get the new section after resources.
         migrationBuilder.Sql(
-            "UPDATE \"BackupSchedules\" SET \"Sections\" = regexp_replace(\"Sections\", '(^|,)Resources(,|$)', '\\1Resources,Projects\\2') " +
-            "WHERE \"Sections\" ~ '(^|,)(Bookings|Events)(,|$)' AND \"Sections\" !~ '(^|,)Projects(,|$)';");
+            "UPDATE \"BackupSchedules\" SET \"Sections\" = regexp_replace(\"Sections\", '(^|,)Resources(,|$)', '\\1Resources,Budgets\\2') " +
+            "WHERE \"Sections\" ~ '(^|,)(Bookings|Events)(,|$)' AND \"Sections\" !~ '(^|,)Budgets(,|$)';");
 
         migrationBuilder.CreateIndex(
-            name: "IX_Payments_ProjectId",
+            name: "IX_Payments_BudgetId",
             table: "Payments",
-            column: "ProjectId");
+            column: "BudgetId");
 
         migrationBuilder.CreateIndex(
-            name: "IX_Events_ProjectId",
+            name: "IX_Events_BudgetId",
             table: "Events",
-            column: "ProjectId");
+            column: "BudgetId");
 
         migrationBuilder.CreateIndex(
-            name: "IX_EventRegistrations_ProjectId",
+            name: "IX_EventRegistrations_BudgetId",
             table: "EventRegistrations",
-            column: "ProjectId");
+            column: "BudgetId");
 
         migrationBuilder.CreateIndex(
-            name: "IX_Bookings_ProjectId",
+            name: "IX_Bookings_BudgetId",
             table: "Bookings",
-            column: "ProjectId");
+            column: "BudgetId");
 
         migrationBuilder.CreateIndex(
-            name: "IX_ProjectChanges_ActorId",
-            table: "ProjectChanges",
+            name: "IX_BudgetChanges_ActorId",
+            table: "BudgetChanges",
             column: "ActorId");
 
         migrationBuilder.CreateIndex(
-            name: "IX_ProjectChanges_ProjectId",
-            table: "ProjectChanges",
-            column: "ProjectId");
+            name: "IX_BudgetChanges_BudgetId",
+            table: "BudgetChanges",
+            column: "BudgetId");
 
         migrationBuilder.CreateIndex(
-            name: "IX_ProjectMembers_UserId",
-            table: "ProjectMembers",
+            name: "IX_BudgetMembers_UserId",
+            table: "BudgetMembers",
             column: "UserId");
 
         migrationBuilder.CreateIndex(
-            name: "IX_Projects_CreatedById",
-            table: "Projects",
+            name: "IX_Budgets_CreatedById",
+            table: "Budgets",
             column: "CreatedById");
 
         migrationBuilder.CreateIndex(
-            name: "IX_Projects_OwnerId",
-            table: "Projects",
+            name: "IX_Budgets_OwnerId",
+            table: "Budgets",
             column: "OwnerId");
 
         migrationBuilder.AddForeignKey(
-            name: "FK_Bookings_Projects_ProjectId",
+            name: "FK_Bookings_Budgets_BudgetId",
             table: "Bookings",
-            column: "ProjectId",
-            principalTable: "Projects",
+            column: "BudgetId",
+            principalTable: "Budgets",
             principalColumn: "Id",
             onDelete: ReferentialAction.Restrict);
 
         migrationBuilder.AddForeignKey(
-            name: "FK_EventRegistrations_Projects_ProjectId",
+            name: "FK_EventRegistrations_Budgets_BudgetId",
             table: "EventRegistrations",
-            column: "ProjectId",
-            principalTable: "Projects",
+            column: "BudgetId",
+            principalTable: "Budgets",
             principalColumn: "Id",
             onDelete: ReferentialAction.Restrict);
 
         migrationBuilder.AddForeignKey(
-            name: "FK_Events_Projects_ProjectId",
+            name: "FK_Events_Budgets_BudgetId",
             table: "Events",
-            column: "ProjectId",
-            principalTable: "Projects",
+            column: "BudgetId",
+            principalTable: "Budgets",
             principalColumn: "Id",
             onDelete: ReferentialAction.Restrict);
 
         migrationBuilder.AddForeignKey(
-            name: "FK_Payments_Projects_ProjectId",
+            name: "FK_Payments_Budgets_BudgetId",
             table: "Payments",
-            column: "ProjectId",
-            principalTable: "Projects",
+            column: "BudgetId",
+            principalTable: "Budgets",
             principalColumn: "Id",
             onDelete: ReferentialAction.Restrict);
     }
@@ -224,71 +224,71 @@ public partial class AddProjects : Migration
     protected override void Down(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.DropForeignKey(
-            name: "FK_Bookings_Projects_ProjectId",
+            name: "FK_Bookings_Budgets_BudgetId",
             table: "Bookings");
 
         migrationBuilder.DropForeignKey(
-            name: "FK_EventRegistrations_Projects_ProjectId",
+            name: "FK_EventRegistrations_Budgets_BudgetId",
             table: "EventRegistrations");
 
         migrationBuilder.DropForeignKey(
-            name: "FK_Events_Projects_ProjectId",
+            name: "FK_Events_Budgets_BudgetId",
             table: "Events");
 
         migrationBuilder.DropForeignKey(
-            name: "FK_Payments_Projects_ProjectId",
+            name: "FK_Payments_Budgets_BudgetId",
             table: "Payments");
 
         migrationBuilder.DropTable(
-            name: "ProjectChanges");
+            name: "BudgetChanges");
 
         migrationBuilder.DropTable(
-            name: "ProjectMembers");
+            name: "BudgetMembers");
 
         migrationBuilder.DropTable(
-            name: "Projects");
+            name: "Budgets");
 
         migrationBuilder.DropIndex(
-            name: "IX_Payments_ProjectId",
+            name: "IX_Payments_BudgetId",
             table: "Payments");
 
         migrationBuilder.DropIndex(
-            name: "IX_Events_ProjectId",
+            name: "IX_Events_BudgetId",
             table: "Events");
 
         migrationBuilder.DropIndex(
-            name: "IX_EventRegistrations_ProjectId",
+            name: "IX_EventRegistrations_BudgetId",
             table: "EventRegistrations");
 
         migrationBuilder.DropIndex(
-            name: "IX_Bookings_ProjectId",
+            name: "IX_Bookings_BudgetId",
             table: "Bookings");
 
         migrationBuilder.DropColumn(
-            name: "ProjectId",
+            name: "BudgetId",
             table: "Payments");
 
         migrationBuilder.DropColumn(
-            name: "ProjectId",
+            name: "BudgetId",
             table: "Events");
 
         migrationBuilder.DropColumn(
-            name: "ProjectId",
+            name: "BudgetId",
             table: "EventRegistrations");
 
         migrationBuilder.DropColumn(
-            name: "ProjectPurpose",
+            name: "BudgetPurpose",
             table: "EventRegistrations");
 
         migrationBuilder.DropColumn(
-            name: "ProjectId",
+            name: "BudgetId",
             table: "Bookings");
 
         migrationBuilder.DropColumn(
-            name: "ProjectPurpose",
+            name: "BudgetPurpose",
             table: "Bookings");
 
         migrationBuilder.Sql(
-            "UPDATE \"BackupSchedules\" SET \"Sections\" = trim(both ',' from regexp_replace(\"Sections\", '(^|,)Projects(?=,|$)', '', 'g'));");
+            "UPDATE \"BackupSchedules\" SET \"Sections\" = trim(both ',' from regexp_replace(\"Sections\", '(^|,)Budgets(?=,|$)', '', 'g'));");
     }
 }

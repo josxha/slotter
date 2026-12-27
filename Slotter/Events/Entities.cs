@@ -48,8 +48,8 @@ public class Event : ITranslatable
     /// <summary>Fee per participant in <c>App:Currency</c>; null = free. Charged by registration, not by this feature.</summary>
     public decimal? Fee { get; set; }
 
-    /// <summary>Project the event's bookings are charged to and its paid fees flow into (spec projects, "Events on a project").</summary>
-    public int? ProjectId { get; set; }
+    /// <summary>Budget the event's bookings are charged to and its paid fees flow into (spec budgets, "Events on a budget").</summary>
+    public int? BudgetId { get; set; }
 
     /// <summary>Null after that account was deleted.</summary>
     public string? ResponsibleUserId { get; set; }
@@ -200,13 +200,13 @@ public class EventRegistration
     public List<EventAnswer> Answers { get; set; } = [];
 
     /// <summary>
-    /// The project the fee is charged to (registered) or reserved on (waiting); null if the user pays themselves.
-    /// See <see cref="Projects.ProjectBudget"/>.
+    /// The budget the fee is charged to (registered) or reserved on (waiting); null if the user pays themselves.
+    /// See <see cref="Budgets.BudgetRules"/>.
     /// </summary>
-    public int? ProjectId { get; set; }
+    public int? BudgetId { get; set; }
 
-    /// <summary>Purpose of the charge; set with <see cref="ProjectId"/>.</summary>
-    public string? ProjectPurpose { get; set; }
+    /// <summary>Purpose of the charge; set with <see cref="BudgetId"/>.</summary>
+    public string? BudgetPurpose { get; set; }
 }
 
 /// <summary>An answer: <see cref="Value"/> is the text, <c>true</c>/<c>false</c> or the choice.</summary>

@@ -13,7 +13,7 @@ public static class PaymentText
         return problems.Count == 0 ? null : string.Join(" ", problems.Select(p => BookingProblemText.Format(l, p)));
     }
 
-    /// <summary>"paid via &lt;project&gt;" or the payment status.</summary>
-    public static string Status(Slotter.Payments.PaymentStatus status, string? project, IStringLocalizer l) =>
-        project is not null && status == Slotter.Payments.PaymentStatus.Paid ? l["Payment_PaidVia", project] : l[$"Booking_Payment_{status}"];
+    /// <summary>"paid via &lt;budget&gt;" or the payment status.</summary>
+    public static string Status(Slotter.Payments.PaymentStatus status, string? budget, IStringLocalizer l) =>
+        budget is not null && status == Slotter.Payments.PaymentStatus.Paid ? l["Payment_PaidVia", budget] : l[$"Booking_Payment_{status}"];
 }

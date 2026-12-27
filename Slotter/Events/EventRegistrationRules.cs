@@ -30,11 +30,11 @@ public enum RegistrationProblemCode
     AlreadyWaiting,
     NotWaiting,
 
-    /// <summary>The chosen project cannot take the fee; <see cref="RegistrationProblem.Detail"/> says why.</summary>
-    Project,
+    /// <summary>The chosen budget cannot take the fee; <see cref="RegistrationProblem.Detail"/> says why.</summary>
+    Budget,
 
-    /// <summary>The payment status of a charged registration follows its project.</summary>
-    ChargedToProject,
+    /// <summary>The payment status of a charged registration follows its budget.</summary>
+    ChargedToBudget,
 }
 
 /// <summary>State of an event as the registration rules see it. Times are local wall-clock times.</summary>

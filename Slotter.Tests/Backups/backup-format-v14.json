@@ -157,6 +157,8 @@
   ],
   "Bookings": [
     "BookedById",
+    "BudgetId",
+    "BudgetPurpose",
     "CancelledAt",
     "CancelledById",
     "ChangedAt",
@@ -171,8 +173,6 @@
     "Note",
     "PricePerDay",
     "PricePerHour",
-    "ProjectId",
-    "ProjectPurpose",
     "ReminderSentAt",
     "ResourceId",
     "ResourceName",
@@ -181,6 +181,31 @@
     "SendReminder",
     "Start",
     "UserId"
+  ],
+  "BudgetChanges": [
+    "ActorId",
+    "At",
+    "BudgetId",
+    "Fields",
+    "Id",
+    "Kind"
+  ],
+  "BudgetMembers": [
+    "BudgetId",
+    "UserId"
+  ],
+  "Budgets": [
+    "Amount",
+    "CreatedAt",
+    "CreatedById",
+    "Description",
+    "FirstDay",
+    "Id",
+    "LastDay",
+    "MayOverdraw",
+    "Name",
+    "OwnerId",
+    "PurposeMode"
   ],
   "EmailTemplates": [
     "ActionLabel",
@@ -234,6 +259,8 @@
   ],
   "EventRegistrations": [
     "Answers",
+    "BudgetId",
+    "BudgetPurpose",
     "CancellationReason",
     "CancelledAt",
     "CancelledById",
@@ -243,8 +270,6 @@
     "EventId",
     "Fee",
     "Id",
-    "ProjectId",
-    "ProjectPurpose",
     "RegisteredAt",
     "ReminderSentAt",
     "ScheduledAt",
@@ -296,6 +321,7 @@
     "Translations"
   ],
   "Events": [
+    "BudgetId",
     "CancellationReason",
     "CancelledAt",
     "CancelledById",
@@ -308,7 +334,6 @@
     "Id",
     "Name",
     "Places",
-    "ProjectId",
     "RegistrationAccess",
     "RegistrationEnabled",
     "ResponsibleUserId",
@@ -349,37 +374,12 @@
   "Payments": [
     "At",
     "BookingId",
+    "BudgetId",
     "ById",
     "EventRegistrationId",
     "Id",
-    "ProjectId",
     "Provider",
     "Status"
-  ],
-  "ProjectChanges": [
-    "ActorId",
-    "At",
-    "Fields",
-    "Id",
-    "Kind",
-    "ProjectId"
-  ],
-  "ProjectMembers": [
-    "ProjectId",
-    "UserId"
-  ],
-  "Projects": [
-    "Budget",
-    "CreatedAt",
-    "CreatedById",
-    "Description",
-    "FirstDay",
-    "Id",
-    "LastDay",
-    "MayOverdraw",
-    "Name",
-    "OwnerId",
-    "PurposeMode"
   ],
   "ResourceGroupRoleSchedules": [
     "GroupId",

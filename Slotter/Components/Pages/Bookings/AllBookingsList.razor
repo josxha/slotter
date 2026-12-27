@@ -23,7 +23,7 @@
             <MudSelectItem T="string" Value="@All">@L["AllBookings_PaymentAll"]</MudSelectItem>
             <MudSelectItem T="string" Value="@nameof(PaymentStatus.Paid)">@L["Booking_Payment_Paid"]</MudSelectItem>
             <MudSelectItem T="string" Value="@nameof(PaymentStatus.NotPaid)">@L["Booking_Payment_NotPaid"]</MudSelectItem>
-            <MudSelectItem T="string" Value="@ViaProject">@L["AllBookings_PaymentViaProject"]</MudSelectItem>
+            <MudSelectItem T="string" Value="@ViaBudget">@L["AllBookings_PaymentViaBudget"]</MudSelectItem>
         </MudSelect>
     </div>
     <MudSwitch T="bool" Value="showCancelled" ValueChanged="CancelledChanged" Color="Color.Primary" Label="@L["MyBookings_ShowCancelled"]"/>
@@ -90,12 +90,12 @@
     private string? search;
     private bool showCancelled;
     private const string All = "";
-    private const string ViaProject = "project";
+    private const string ViaBudget = "budget";
     private string payment = All;
 
     private string PaymentFilterText(string? value) => value switch
     {
-        ViaProject => L["AllBookings_PaymentViaProject"],
+        ViaBudget => L["AllBookings_PaymentViaBudget"],
         nameof(PaymentStatus.Paid) or nameof(PaymentStatus.NotPaid) => L[$"Booking_Payment_{value}"],
         _ => L["AllBookings_PaymentAll"],
     };
@@ -110,7 +110,7 @@
 
     private async Task<TableData<BookingSummary>> LoadAsync(TableState state, CancellationToken ct)
     {
-        var page = await Service.GetAllAsync((await AuthState).User, new BookingFilter(from, to, resourceId, search, showCancelled, PaymentStatusFilter, payment == ViaProject),
+        var page = await Service.GetAllAsync((await AuthState).User, new BookingFilter(from, to, resourceId, search, showCancelled, PaymentStatusFilter, payment == ViaBudget),
             state.Page * PageSize, PageSize, ct);
         return new TableData<BookingSummary> { Items = page?.Items ?? [], TotalItems = page?.Total ?? 0 };
     }

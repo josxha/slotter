@@ -103,15 +103,15 @@ else
                     <tr data-testid="booking-payment">
                         <th>@L["Booking_Payment"]</th>
                         <td>
-                            @Slotter.Components.Pages.Bookings.PaymentText.Status(payment.Status, payment.Project, L)@if (payment.At is { } at)
+                            @Slotter.Components.Pages.Bookings.PaymentText.Status(payment.Status, payment.Budget, L)@if (payment.At is { } at)
                             {
                                 @($" · {payment.By?.Display ?? L["Booking_DeletedUser"]} · {Local(at)}")
                             }
                         </td>
                     </tr>
-                    @if (b.ProjectPurpose is { } projectPurpose)
+                    @if (b.BudgetPurpose is { } budgetPurpose)
                     {
-                        <tr data-testid="booking-purpose"><th>@L["Payment_Purpose"]</th><td>@projectPurpose</td></tr>
+                        <tr data-testid="booking-purpose"><th>@L["Payment_Purpose"]</th><td>@budgetPurpose</td></tr>
                     }
                 }
                 <tr><th>@L["Book_SendReminder"]</th><td>@(b.SendReminder ? L["Booking_Value_Yes"] : L["Booking_Value_No"])</td></tr>

@@ -51,9 +51,9 @@
                 </TemplateColumn>
                 <TemplateColumn Sortable="true" Title="@L["Event_Field_Fee"]" SortBy="p => p.PaidAt is not null">
                     <CellTemplate>
-                        @if (context.Item is { Fee: { } chargedFee, Project: { } project } && chargedFee > 0)
+                        @if (context.Item is { Fee: { } chargedFee, Budget: { } budget } && chargedFee > 0)
                         {
-                            <span data-testid="paid-via">@($"{CurrencyFormat.Format(chargedFee, App.Value.Currency)} · {L["Payment_PaidVia", project]}")</span>
+                            <span data-testid="paid-via">@($"{CurrencyFormat.Format(chargedFee, App.Value.Currency)} · {L["Payment_PaidVia", budget]}")</span>
                             @if (context.Item.Purpose is { } itemPurpose)
                             {
                                 <MudText Typo="Typo.caption" Class="d-block" data-testid="purpose">@itemPurpose</MudText>

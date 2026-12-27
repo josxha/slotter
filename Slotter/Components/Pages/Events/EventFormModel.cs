@@ -38,14 +38,14 @@ public sealed class EventFormModel
 
     public List<FieldModel> Questions { get; set; } = [];
 
-    /// <summary>Project of the event; templates have none.</summary>
-    public int? ProjectId { get; set; }
+    /// <summary>Budget of the event; templates have none.</summary>
+    public int? BudgetId { get; set; }
 
     public static EventFormModel From(EventSummary ev)
     {
         var model = From(ev.Name, ev.Description, ev.Translations, ev.Places, ev.Fee, ev.Responsible, ev.Resources, ev.RegistrationEnabled, ev.RegistrationAccess,
             ev.RegistrationRoleIds, ev.CompletionRoleIds, ev.Questions);
-        model.ProjectId = ev.ProjectId;
+        model.BudgetId = ev.BudgetId;
         return model;
     }
 

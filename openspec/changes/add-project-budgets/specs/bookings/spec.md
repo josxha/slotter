@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Payment status
-A booking with a total above 0 SHALL be "not paid" until a holder of "Book for others" marks it "paid" (and back) or it is charged to a project ("paid via <project>", see projects). Each change SHALL be kept with status, time and acting user, in the history and as "booking payment changed" in the event log. The system SHALL NOT collect payments. Bookings with total 0 SHALL have no payment status. Cancelling a booking or changing it apart from its project SHALL NOT change its payment status.
+A booking with a total above 0 SHALL be "not paid" until a holder of "Book for others" marks it "paid" (and back) or it is charged to a budget ("paid via <budget>", see budgets). Each change SHALL be kept with status, time and acting user, in the history and as "booking payment changed" in the event log. The system SHALL NOT collect payments. Bookings with total 0 SHALL have no payment status. Cancelling a booking or changing it apart from its budget SHALL NOT change its payment status.
 
 #### Scenario: Paid at the desk
 - **GIVEN** "jdoe" has a booking of "Laser cutter" with total 12.00
@@ -24,7 +24,7 @@ A booking with a total above 0 SHALL be "not paid" until a holder of "Book for o
 - **THEN** the details page shows "paid via Drone prototype" and offers no "Mark as not paid"
 
 ### Requirement: Bookings of events
-A booking of an event SHALL have one resource, the event period, a link to the event and no user. It SHALL be checked against blocks and bookings of other events (see events, "Resources must be available") and, for the responsible user, for access, self-booking and opening hours, not for slots, minimum duration or options. Its price SHALL be 0 unless its event is on a project. It SHALL change only through its event, with history entries, and SHALL NOT be recorded as booking events.
+A booking of an event SHALL have one resource, the event period, a link to the event and no user. It SHALL be checked against blocks and bookings of other events (see events, "Resources must be available") and, for the responsible user, for access, self-booking and opening hours, not for slots, minimum duration or options. Its price SHALL be 0 unless its event is on a budget. It SHALL change only through its event, with history entries, and SHALL NOT be recorded as booking events.
 
 #### Scenario: Cancel an event booking directly
 - **GIVEN** the event "Laser cutter introduction" uses "Laser cutter" with responsible "assistant"

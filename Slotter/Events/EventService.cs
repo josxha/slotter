@@ -8,7 +8,7 @@ using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.Data;
 using Slotter.EventLog;
-using Slotter.Projects;
+using Slotter.Budgets;
 
 namespace Slotter.Events;
 
@@ -46,7 +46,7 @@ public sealed record EventInput(
     string? ResponsibleUserId,
     IReadOnlyList<EventResourceInput> Resources,
     EventRegistrationInput? Registration = null,
-    int? ProjectId = null)
+    int? BudgetId = null)
 {
     /// <summary>Translations of name and description by culture (see <see cref="Localization.ITranslatable"/>).</summary>
     public IReadOnlyDictionary<string, Localization.ContentTranslation> Translations { get; init; } = new Dictionary<string, Localization.ContentTranslation>();
@@ -109,8 +109,8 @@ public enum EventProblemCode
     /// <summary>Places below the registered participants.</summary>
     PlacesBelowRegistrations,
 
-    /// <summary>The project cannot take the event; <see cref="EventProblem.Detail"/> says why.</summary>
-    Project,
+    /// <summary>The budget cannot take the event; <see cref="EventProblem.Detail"/> says why.</summary>
+    Budget,
 
     /// <summary>Registration turned off while participants are registered.</summary>
     RegistrationsExist,
@@ -136,7 +136,7 @@ public static class EventFields
     public const string CompletionRole = "CompletionRole";
     public const string Questions = "Questions";
     public const string Duration = "Duration";
-    public const string Project = "Project";
+    public const string Budget = "Budget";
 
     /// <summary>Field of the question at 0-based <paramref name="index"/>.</summary>
     public static string Question(int index) => $"Question{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
@@ -198,10 +198,10 @@ public sealed record EventSummary(
 
     public IReadOnlyList<EventQuestion> Questions { get; init; } = [];
 
-    /// <summary>Project the event is on (spec projects, "Events on a project"); null if none.</summary>
-    public int? ProjectId { get; init; }
+    /// <summary>Budget the event is on (spec budgets, "Events on a budget"); null if none.</summary>
+    public int? BudgetId { get; init; }
 
-    public string? ProjectName { get; init; }
+    public string? BudgetName { get; init; }
 
     /// <summary>Registrations with status registered.</summary>
     public int Registered { get; init; }
@@ -394,7 +394,7 @@ public sealed class EventService(
                 await db.Entry(loaded).Collection(e => e.Questions).LoadAsync(ct);
                 entity = loaded;
                 previousResponsible = loaded.ResponsibleUserId;
-                historyBefore = EventHistory.Snapshot(loaded, loaded.ResponsibleUserId, await RoleNamesAsync(db, ct), await ProjectNameAsync(db, loaded.ProjectId, ct));
+                historyBefore = EventHistory.Snapshot(loaded, loaded.ResponsibleUserId, await RoleNamesAsync(db, ct), await BudgetNameAsync(db, loaded.BudgetId, ct));
             }
             else
             {
@@ -407,7 +407,7 @@ public sealed class EventService(
             }
 
             problems.AddRange(await RegistrationProblemsAsync(db, actorId, responsibleId, id is null ? null : entity, registration, input.Places, ct));
-            problems.AddRange(await ProjectProblemsAsync(db, id is null ? null : entity, input, responsibleId, byId, ct));
+            problems.AddRange(await BudgetProblemsAsync(db, id is null ? null : entity, input, responsibleId, byId, ct));
             if (problems.Count > 0)
             {
                 return new EventResult(problems, []);
@@ -436,7 +436,7 @@ public sealed class EventService(
             entity.Places = input.Places;
             entity.Fee = input.Fee;
             entity.ResponsibleUserId = responsibleId;
-            entity.ProjectId = input.ProjectId;
+            entity.BudgetId = input.BudgetId;
             entity.ChangedAt = clock.UtcNow;
             ApplyRegistration(entity, registration, accessRoleIds);
             entity.Resources.RemoveAll(e => !input.Resources.Any(r => r.ResourceId == e.ResourceId && r.Mode == e.Mode));
@@ -462,8 +462,8 @@ public sealed class EventService(
             SyncBlockedTimes(db, entity, ownBlockedTimes, actorId);
             var toCancel = cancel?.Where(c => c.Value).Select(c => c.Key).ToList() ?? [];
             cancelled = await bookings.CancelForBlockedTimeAsync(db, toCancel, actorId, ct);
-            await bookings.SyncEventBookingsAsync(db, entity.Id, actorId, entity.Start, entity.End, UsedCounts(entity), ct, entity.ProjectId);
-            var historyAfter = EventHistory.Snapshot(entity, responsibleId, await RoleNamesAsync(db, ct), await ProjectNameAsync(db, entity.ProjectId, ct));
+            await bookings.SyncEventBookingsAsync(db, entity.Id, actorId, entity.Start, entity.End, UsedCounts(entity), ct, entity.BudgetId);
+            var historyAfter = EventHistory.Snapshot(entity, responsibleId, await RoleNamesAsync(db, ct), await BudgetNameAsync(db, entity.BudgetId, ct));
             if (historyBefore is null)
             {
                 db.EventChanges.Add(HistoryEntry(entity.Id, actorId, EventChangeKind.Created, []));
@@ -1130,18 +1130,18 @@ public sealed class EventService(
     private static Dictionary<int, int?> Occupied(IEnumerable<EventResourceInput> resources) =>
         resources.GroupBy(r => r.ResourceId).ToDictionary(g => g.Key, g => g.Count() == 1 ? g.Single().Instances : g.Sum(r => r.Instances));
 
-    private static async Task<string?> ProjectNameAsync(ApplicationDbContext db, int? projectId, CancellationToken ct) =>
-        projectId is { } id ? (await ProjectCharges.NamesAsync(db, [id], ct)).GetValueOrDefault(id) : null;
+    private static async Task<string?> BudgetNameAsync(ApplicationDbContext db, int? budgetId, CancellationToken ct) =>
+        budgetId is { } id ? (await BudgetCharges.NamesAsync(db, [id], ct)).GetValueOrDefault(id) : null;
 
     /// <summary>
-    /// Problems of the event's project (spec projects, "Events on a project"): the responsible user may charge it for the start, and the
-    /// regular price of the used resources fits the budget without the event's current bookings. A project kept with the same responsible
-    /// user needs only the start in its period and the budget (see <see cref="ProjectBudget.CheckKept"/>).
+    /// Problems of the event's budget (spec budgets, "Events on a budget"): the responsible user may charge it for the start, and the
+    /// regular price of the used resources fits the budget without the event's current bookings. A budget kept with the same responsible
+    /// user needs only the start in its period and the budget (see <see cref="BudgetRules.CheckKept"/>).
     /// </summary>
-    private async Task<List<EventProblem>> ProjectProblemsAsync(ApplicationDbContext db, Event? current, EventInput input, string responsibleId,
+    private async Task<List<EventProblem>> BudgetProblemsAsync(ApplicationDbContext db, Event? current, EventInput input, string responsibleId,
         Dictionary<int, Resource> byId, CancellationToken ct)
     {
-        if (input.ProjectId is not { } projectId)
+        if (input.BudgetId is not { } budgetId)
         {
             return [];
         }
@@ -1154,16 +1154,16 @@ public sealed class EventService(
             cost += BlockedTimeConflicts.Blocked(used.Instances, resource.Instances) * BookingPrice.For(rates.PerHour, rates.PerDay, input.Start, input.End);
         }
 
-        var problems = await ProjectCharges.ProblemsAsync(db, projectId, null, false, responsibleId, input.Start, input.End,
-            DateOnly.FromDateTime(clock.Now), cost, ct, current?.ProjectId == projectId && current.ResponsibleUserId == responsibleId ? 0m : null, excludeEventId: current?.Id);
-        return problems.Select(p => new EventProblem(EventProblemCode.Project, EventFields.Project, Detail: p)).ToList();
+        var problems = await BudgetCharges.ProblemsAsync(db, budgetId, null, false, responsibleId, input.Start, input.End,
+            DateOnly.FromDateTime(clock.Now), cost, ct, current?.BudgetId == budgetId && current.ResponsibleUserId == responsibleId ? 0m : null, excludeEventId: current?.Id);
+        return problems.Select(p => new EventProblem(EventProblemCode.Budget, EventFields.Budget, Detail: p)).ToList();
     }
 
     /// <summary>
-    /// Projects <paramref name="responsibleId"/> may charge for an event from <paramref name="start"/> to <paramref name="end"/>, with their remaining budget
-    /// without the bookings of event <paramref name="eventId"/>; the event's current project stays listed.
+    /// Budgets <paramref name="responsibleId"/> may charge for an event from <paramref name="start"/> to <paramref name="end"/>, with their remaining amount
+    /// without the bookings of event <paramref name="eventId"/>; the event's current budget stays listed.
     /// </summary>
-    public async Task<List<PaymentProject>> GetProjectChoicesAsync(ClaimsPrincipal actor, string? responsibleId, DateTime start, DateTime end, int? eventId,
+    public async Task<List<PaymentBudget>> GetBudgetChoicesAsync(ClaimsPrincipal actor, string? responsibleId, DateTime start, DateTime end, int? eventId,
         CancellationToken ct = default)
     {
         if (responsibleId is null || !await MayManageAsync(actor, ct))
@@ -1172,17 +1172,17 @@ public sealed class EventService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var available = await ProjectCharges.AvailableAsync(db, responsibleId, ProjectSpan.Of(start, end), DateOnly.FromDateTime(clock.Now), ct);
-        var ids = available.Select(a => a.Project.Id).ToList();
-        if (eventId is { } id && await db.Events.AsNoTracking().Where(e => e.Id == id).Select(e => e.ProjectId).FirstOrDefaultAsync(ct) is { } current
+        var available = await BudgetCharges.AvailableAsync(db, responsibleId, BudgetSpan.Of(start, end), DateOnly.FromDateTime(clock.Now), ct);
+        var ids = available.Select(a => a.Budget.Id).ToList();
+        if (eventId is { } id && await db.Events.AsNoTracking().Where(e => e.Id == id).Select(e => e.BudgetId).FirstOrDefaultAsync(ct) is { } current
             && !ids.Contains(current))
         {
             ids.Add(current);
         }
 
-        var balances = await ProjectCharges.BalancesAsync(db, ids, ct, excludeEventId: eventId);
-        var names = await ProjectCharges.NamesAsync(db, ids.Select(i => (int?)i), ct);
-        return ids.Select(i => new PaymentProject(i, names.GetValueOrDefault(i) ?? "", balances.GetValueOrDefault(i)?.Remaining ?? 0m, true))
+        var balances = await BudgetCharges.BalancesAsync(db, ids, ct, excludeEventId: eventId);
+        var names = await BudgetCharges.NamesAsync(db, ids.Select(i => (int?)i), ct);
+        return ids.Select(i => new PaymentBudget(i, names.GetValueOrDefault(i) ?? "", balances.GetValueOrDefault(i)?.Remaining ?? 0m, true))
             .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -1203,7 +1203,7 @@ public sealed class EventService(
             .GroupBy(r => r.EventId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         var people = await PeopleAsync(db, list.SelectMany(e => new[] { e.ResponsibleUserId, e.CreatedById }), ct);
         var now = clock.Now;
-        var projectNames = await ProjectCharges.NamesAsync(db, list.Select(e => e.ProjectId), ct);
+        var budgetNames = await BudgetCharges.NamesAsync(db, list.Select(e => e.BudgetId), ct);
         return list.Select(e => new EventSummary(e.Id, e.Name, e.Description, e.Start, e.End, e.Places, e.Fee,
                 people.GetValueOrDefault(e.ResponsibleUserId ?? ""),
                 e.Resources.OrderBy(r => r.Resource!.LocalName(), StringComparer.CurrentCultureIgnoreCase)
@@ -1217,8 +1217,8 @@ public sealed class EventService(
                 RegistrationRoleIds = e.RegistrationRoles.Select(r => r.RoleId).Order(StringComparer.Ordinal).ToList(),
                 CompletionRoleIds = e.CompletionRoles.Select(r => r.RoleId).Order(StringComparer.Ordinal).ToList(),
                 Questions = e.Questions.OrderBy(q => q.Position).ToList(),
-                ProjectId = e.ProjectId,
-                ProjectName = e.ProjectId is { } projectId ? projectNames.GetValueOrDefault(projectId) : null,
+                BudgetId = e.BudgetId,
+                BudgetName = e.BudgetId is { } budgetId ? budgetNames.GetValueOrDefault(budgetId) : null,
                 Registered = registered.GetValueOrDefault(e.Id),
                 Waiting = waiting.GetValueOrDefault(e.Id),
             })

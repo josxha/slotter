@@ -31,6 +31,6 @@ public class Payment
     /// <summary>Null for a status set by hand.</summary>
     public string? Provider { get; set; }
 
-    /// <summary>Set on a <see cref="PaymentStatus.Paid"/> entry written by a charge to this project ("paid via").</summary>
-    public int? ProjectId { get; set; }
+    /// <summary>Set on a <see cref="PaymentStatus.Paid"/> entry written by a charge to this budget ("paid via").</summary>
+    public int? BudgetId { get; set; }
 }

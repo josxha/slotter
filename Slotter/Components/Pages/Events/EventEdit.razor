@@ -64,13 +64,13 @@ else if (loaded)
         </EventFormFields>
 
         <MudPaper Class="pa-4" Outlined="true">
-            <MudSelect T="int?" Value="model.ProjectId" ValueChanged="v => model.ProjectId = v" Label="@L["Event_Field_Project"]"
-                       HelperText="@L["Event_Field_ProjectHelp"]" Disabled="Locked" OnOpen="LoadProjectsAsync" ToStringFunc="ProjectText"
-                       Error="@HasError(EventFields.Project)" ErrorText="@ErrorText(EventFields.Project)" data-testid="event-project">
-                <MudSelectItem T="int?" Value="null">@L["Event_Project_None"]</MudSelectItem>
-                @foreach (var project in projects)
+            <MudSelect T="int?" Value="model.BudgetId" ValueChanged="v => model.BudgetId = v" Label="@L["Event_Field_Budget"]"
+                       HelperText="@L["Event_Field_BudgetHelp"]" Disabled="Locked" OnOpen="LoadBudgetsAsync" ToStringFunc="BudgetText"
+                       Error="@HasError(EventFields.Budget)" ErrorText="@ErrorText(EventFields.Budget)" data-testid="event-budget">
+                <MudSelectItem T="int?" Value="null">@L["Event_Budget_None"]</MudSelectItem>
+                @foreach (var budget in budgets)
                 {
-                    <MudSelectItem T="int?" Value="project.Id">@ProjectText(project.Id)</MudSelectItem>
+                    <MudSelectItem T="int?" Value="budget.Id">@BudgetText(budget.Id)</MudSelectItem>
                 }
             </MudSelect>
         </MudPaper>
@@ -244,7 +244,7 @@ else if (loaded)
         }
 
         language = FormLanguage.Start(App.Value.ContentLanguage);
-        await LoadProjectsAsync();
+        await LoadBudgetsAsync();
         loaded = true;
     }
 
@@ -257,23 +257,23 @@ else if (loaded)
         (endDate, endTime) = (ev.End.Date, ev.End.TimeOfDay);
     }
 
-    private List<PaymentProject> projects = [];
+    private List<PaymentBudget> budgets = [];
 
-    /// <summary>Projects of the responsible user for the chosen start; reloaded when the list opens, as both can change.</summary>
-    private async Task LoadProjectsAsync()
+    /// <summary>Budgets of the responsible user for the chosen start; reloaded when the list opens, as both can change.</summary>
+    private async Task LoadBudgetsAsync()
     {
-        projects = await Service.GetProjectChoicesAsync((await AuthState).User, model.Responsible?.Id, Combine(startDate, startTime) ?? Clock.Now,
+        budgets = await Service.GetBudgetChoicesAsync((await AuthState).User, model.Responsible?.Id, Combine(startDate, startTime) ?? Clock.Now,
             Combine(endDate, endTime) ?? Combine(startDate, startTime) ?? Clock.Now, Id);
-        if (model.ProjectId is { } chosen && projects.All(p => p.Id != chosen) && current?.ProjectId == chosen && current.ProjectName is { } name)
+        if (model.BudgetId is { } chosen && budgets.All(p => p.Id != chosen) && current?.BudgetId == chosen && current.BudgetName is { } name)
         {
-            projects.Add(new PaymentProject(chosen, name, 0m, true));
+            budgets.Add(new PaymentBudget(chosen, name, 0m, true));
         }
     }
 
-    private string ProjectText(int? projectId) =>
-        projectId is null ? L["Event_Project_None"]
-        : projects.FirstOrDefault(p => p.Id == projectId) is { } p ? L["Payment_ProjectRemaining", p.Name, CurrencyFormat.Format(p.Remaining, App.Value.Currency)]
-        : current?.ProjectId == projectId ? current.ProjectName ?? "" : "";
+    private string BudgetText(int? budgetId) =>
+        budgetId is null ? L["Event_Budget_None"]
+        : budgets.FirstOrDefault(p => p.Id == budgetId) is { } p ? L["Payment_BudgetRemaining", p.Name, CurrencyFormat.Format(p.Remaining, App.Value.Currency)]
+        : current?.BudgetId == budgetId ? current.BudgetName ?? "" : "";
 
     private string BackHref => Id is { } id ? ReturnLink.With($"events/{id}", ReturnUrl) : "events?tab=manage";
 
@@ -286,7 +286,7 @@ else if (loaded)
         var start = (startDate ?? day) + (startTime ?? TimeSpan.Zero);
         var end = (endDate ?? startDate ?? day) + (endTime ?? TimeSpan.Zero);
         return new EventInput(model.Name, model.Description, start, end, model.Places, model.Fee, model.Responsible?.Id, model.ResourceInputs(),
-            model.RegistrationInput(), model.ProjectId) { Translations = model.Translations };
+            model.RegistrationInput(), model.BudgetId) { Translations = model.Translations };
     }
 
     private async Task SaveAsync()

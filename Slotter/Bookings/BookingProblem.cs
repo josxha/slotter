@@ -66,24 +66,24 @@ public enum BookingProblemCode
     NotEnded,
     AlreadyCompleted,
 
-    /// <summary>A project was chosen without a purpose.</summary>
+    /// <summary>A budget was chosen without a purpose.</summary>
     PurposeRequired,
     PurposeTooLong,
 
-    /// <summary>Only bookings with a total above 0 can be charged to a project.</summary>
+    /// <summary>Only bookings with a total above 0 can be charged to a budget.</summary>
     NotChargeable,
 
-    /// <summary>The user may not charge the project for this start; <see cref="BookingProblem.Reason"/> is the project name.</summary>
-    ProjectNotAvailable,
+    /// <summary>The user may not charge the budget for this start; <see cref="BookingProblem.Reason"/> is the budget name.</summary>
+    BudgetNotAvailable,
 
     /// <summary>
-    /// The project's remaining budget does not cover the total; <see cref="BookingProblem.Reason"/> is the project name,
-    /// <see cref="BookingProblem.Amount"/> the remaining budget.
+    /// The budget's remaining amount does not cover the total; <see cref="BookingProblem.Reason"/> is the budget name,
+    /// <see cref="BookingProblem.Amount"/> the remaining amount.
     /// </summary>
-    ProjectBudgetExceeded,
+    BudgetExceeded,
 
-    /// <summary>The payment status of a charged booking follows its project.</summary>
-    ChargedToProject,
+    /// <summary>The payment status of a charged booking follows its budget.</summary>
+    ChargedToBudget,
 }
 
 /// <summary>
@@ -116,9 +116,9 @@ public static class BookingFields
     public const string Reminder = "Reminder";
     public const string Payment = "Payment";
 
-    /// <summary>The project a booking is charged to (history: project name), and the purpose of the charge.</summary>
-    public const string Project = "Project";
-    public const string ProjectPurpose = "ProjectPurpose";
+    /// <summary>The budget a booking is charged to (history: budget name), and the purpose of the charge.</summary>
+    public const string Budget = "Budget";
+    public const string BudgetPurpose = "BudgetPurpose";
     public const string AttributePrefix = "Attribute:";
 
     /// <summary>History field of feedback answers.</summary>

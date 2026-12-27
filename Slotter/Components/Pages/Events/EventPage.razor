@@ -106,11 +106,11 @@ else
                         <th>@L["Event_Field_Resources"]</th>
                         <td>@EventFormat.Resources(summary.Resources, L)</td>
                     </tr>
-                    @if (summary.ProjectName is { } projectName)
+                    @if (summary.BudgetName is { } budgetName)
                     {
-                        <tr data-testid="event-project">
-                            <th>@L["Event_Field_Project"]</th>
-                            <td><MudLink Href="@($"projects/{summary.ProjectId}")">@projectName</MudLink></td>
+                        <tr data-testid="event-budget">
+                            <th>@L["Event_Field_Budget"]</th>
+                            <td><MudLink Href="@($"budgets/{summary.BudgetId}")">@budgetName</MudLink></td>
                         </tr>
                     }
                 }
@@ -152,9 +152,9 @@ else
                         @if (own.Fee is { } ownFee && ownFee > 0)
                         {
                             <tr><th style="width: 12rem">@L["Event_Field_Fee"]</th><td>@CurrencyFormat.Format(ownFee, App.Value.Currency)</td></tr>
-                            @if (own.Project is { } ownProject)
+                            @if (own.Budget is { } ownBudget)
                             {
-                                <tr data-testid="own-payment"><th>@L["Payment_Source"]</th><td>@L["Payment_PaidVia", ownProject]</td></tr>
+                                <tr data-testid="own-payment"><th>@L["Payment_Source"]</th><td>@L["Payment_PaidVia", ownBudget]</td></tr>
                                 @if (own.Purpose is { } ownPurpose)
                                 {
                                     <tr><th>@L["Payment_Purpose"]</th><td>@ownPurpose</td></tr>
@@ -181,9 +181,9 @@ else
                 <MudAlert Severity="Severity.Info" Dense="true" data-testid="waiting">
                     @L["WaitingList_YouAreWaiting", info.Position ?? 0, Clock.ToLocal(waiting.RegisteredAt).ToString("g")]
                 </MudAlert>
-                @if (waiting.Project is { } waitingProject)
+                @if (waiting.Budget is { } waitingBudget)
                 {
-                    <MudText Class="mt-2" data-testid="own-payment">@L["Payment_ReservedOn", waitingProject]@(waiting.Purpose is { } waitingPurpose ? $" · {waitingPurpose}" : "")</MudText>
+                    <MudText Class="mt-2" data-testid="own-payment">@L["Payment_ReservedOn", waitingBudget]@(waiting.Purpose is { } waitingPurpose ? $" · {waitingPurpose}" : "")</MudText>
                 }
                 @if (info.CanLeaveWaitingList)
                 {
@@ -216,9 +216,9 @@ else
                             <MudText data-testid="register-problem">@L[$"Registration_Problem_{info.RegisterProblem}"] @L["WaitingList_JoinHelp"]</MudText>
                         }
                         <AttributeInputs Definitions="info.Questions" Values="answers" Errors="answerErrors" ShowErrors="true" Disabled="busy"/>
-                        <PaymentChoice Projects="paymentProjects" @bind-Choice="paymentChoice" @bind-Purpose="purpose" Disabled="busy"
-                                       ChoiceError="@(submitted && paymentProjects.Count > 0 && paymentChoice is null ? L["Payment_Required"] : ChargeError(BookingFields.Project))"
-                                       PurposeError="@ChargeError(BookingFields.ProjectPurpose)"/>
+                        <PaymentChoice Budgets="paymentBudgets" @bind-Choice="paymentChoice" @bind-Purpose="purpose" Disabled="busy"
+                                       ChoiceError="@(submitted && paymentBudgets.Count > 0 && paymentChoice is null ? L["Payment_Required"] : ChargeError(BookingFields.Budget))"
+                                       PurposeError="@ChargeError(BookingFields.BudgetPurpose)"/>
                         @if (BookingOptions.CurrentValue.ReminderLeadMinutes > 0)
                         {
                             <div>
@@ -275,7 +275,7 @@ else
     private Dictionary<string, string?> answers = [];
     private Dictionary<string, string> answerErrors = [];
     private bool sendReminder = true;
-    private List<PaymentProject> paymentProjects = [];
+    private List<PaymentBudget> paymentBudgets = [];
     private string? paymentChoice;
     private string? purpose;
     private bool submitted;
@@ -305,8 +305,8 @@ else
         var user = (await AuthState).User;
         info = await Registrations.GetPageAsync(user, Id);
         eventBookings = info is null ? [] : await Bookings.GetEventBookingsAsync(user, Id);
-        paymentProjects = info is not null && (info.RegisterProblem is null || info.JoinProblem is null)
-            ? await Registrations.GetPaymentProjectsAsync(user, Id)
+        paymentBudgets = info is not null && (info.RegisterProblem is null || info.JoinProblem is null)
+            ? await Registrations.GetPaymentBudgetsAsync(user, Id)
             : [];
         if (info is { CanManage: true })
         {
@@ -325,7 +325,7 @@ else
     private async Task RegisterAsync(bool waitingList)
     {
         submitted = true;
-        if (paymentProjects.Count > 0 && paymentChoice is null)
+        if (paymentBudgets.Count > 0 && paymentChoice is null)
         {
             return;
         }
@@ -334,12 +334,12 @@ else
         try
         {
             var user = (await AuthState).User;
-            var charge = new RegistrationCharge(PaymentChoice.ProjectIdOf(paymentChoice), purpose);
+            var charge = new RegistrationCharge(PaymentChoice.BudgetIdOf(paymentChoice), purpose);
             var result = waitingList
                 ? await Registrations.JoinWaitingListAsync(user, Id, answers, sendReminder, charge)
                 : await Registrations.RegisterAsync(user, Id, answers, sendReminder, charge);
-            chargeProblems = result.Problems.Where(p => p.Code == RegistrationProblemCode.Project).ToList();
-            answerErrors = result.Problems.Where(p => p.Detail is not null && p.Code != RegistrationProblemCode.Project)
+            chargeProblems = result.Problems.Where(p => p.Code == RegistrationProblemCode.Budget).ToList();
+            answerErrors = result.Problems.Where(p => p.Detail is not null && p.Code != RegistrationProblemCode.Budget)
                 .GroupBy(p => p.Field).ToDictionary(g => g.Key, g => string.Join(" ", g.Select(p => BookingProblemText.Format(L, p.Detail!))));
             if (result.Succeeded)
             {

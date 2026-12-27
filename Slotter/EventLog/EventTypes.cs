@@ -103,7 +103,7 @@ public static class EventTypes
         public const string Sent = "Sent";
     }
 
-    public static class Projects
+    public static class Budgets
     {
         public const string Created = "Created";
         public const string Changed = "Changed";

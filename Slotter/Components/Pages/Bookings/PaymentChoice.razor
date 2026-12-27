@@ -1,24 +1,24 @@
-@using Slotter.Projects
+@using Slotter.Budgets
 @inject IOptions<AppOptions> App
 
-@* "Payment" and "Purpose" (spec booking-ui, "Payment choice on the booking page"): pay yourself or one of the projects the user may
-   charge. Projects without enough budget are listed but disabled. The purpose is asked as the chosen project's setting says. Shown only when at least one project is available. *@
-@if (Projects.Count > 0)
+@* "Payment" and "Purpose" (spec booking-ui, "Payment choice on the booking page"): pay yourself or one of the budgets the user may
+   charge. Budgets with too little left are listed but disabled. The purpose is asked as the chosen budget's setting says. Shown only when at least one budget is available. *@
+@if (Budgets.Count > 0)
 {
     <MudStack Spacing="2">
         <MudSelect T="string" Value="Choice" ValueChanged="ChoiceChangedAsync" Label="@L["Payment_Source"]" Required="true" Disabled="Disabled"
                    ToStringFunc="Text" Error="@(ChoiceError is not null)" ErrorText="@ChoiceError" data-testid="payment-source">
             <MudSelectItem T="string" Value="@Self">@L["Payment_Self"]</MudSelectItem>
-            @foreach (var project in Projects)
+            @foreach (var budget in Budgets)
             {
-                <MudSelectItem T="string" Value="@ValueOf(project.Id)" Disabled="!project.Selectable">@Text(project)</MudSelectItem>
+                <MudSelectItem T="string" Value="@ValueOf(budget.Id)" Disabled="!budget.Selectable">@Text(budget)</MudSelectItem>
             }
         </MudSelect>
-        @if (Chosen is { PurposeMode: not ProjectPurposeMode.None } chosen)
+        @if (Chosen is { PurposeMode: not BudgetPurposeMode.None } chosen)
         {
             <MudTextField T="string" Value="Purpose" ValueChanged="PurposeChangedAsync" Label="@L["Payment_Purpose"]"
-                          Required="@(chosen.PurposeMode == ProjectPurposeMode.Required)"
-                          HelperText="@L["Payment_PurposeHelp"]" MaxLength="Slotter.Projects.Project.PurposeMaxLength" Disabled="Disabled"
+                          Required="@(chosen.PurposeMode == BudgetPurposeMode.Required)"
+                          HelperText="@L["Payment_PurposeHelp"]" MaxLength="Slotter.Budgets.Budget.PurposeMaxLength" Disabled="Disabled"
                           Error="@(PurposeError is not null)" ErrorText="@PurposeError" data-testid="payment-purpose"/>
         }
     </MudStack>
@@ -28,11 +28,11 @@
     /// <summary>Value of "Pay yourself".</summary>
     public const string Self = "self";
 
-    private const string ProjectPrefix = "project:";
+    private const string BudgetPrefix = "budget:";
 
-    [Parameter] public IReadOnlyList<PaymentProject> Projects { get; set; } = [];
+    [Parameter] public IReadOnlyList<PaymentBudget> Budgets { get; set; } = [];
 
-    /// <summary><see cref="Self"/>, a project (see <see cref="ValueOf"/>) or null if nothing is chosen yet.</summary>
+    /// <summary><see cref="Self"/>, a budget (see <see cref="ValueOf"/>) or null if nothing is chosen yet.</summary>
     [Parameter] public string? Choice { get; set; }
 
     [Parameter] public EventCallback<string?> ChoiceChanged { get; set; }
@@ -50,24 +50,24 @@
     /// <summary>Called after the choice or the purpose changed.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
 
-    public static string ValueOf(int projectId) => ProjectPrefix + projectId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public static string ValueOf(int budgetId) => BudgetPrefix + budgetId.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>The chosen project; null for "Pay yourself" or no choice.</summary>
-    public static int? ProjectIdOf(string? choice) =>
-        choice is not null && choice.StartsWith(ProjectPrefix, StringComparison.Ordinal)
-        && int.TryParse(choice.AsSpan(ProjectPrefix.Length), System.Globalization.CultureInfo.InvariantCulture, out var id)
+    /// <summary>The chosen budget; null for "Pay yourself" or no choice.</summary>
+    public static int? BudgetIdOf(string? choice) =>
+        choice is not null && choice.StartsWith(BudgetPrefix, StringComparison.Ordinal)
+        && int.TryParse(choice.AsSpan(BudgetPrefix.Length), System.Globalization.CultureInfo.InvariantCulture, out var id)
             ? id
             : null;
 
-    private PaymentProject? Chosen => ProjectIdOf(Choice) is { } id ? Projects.FirstOrDefault(p => p.Id == id) : null;
+    private PaymentBudget? Chosen => BudgetIdOf(Choice) is { } id ? Budgets.FirstOrDefault(p => p.Id == id) : null;
 
     private string Text(string? choice) =>
-        choice == Self ? L["Payment_Self"] : Projects.FirstOrDefault(p => ValueOf(p.Id) == choice) is { } project ? Text(project) : "";
+        choice == Self ? L["Payment_Self"] : Budgets.FirstOrDefault(p => ValueOf(p.Id) == choice) is { } budget ? Text(budget) : "";
 
-    private string Text(PaymentProject project) =>
-        project.Selectable ? L["Payment_ProjectRemaining", project.Name, Money(project.Remaining)]
-        : project.Remaining <= 0 ? L["Payment_ProjectNoBudget", project.Name]
-        : L["Payment_ProjectOnly", project.Name, Money(project.Remaining)];
+    private string Text(PaymentBudget budget) =>
+        budget.Selectable ? L["Payment_BudgetRemaining", budget.Name, Money(budget.Remaining)]
+        : budget.Remaining <= 0 ? L["Payment_BudgetNoBudget", budget.Name]
+        : L["Payment_BudgetOnly", budget.Name, Money(budget.Remaining)];
 
     private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
 

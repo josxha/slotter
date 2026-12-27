@@ -58,10 +58,10 @@ public sealed class NavMenuTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Projects_entry_for_permission_holders() =>
-        Assert.Equal(["projects"], (await MenuAsync(Permissions.CreateProjects)).Categories["Projects"]);
+    public async Task Budgets_entry_for_permission_holders() =>
+        Assert.Equal(["budgets"], (await MenuAsync(Permissions.CreateBudgets)).Categories["Budgets"]);
 
     [Fact]
-    public async Task No_projects_entry_without_permission_or_project() =>
-        Assert.DoesNotContain("Projects", (await MenuAsync()).Categories.Keys);
+    public async Task No_budgets_entry_without_permission_or_budget() =>
+        Assert.DoesNotContain("Budgets", (await MenuAsync()).Categories.Keys);
 }

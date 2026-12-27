@@ -66,7 +66,7 @@ public sealed class BackupsPageTests : PageTestContext
         await create;
 
         var backup = Assert.Single(await ListAsync());
-        Assert.Equal([BackupSection.Roles, BackupSection.Users, BackupSection.Resources, BackupSection.Projects, BackupSection.Bookings], backup.Sections);
+        Assert.Equal([BackupSection.Roles, BackupSection.Users, BackupSection.Resources, BackupSection.Budgets, BackupSection.Bookings], backup.Sections);
         Assert.True(backup.WithoutSecrets);
         Assert.Contains("Backup created", StatusMessages());
         page.WaitForAssertion(() => Assert.Contains("One-time", page.Find("[data-testid='kind']").TextContent));

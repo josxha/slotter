@@ -1,9 +1,9 @@
 ## ADDED Requirements
 
-### Requirement: Event project
-An event SHALL have an optional project (see projects, "Events on a project").
+### Requirement: Event budget
+An event SHALL have an optional budget (see budgets, "Events on a budget").
 
-#### Scenario: Event saved with a project
+#### Scenario: Event saved with a budget
 - **GIVEN** "assistant" is a member of "Drone prototype"
 - **WHEN** an event with responsible "assistant" is saved on "Drone prototype"
 - **THEN** the event is on "Drone prototype"
@@ -11,7 +11,7 @@ An event SHALL have an optional project (see projects, "Events on a project").
 ## MODIFIED Requirements
 
 ### Requirement: Event history
-Each event SHALL keep a history entry when it is created, changed or cancelled. Deleting a resource SHALL add a changed entry to every event listing it, also to cancelled and ended ones. An entry SHALL store the time, the acting user and, for changes, the old and new value of each changed field (name, places, fee, project, responsible user, resources, description, registration settings, questions). A cancelled entry SHALL store the reason. A save that changes no field SHALL NOT add an entry.
+Each event SHALL keep a history entry when it is created, changed or cancelled. Deleting a resource SHALL add a changed entry to every event listing it, also to cancelled and ended ones. An entry SHALL store the time, the acting user and, for changes, the old and new value of each changed field (name, places, fee, budget, responsible user, resources, description, registration settings, questions). A cancelled entry SHALL store the reason. A save that changes no field SHALL NOT add an entry.
 
 #### Scenario: Event renamed
 - **GIVEN** the event "Laser cutter introduction" created by "assistant"
@@ -36,10 +36,10 @@ Each event SHALL keep a history entry when it is created, changed or cancelled. 
 - **WHEN** "assistant" adds the required checkbox question "I passed the online quiz"
 - **THEN** the event has a history entry "changed" with field questions and the new line "I passed the online quiz (checkbox, required)"
 
-#### Scenario: Project changed
+#### Scenario: Budget changed
 - **GIVEN** the event is on "Drone prototype"
-- **WHEN** "admin" removes the project
-- **THEN** the event has a history entry "changed" by "admin" with field project, old value "Drone prototype" and no new value
+- **WHEN** "admin" removes the budget
+- **THEN** the event has a history entry "changed" by "admin" with field budget, old value "Drone prototype" and no new value
 
 #### Scenario: Saved without changes
 - **WHEN** the user saves the event form without changing a field

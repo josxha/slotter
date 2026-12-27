@@ -1,5 +1,5 @@
 using Slotter.Payments;
-using Slotter.Projects;
+using Slotter.Budgets;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
@@ -17,8 +17,8 @@ namespace Slotter.Events;
 /// <param name="Detail">For <see cref="RegistrationProblemCode.Answer"/>: the attribute problem.</param>
 public sealed record RegistrationProblem(RegistrationProblemCode Code, string Field = "", BookingProblem? Detail = null);
 
-/// <summary>Payment chosen when registering: a project and the purpose; null project = the user pays themselves.</summary>
-public sealed record RegistrationCharge(int? ProjectId, string? Purpose);
+/// <summary>Payment chosen when registering: a budget and the purpose; null budget = the user pays themselves.</summary>
+public sealed record RegistrationCharge(int? BudgetId, string? Purpose);
 
 public sealed record RegistrationResult(IReadOnlyList<RegistrationProblem> Problems)
 {
@@ -57,8 +57,8 @@ public sealed record OwnRegistration(
     IReadOnlyList<EventAnswer> Answers,
     string? CancellationReason)
 {
-    /// <summary>Name of the project the fee is charged to or reserved on; null if the user pays themselves.</summary>
-    public string? Project { get; init; }
+    /// <summary>Name of the budget the fee is charged to or reserved on; null if the user pays themselves.</summary>
+    public string? Budget { get; init; }
 
     public string? Purpose { get; init; }
 }
@@ -78,8 +78,8 @@ public sealed record Participant(
     DateTime? CompletedAt,
     IReadOnlyList<EventAnswer> Answers)
 {
-    /// <summary>Name of the project the fee is charged to ("paid via") or reserved on; null if not charged.</summary>
-    public string? Project { get; init; }
+    /// <summary>Name of the budget the fee is charged to ("paid via") or reserved on; null if not charged.</summary>
+    public string? Budget { get; init; }
 
     public string? Purpose { get; init; }
 }
@@ -294,8 +294,8 @@ public sealed class EventRegistrationService(
             ev.RegistrationEnabled, EventQuestions.Definitions(ev.Questions),
             own is null ? null : new OwnRegistration(own.Status, own.RegisteredAt, own.Fee, own.SendReminder, own.Answers, own.CancellationReason)
             {
-                Project = own.ProjectId is { } projectId ? (await ProjectCharges.NamesAsync(db, [projectId], ct)).GetValueOrDefault(projectId) : null,
-                Purpose = own.ProjectPurpose,
+                Budget = own.BudgetId is { } budgetId ? (await BudgetCharges.NamesAsync(db, [budgetId], ct)).GetValueOrDefault(budgetId) : null,
+                Purpose = own.BudgetPurpose,
             },
             EventRegistrationRules.RegisterProblem(state, user, now),
             EventRegistrationRules.CancelOwnProblem(state, own?.Status, now) is null,
@@ -347,8 +347,8 @@ public sealed class EventRegistrationService(
         bool sendReminder, RegistrationCharge? charge = null, CancellationToken ct = default) =>
         EnterAsync(actor, id, answers, sendReminder, charge, waitingList: true, ct);
 
-    /// <summary>Projects the current user may choose as payment for event <paramref name="id"/>; empty if the event has no fee.</summary>
-    public async Task<List<PaymentProject>> GetPaymentProjectsAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
+    /// <summary>Budgets the current user may choose as payment for event <paramref name="id"/>; empty if the event has no fee.</summary>
+    public async Task<List<PaymentBudget>> GetPaymentBudgetsAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
     {
         if (UserIdOf(actor) is not { } userId)
         {
@@ -362,9 +362,9 @@ public sealed class EventRegistrationService(
             return [];
         }
 
-        var available = await ProjectCharges.AvailableAsync(db, userId, ProjectSpan.Of(ev.Start, ev.End), DateOnly.FromDateTime(clock.Now), ct);
-        return available.Select(a => new PaymentProject(a.Project.Id, a.Project.Name, a.Balance.Remaining,
-            ProjectBudget.Fits(a.Project, a.Balance, ev.Fee.Value), a.Project.PurposeMode)).ToList();
+        var available = await BudgetCharges.AvailableAsync(db, userId, BudgetSpan.Of(ev.Start, ev.End), DateOnly.FromDateTime(clock.Now), ct);
+        return available.Select(a => new PaymentBudget(a.Budget.Id, a.Budget.Name, a.Balance.Remaining,
+            BudgetRules.Fits(a.Budget, a.Balance, ev.Fee.Value), a.Budget.PurposeMode)).ToList();
     }
 
     private async Task<RegistrationResult> EnterAsync(ClaimsPrincipal actor, int id, IReadOnlyDictionary<string, string?> answers,
@@ -442,8 +442,8 @@ public sealed class EventRegistrationService(
             registration.CompletedAt = null;
             registration.CompletedById = null;
             registration.Answers = EventQuestions.Answers(loaded.Questions, answers);
-            registration.ProjectId = charge?.ProjectId;
-            registration.ProjectPurpose = await ProjectCharges.StoredPurposeAsync(db, charge?.ProjectId, charge?.Purpose, ct);
+            registration.BudgetId = charge?.BudgetId;
+            registration.BudgetPurpose = await BudgetCharges.StoredPurposeAsync(db, charge?.BudgetId, charge?.Purpose, ct);
             if (existing is null)
             {
                 db.EventRegistrations.Add(registration);
@@ -455,10 +455,10 @@ public sealed class EventRegistrationService(
             }
 
             await db.SaveChangesAsync(ct);
-            if (!waitingList && registration.ProjectId is { } projectId)
+            if (!waitingList && registration.BudgetId is { } budgetId)
             {
                 db.Payments.Add(new Payment { EventRegistrationId = registration.Id, Status = PaymentStatus.Paid, At = clock.UtcNow, ById = userId,
-                    ProjectId = projectId });
+                    BudgetId = budgetId });
                 await db.SaveChangesAsync(ct);
             }
             if (waitingList)
@@ -571,10 +571,10 @@ public sealed class EventRegistrationService(
             r.ScheduledAt = clock.Now;
             r.ReminderSentAt = null;
             r.Event = ev;
-            if (r.ProjectId is { } projectId)
+            if (r.BudgetId is { } budgetId)
             {
                 // The fee was reserved when joining; the reservation becomes a charge without a new budget check.
-                db.Payments.Add(new Payment { EventRegistrationId = r.Id, Status = PaymentStatus.Paid, At = clock.UtcNow, ProjectId = projectId });
+                db.Payments.Add(new Payment { EventRegistrationId = r.Id, Status = PaymentStatus.Paid, At = clock.UtcNow, BudgetId = budgetId });
             }
         }
 
@@ -759,9 +759,9 @@ public sealed class EventRegistrationService(
                 return RegistrationProblemCode.NotFound;
             }
 
-            if (registration.ProjectId is not null)
+            if (registration.BudgetId is not null)
             {
-                return RegistrationProblemCode.ChargedToProject;
+                return RegistrationProblemCode.ChargedToBudget;
             }
 
             return registration.Fee is > 0 ? null : RegistrationProblemCode.NoFee;
@@ -981,25 +981,25 @@ public sealed class EventRegistrationService(
             new EventSubject(SubjectTypes.Event, ev.Id.ToString(CultureInfo.InvariantCulture), ev.Name), details), ct);
     }
 
-    /// <summary>Problems of the chosen project: purpose, a fee above 0, availability for the event start and budget.</summary>
+    /// <summary>Problems of the chosen budget: purpose, a fee above 0, availability for the event start and budget.</summary>
     private async Task<List<RegistrationProblem>> ChargeProblemsAsync(ApplicationDbContext db, Event ev, string userId, RegistrationCharge? charge,
         int? registrationId, CancellationToken ct)
     {
-        if (charge?.ProjectId is not { } projectId)
+        if (charge?.BudgetId is not { } budgetId)
         {
             return [];
         }
 
-        var problems = await ProjectCharges.ProblemsAsync(db, projectId, charge.Purpose, true, userId, ev.Start, ev.End,
+        var problems = await BudgetCharges.ProblemsAsync(db, budgetId, charge.Purpose, true, userId, ev.Start, ev.End,
             DateOnly.FromDateTime(clock.Now), ev.Fee ?? 0m, ct, excludeRegistrationId: registrationId);
-        return problems.Select(p => new RegistrationProblem(RegistrationProblemCode.Project, p.Field, p)).ToList();
+        return problems.Select(p => new RegistrationProblem(RegistrationProblemCode.Budget, p.Field, p)).ToList();
     }
 
     private static async Task<List<Participant>> ParticipantsAsync(ApplicationDbContext db, int eventId, CancellationToken ct)
     {
         var list = await db.EventRegistrations.AsNoTracking().Where(r => r.EventId == eventId).OrderBy(r => r.RegisteredAt).ToListAsync(ct);
         var paid = await PaymentQueries.PaidRegistrationsAsync(db, list.Select(r => r.Id).ToList(), ct);
-        var projects = await ProjectCharges.NamesAsync(db, list.Select(r => r.ProjectId), ct);
+        var budgets = await BudgetCharges.NamesAsync(db, list.Select(r => r.BudgetId), ct);
         var ids = list.SelectMany(r => new[] { r.UserId, r.CancelledById }).OfType<string>().Distinct().ToList();
         var users = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => (Person: new BookingPerson(u.Id, u.UserName ?? u.Id, UserSearch.FullName(u.FirstName, u.LastName)), u.Email), ct);
@@ -1010,8 +1010,8 @@ public sealed class EventRegistrationService(
                     r.Status, r.CancelledAt, r.CancelledById is { } c && users.TryGetValue(c, out var cu) ? cu.Person : null,
                     r.CancellationReason, r.Fee, paid.TryGetValue(r.Id, out var paidAt) ? paidAt : null, r.CompletedAt, r.Answers)
                 {
-                    Project = r.ProjectId is { } projectId ? projects.GetValueOrDefault(projectId) : null,
-                    Purpose = r.ProjectPurpose,
+                    Budget = r.BudgetId is { } budgetId ? budgets.GetValueOrDefault(budgetId) : null,
+                    Purpose = r.BudgetPurpose,
                 };
             })
             .ToList();

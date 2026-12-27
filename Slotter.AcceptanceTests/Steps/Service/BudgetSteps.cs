@@ -9,36 +9,36 @@ using Slotter.EventLog;
 using Slotter.Events;
 using Slotter.OpeningHours;
 using Slotter.Payments;
-using Slotter.Projects;
+using Slotter.Budgets;
 using Slotter.Users;
 
 namespace Slotter.AcceptanceTests.Steps.Service;
 
 /// <summary>
-/// Projects with a budget through <see cref="ProjectService"/>, charges through <see cref="BookingService"/>,
-/// <see cref="EventRegistrationService"/> and <see cref="EventService"/>. Today is Monday 2030-01-14 09:00. A project without a named
+/// Budgets with a budget through <see cref="BudgetService"/>, charges through <see cref="BookingService"/>,
+/// <see cref="EventRegistrationService"/> and <see cref="EventService"/>. Today is Monday 2030-01-14 09:00. A budget without a named
 /// period runs through 2030 and is owned by "prof". Scenarios with dates in 2027 act on 2027-01-04 09:00. A booking "with total X" books
 /// "Laser cutter" for one hour at X per hour; bookings follow each other from 12:00.
 /// </summary>
 [Binding]
-[Scope(Feature = "projects")]
-public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
+[Scope(Feature = "budgets")]
+public sealed class BudgetSteps(SlotterDriver driver, ServiceSteps service)
 {
     private const string Laser = "Laser cutter";
     private static readonly DateTime In2027 = new(2027, 1, 4, 9, 0, 0);
 
-    private readonly Dictionary<string, int> _projects = [];
+    private readonly Dictionary<string, int> _budgets = [];
     private readonly Dictionary<decimal, int> _bookingsByTotal = [];
-    private ProjectResult? _projectResult;
+    private BudgetResult? _budgetResult;
     private BookingResult? _bookingResult;
     private EventResult? _eventResult;
     private int? _booking;
     private int? _event;
     private DateTime _next;
     private bool _in2027;
-    private ProjectBalance? _before;
+    private BudgetBalance? _before;
     private IReadOnlyList<string>? _offered;
-    private List<ProjectChargeItem>? _charges;
+    private List<BudgetChargeItem>? _charges;
 
     // --- Helpers ---
 
@@ -54,8 +54,8 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
 
     private Task ActAsync(Func<Task> action) => _in2027 ? driver.Server.AtAsync(In2027, action) : action();
 
-    private async Task<int> ProjectAsync(string name, decimal budget = 500m, IReadOnlyList<string>? members = null, DateOnly? first = null,
-        DateOnly? last = null, bool mayOverdraw = false, string? creator = null, ProjectPurposeMode purposeMode = ProjectPurposeMode.Required)
+    private async Task<int> BudgetAsync(string name, decimal budget = 500m, IReadOnlyList<string>? members = null, DateOnly? first = null,
+        DateOnly? last = null, bool mayOverdraw = false, string? creator = null, BudgetPurposeMode purposeMode = BudgetPurposeMode.Required)
     {
         var owner = await UserAsync("prof");
         var memberIds = new List<string>();
@@ -64,38 +64,38 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
             memberIds.Add(member == "admin" ? await driver.AdminIdAsync() : await UserAsync(member));
         }
 
-        var input = new ProjectInput(name, null, owner, memberIds, budget, first ?? new DateOnly(2030, 1, 1), last ?? new DateOnly(2030, 12, 31),
+        var input = new BudgetInput(name, null, owner, memberIds, budget, first ?? new DateOnly(2030, 1, 1), last ?? new DateOnly(2030, 12, 31),
             mayOverdraw, purposeMode);
         var actor = creator is null ? await driver.AdministratorAsync() : driver.Principal(creator);
-        var result = await driver.WithAsync<ProjectService, ProjectResult>(s => s.CreateAsync(actor, input));
+        var result = await driver.WithAsync<BudgetService, BudgetResult>(s => s.CreateAsync(actor, input));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
-        return _projects[name] = result.Id!.Value;
+        return _budgets[name] = result.Id!.Value;
     }
 
-    private int Project(string name) => _projects[name];
+    private int Budget(string name) => _budgets[name];
 
-    private async Task<ProjectDetails> DetailsAsync(string name) =>
-        (await driver.WithAsync<ProjectService, ProjectDetails?>(async s => await s.GetAsync(await driver.AdministratorAsync(), Project(name))))!;
+    private async Task<BudgetDetails> DetailsAsync(string name) =>
+        (await driver.WithAsync<BudgetService, BudgetDetails?>(async s => await s.GetAsync(await driver.AdministratorAsync(), Budget(name))))!;
 
-    private async Task<ProjectBalance> BalanceAsync(string name) => (await DetailsAsync(name)).Balance;
+    private async Task<BudgetBalance> BalanceAsync(string name) => (await DetailsAsync(name)).Balance;
 
-    private static ProjectInput InputOf(Project project) =>
-        new(project.Name, project.Description, project.OwnerId, project.Members.Select(m => m.UserId).ToList(), project.Budget, project.FirstDay,
-            project.LastDay, project.MayOverdraw, project.PurposeMode);
+    private static BudgetInput InputOf(Budget budget) =>
+        new(budget.Name, budget.Description, budget.OwnerId, budget.Members.Select(m => m.UserId).ToList(), budget.Amount, budget.FirstDay,
+            budget.LastDay, budget.MayOverdraw, budget.PurposeMode);
 
-    private async Task<ProjectResult> ChangeAsync(string actor, string name, Func<ProjectInput, ProjectInput> change)
+    private async Task<BudgetResult> ChangeAsync(string actor, string name, Func<BudgetInput, BudgetInput> change)
     {
-        var project = (await DetailsAsync(name)).Project;
-        return _projectResult = await driver.WithAsync<ProjectService, ProjectResult>(s =>
-            s.ChangeAsync(driver.Principal(actor), project.Id, change(InputOf(project))));
+        var budget = (await DetailsAsync(name)).Budget;
+        return _budgetResult = await driver.WithAsync<BudgetService, BudgetResult>(s =>
+            s.ChangeAsync(driver.Principal(actor), budget.Id, change(InputOf(budget))));
     }
 
-    private async Task<ProjectResult> SaveNewAsync(Func<ProjectInput, ProjectInput> change, string? actor = null)
+    private async Task<BudgetResult> SaveNewAsync(Func<BudgetInput, BudgetInput> change, string? actor = null)
     {
-        var input = change(new ProjectInput("Drone prototype", null, await UserAsync("prof"), [], 500m, new DateOnly(2030, 1, 1),
+        var input = change(new BudgetInput("Drone prototype", null, await UserAsync("prof"), [], 500m, new DateOnly(2030, 1, 1),
             new DateOnly(2030, 12, 31), false));
         var principal = actor is null ? await driver.AdministratorAsync() : driver.Principal(actor);
-        return _projectResult = await driver.WithAsync<ProjectService, ProjectResult>(s => s.CreateAsync(principal, input));
+        return _budgetResult = await driver.WithAsync<BudgetService, BudgetResult>(s => s.CreateAsync(principal, input));
     }
 
     /// <summary>Sets the price of "Laser cutter", created open Monday–Friday 07:00–21:00 so events can use it in the morning.</summary>
@@ -135,13 +135,13 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
         return _next;
     }
 
-    private async Task<BookingResult> BookAsync(string userName, decimal perHour, DateTime start, DateTime end, string? project,
+    private async Task<BookingResult> BookAsync(string userName, decimal perHour, DateTime start, DateTime end, string? budget,
         string? purpose = "Print prototype")
     {
         await UserAsync(userName);
         await SetPriceAsync(perHour);
         var request = new BookingRequest(driver.User(userName).Id, start, end, driver.Resource(Laser), [], null,
-            ProjectId: project is null ? null : Project(project), ProjectPurpose: purpose);
+            BudgetId: budget is null ? null : Budget(budget), BudgetPurpose: purpose);
         BookingResult? result = null;
         await ActAsync(async () =>
             result = await driver.WithAsync<BookingService, BookingResult>(s => s.CreateAsync(driver.Principal(userName), request)));
@@ -154,10 +154,10 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
         return result;
     }
 
-    private async Task<int> ChargedAsync(string userName, decimal total, string project)
+    private async Task<int> ChargedAsync(string userName, decimal total, string budget)
     {
         var start = NextHour();
-        var result = await BookAsync(userName, total, start, start.AddHours(1), project);
+        var result = await BookAsync(userName, total, start, start.AddHours(1), budget);
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => $"{p.Code} {p.Reason}")));
         _bookingsByTotal[total] = result.Id!.Value;
         return result.Id.Value;
@@ -171,12 +171,12 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
             .OrderByDescending(p => p.At).ThenByDescending(p => p.Id).FirstOrDefaultAsync();
     }
 
-    private async Task ExpectPaidViaAsync(string project, int? bookingId = null, int? registrationId = null)
+    private async Task ExpectPaidViaAsync(string budget, int? bookingId = null, int? registrationId = null)
     {
         var payment = await LatestPaymentAsync(bookingId, registrationId);
         Assert.NotNull(payment);
         Assert.Equal(PaymentStatus.Paid, payment.Status);
-        Assert.Equal(Project(project), payment.ProjectId);
+        Assert.Equal(Budget(budget), payment.BudgetId);
     }
 
     private async Task<Booking> BookingAsync(int id)
@@ -185,18 +185,18 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
         return await db.Bookings.AsNoTracking().SingleAsync(b => b.Id == id);
     }
 
-    private void ExpectBookingRejected(BookingProblemCode code, string? project = null, decimal? amount = null)
+    private void ExpectBookingRejected(BookingProblemCode code, string? budget = null, decimal? amount = null)
     {
         Assert.NotNull(_bookingResult);
         Assert.False(_bookingResult.Succeeded, "The booking was saved.");
-        Assert.Contains(_bookingResult.Problems, p => p.Code == code && (project is null || p.Reason == project) && (amount is null || p.Amount == amount));
+        Assert.Contains(_bookingResult.Problems, p => p.Code == code && (budget is null || p.Reason == budget) && (amount is null || p.Amount == amount));
     }
 
-    private void ExpectProjectRejected(ProjectProblemCode? code = null, string? field = null)
+    private void ExpectBudgetRejected(BudgetProblemCode? code = null, string? field = null)
     {
-        Assert.NotNull(_projectResult);
-        Assert.False(_projectResult.Succeeded, "The project was saved.");
-        Assert.Contains(_projectResult.Problems, p => (code is null || p.Code == code) && (field is null || p.Field == field));
+        Assert.NotNull(_budgetResult);
+        Assert.False(_budgetResult.Succeeded, "The budget was saved.");
+        Assert.Contains(_budgetResult.Problems, p => (code is null || p.Code == code) && (field is null || p.Field == field));
     }
 
     private static decimal Amount(string value) => decimal.Parse(value, CultureInfo.InvariantCulture);
@@ -214,11 +214,11 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
     }
 
-    private async Task JoinWaitingListAsync(string userName, string project)
+    private async Task JoinWaitingListAsync(string userName, string budget)
     {
         await UserAsync(userName);
         var result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s => s.JoinWaitingListAsync(driver.Principal(userName),
-            _event!.Value, new Dictionary<string, string?>(), true, new RegistrationCharge(Project(project), "Workshop")));
+            _event!.Value, new Dictionary<string, string?>(), true, new RegistrationCharge(Budget(budget), "Workshop")));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => $"{p.Code} {p.Detail}")));
     }
 
@@ -245,111 +245,111 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
         return await db.Bookings.AsNoTracking().SingleAsync(b => b.EventId == _event);
     }
 
-    // --- Permissions and project data ---
+    // --- Permissions and budget data ---
 
     [When(@"^an authorized user opens the permission selection of a role$")]
-    public void OpensSelection() => _offered = Permissions.Categories.Single(c => c.Key == "Projects").Permissions;
+    public void OpensSelection() => _offered = Permissions.Categories.Single(c => c.Key == "Budgets").Permissions;
 
-    [Then(@"^the category ""Projects"" offers ""([^""]+)"", ""([^""]+)"" and ""([^""]+)""$")]
+    [Then(@"^the category ""Budgets"" offers ""([^""]+)"", ""([^""]+)"" and ""([^""]+)""$")]
     public void CategoryOffers(string first, string second, string third)
     {
-        Assert.Equal("Projects", SlotterDriver.TextIn("en", "PermissionCategory_Projects"));
+        Assert.Equal("Budgets", SlotterDriver.TextIn("en", "PermissionCategory_Budgets"));
         Assert.Equal(new[] { first, second, third }.Select(SlotterDriver.Permission), _offered);
     }
 
-    [When(@"^a project is saved with first day (\d{4}-\d\d-\d\d) and last day (\d{4}-\d\d-\d\d)$")]
+    [When(@"^a budget is saved with first day (\d{4}-\d\d-\d\d) and last day (\d{4}-\d\d-\d\d)$")]
     public Task SavedWithPeriod(string first, string last) => SaveNewAsync(i => i with { FirstDay = Day(first), LastDay = Day(last) });
 
-    [When(@"^a project is saved with budget (-?\d+\.\d\d)$")]
-    public Task SavedWithBudget(string budget) => SaveNewAsync(i => i with { Budget = Amount(budget) });
+    [When(@"^a budget is saved with amount (-?\d+\.\d\d)$")]
+    public Task SavedWithBudget(string budget) => SaveNewAsync(i => i with { Amount = Amount(budget) });
 
-    [Then(@"^the save is rejected with a message at the (period|budget)$")]
+    [Then(@"^the save is rejected with a message at the (period|amount)$")]
     public void RejectedAt(string field) =>
-        ExpectProjectRejected(field == "period" ? ProjectProblemCode.PeriodInvalid : ProjectProblemCode.BudgetInvalid,
-            field == "period" ? ProjectFields.Period : ProjectFields.Budget);
+        ExpectBudgetRejected(field == "period" ? BudgetProblemCode.PeriodInvalid : BudgetProblemCode.AmountInvalid,
+            field == "period" ? BudgetFields.Period : BudgetFields.Amount);
 
     // --- Creating and managing ---
 
-    [Given(@"^""(\w+)"" holds ""Create projects""$")]
-    public Task HoldsCreate(string userName) => UserAsync(userName, Permissions.CreateProjects);
+    [Given(@"^""(\w+)"" holds ""Create budgets""$")]
+    public Task HoldsCreate(string userName) => UserAsync(userName, Permissions.CreateBudgets);
 
-    [Given(@"^""(\w+)"" holds ""Create projects"" but not ""Allow project overdrafts""$")]
-    public Task HoldsCreateNotOverdraft(string userName) => UserAsync(userName, Permissions.CreateProjects);
+    [Given(@"^""(\w+)"" holds ""Create budgets"" but not ""Allow budget overdrafts""$")]
+    public Task HoldsCreateNotOverdraft(string userName) => UserAsync(userName, Permissions.CreateBudgets);
 
-    [Given(@"^""(\w+)"" holds ""Manage projects""$")]
+    [Given(@"^""(\w+)"" holds ""Manage budgets""$")]
     public async Task HoldsManage(string userName)
     {
-        await UserAsync(userName, Permissions.ManageProjects);
-        if (!_projects.ContainsKey("Drone prototype"))
+        await UserAsync(userName, Permissions.ManageBudgets);
+        if (!_budgets.ContainsKey("Drone prototype"))
         {
-            await ProjectAsync("Drone prototype");
+            await BudgetAsync("Drone prototype");
         }
     }
 
-    [When(@"^""(\w+)"" creates ""([^""]+)"" with owner ""(\w+)"", member ""(\w+)"", budget (\d+\.\d\d) and period (\d{4}-\d\d-\d\d) to (\d{4}-\d\d-\d\d)$")]
+    [When(@"^""(\w+)"" creates ""([^""]+)"" with owner ""(\w+)"", member ""(\w+)"", amount (\d+\.\d\d) and period (\d{4}-\d\d-\d\d) to (\d{4}-\d\d-\d\d)$")]
     public async Task Creates(string actor, string name, string owner, string member, string budget, string first, string last)
     {
-        var input = new ProjectInput(name, null, await UserAsync(owner), [await UserAsync(member)], Amount(budget), Day(first), Day(last), false);
-        _projectResult = await driver.WithAsync<ProjectService, ProjectResult>(s => s.CreateAsync(driver.Principal(actor), input));
-        if (_projectResult.Succeeded)
+        var input = new BudgetInput(name, null, await UserAsync(owner), [await UserAsync(member)], Amount(budget), Day(first), Day(last), false);
+        _budgetResult = await driver.WithAsync<BudgetService, BudgetResult>(s => s.CreateAsync(driver.Principal(actor), input));
+        if (_budgetResult.Succeeded)
         {
-            _projects[name] = _projectResult.Id!.Value;
+            _budgets[name] = _budgetResult.Id!.Value;
         }
     }
 
-    [Then(@"^the project ""([^""]+)"" exists with these values and ""(\w+)"" as creator$")]
+    [Then(@"^the budget ""([^""]+)"" exists with these values and ""(\w+)"" as creator$")]
     public async Task ExistsWithValues(string name, string creator)
     {
-        Assert.True(_projectResult!.Succeeded, string.Join(", ", _projectResult.Problems.Select(p => p.Code)));
+        Assert.True(_budgetResult!.Succeeded, string.Join(", ", _budgetResult.Problems.Select(p => p.Code)));
         var details = await DetailsAsync(name);
-        Assert.Equal(name, details.Project.Name);
+        Assert.Equal(name, details.Budget.Name);
         Assert.Equal("prof", details.Owner?.UserName);
         Assert.Equal(["jdoe"], details.Members.Select(m => m.UserName));
-        Assert.Equal(500m, details.Project.Budget);
-        Assert.Equal((new DateOnly(2027, 1, 1), new DateOnly(2027, 6, 30)), (details.Project.FirstDay, details.Project.LastDay));
+        Assert.Equal(500m, details.Budget.Amount);
+        Assert.Equal((new DateOnly(2027, 1, 1), new DateOnly(2027, 6, 30)), (details.Budget.FirstDay, details.Budget.LastDay));
         Assert.Equal(creator, details.Creator?.UserName);
     }
 
-    [When(@"^""(\w+)"" creates a project with ""may be overdrawn"" on$")]
+    [When(@"^""(\w+)"" creates a budget with ""may be overdrawn"" on$")]
     public Task CreatesOverdrawn(string actor) => SaveNewAsync(i => i with { MayOverdraw = true }, actor);
 
     [Then(@"^the save is rejected$")]
-    public void SaveRejected() => ExpectProjectRejected(ProjectProblemCode.OverdraftNotAllowed);
+    public void SaveRejected() => ExpectBudgetRejected(BudgetProblemCode.OverdraftNotAllowed);
 
-    [Given(@"^""(\w+)"" holds only ""Create projects"" and created ""([^""]+)""$")]
+    [Given(@"^""(\w+)"" holds only ""Create budgets"" and created ""([^""]+)""$")]
     public async Task CreatedByCreator(string userName, string name)
     {
-        await UserAsync(userName, Permissions.CreateProjects);
-        await ProjectAsync(name, creator: userName);
+        await UserAsync(userName, Permissions.CreateBudgets);
+        await BudgetAsync(name, creator: userName);
     }
 
-    [When(@"^""(\w+)"" tries to change its budget$")]
-    public Task TriesToChangeBudget(string actor) => ChangeAsync(actor, "Drone prototype", i => i with { Budget = 800m });
+    [When(@"^""(\w+)"" tries to change its amount$")]
+    public Task TriesToChangeBudget(string actor) => ChangeAsync(actor, "Drone prototype", i => i with { Amount = 800m });
 
     [Then(@"^the change is rejected$")]
     public async Task ChangeRejected()
     {
-        ExpectProjectRejected(ProjectProblemCode.NotAllowed);
-        Assert.Equal(500m, (await DetailsAsync("Drone prototype")).Project.Budget);
+        ExpectBudgetRejected(BudgetProblemCode.NotAllowed);
+        Assert.Equal(500m, (await DetailsAsync("Drone prototype")).Budget.Amount);
     }
 
-    [When(@"^""(\w+)"" changes the budget of ""([^""]+)"" from (\d+\.\d\d) to (\d+\.\d\d)$")]
+    [When(@"^""(\w+)"" changes the amount of ""([^""]+)"" from (\d+\.\d\d) to (\d+\.\d\d)$")]
     public async Task ChangesBudget(string actor, string name, string from, string to)
     {
-        Assert.Equal(Amount(from), (await DetailsAsync(name)).Project.Budget);
-        var result = await ChangeAsync(actor, name, i => i with { Budget = Amount(to) });
+        Assert.Equal(Amount(from), (await DetailsAsync(name)).Budget.Amount);
+        var result = await ChangeAsync(actor, name, i => i with { Amount = Amount(to) });
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
     }
 
-    [Then(@"^""([^""]+)"" has the budget (\d+\.\d\d)$")]
-    public async Task HasBudget(string name, string budget) => Assert.Equal(Amount(budget), (await DetailsAsync(name)).Project.Budget);
+    [Then(@"^""([^""]+)"" has the amount (\d+\.\d\d)$")]
+    public async Task HasBudget(string name, string budget) => Assert.Equal(Amount(budget), (await DetailsAsync(name)).Budget.Amount);
 
     [Given(@"^a booking is charged to ""([^""]+)""$")]
     public async Task BookingCharged(string name)
     {
-        if (!_projects.ContainsKey(name))
+        if (!_budgets.ContainsKey(name))
         {
-            await ProjectAsync(name, members: ["jdoe"]);
+            await BudgetAsync(name, members: ["jdoe"]);
         }
 
         await ChargedAsync("jdoe", 12m, name);
@@ -358,33 +358,33 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     [When(@"^""(\w+)"" tries to delete ""([^""]+)""$")]
     public async Task TriesToDelete(string actor, string name)
     {
-        await UserAsync(actor, Permissions.ManageProjects);
-        _projectResult = await driver.WithAsync<ProjectService, ProjectResult>(s => s.DeleteAsync(driver.Principal(actor), Project(name)));
+        await UserAsync(actor, Permissions.ManageBudgets);
+        _budgetResult = await driver.WithAsync<BudgetService, BudgetResult>(s => s.DeleteAsync(driver.Principal(actor), Budget(name)));
     }
 
-    [Then(@"^the deletion is rejected with ""the project has charges""$")]
+    [Then(@"^the deletion is rejected with ""the budget has charges""$")]
     public async Task DeletionRejected()
     {
-        ExpectProjectRejected(ProjectProblemCode.HasCharges);
+        ExpectBudgetRejected(BudgetProblemCode.HasCharges);
         Assert.NotNull(await DetailsAsync("Drone prototype"));
     }
 
-    [Then(@"^the project has a history entry ""changed"" by ""(\w+)"" with field budget, old value (\d+\.\d\d) and new value (\d+\.\d\d)$")]
+    [Then(@"^the budget has a history entry ""changed"" by ""(\w+)"" with field amount, old value (\d+\.\d\d) and new value (\d+\.\d\d)$")]
     public async Task HistoryEntry(string actor, string before, string after)
     {
         var entry = (await DetailsAsync("Drone prototype")).History.First();
-        Assert.Equal(ProjectChangeKind.Changed, entry.Kind);
+        Assert.Equal(BudgetChangeKind.Changed, entry.Kind);
         Assert.Equal(actor, entry.Actor?.UserName);
         var field = Assert.Single(entry.Fields);
-        Assert.Equal(ProjectHistory.Budget, field.Field);
+        Assert.Equal(BudgetHistory.Amount, field.Field);
         Assert.Equal([before], field.Before);
         Assert.Equal([after], field.After);
     }
 
-    [Then(@"^the event log contains ""project changed"" naming ""(\w+)"" and ""([^""]+)""$")]
+    [Then(@"^the event log contains ""budget changed"" naming ""(\w+)"" and ""([^""]+)""$")]
     public async Task LogChanged(string actor, string name)
     {
-        var entry = Assert.Single(await service.EventEntriesAsync(), e => e.Category == EventCategory.Projects && e.Type == EventTypes.Projects.Changed);
+        var entry = Assert.Single(await service.EventEntriesAsync(), e => e.Category == EventCategory.Budgets && e.Type == EventTypes.Budgets.Changed);
         Assert.Equal(actor, entry.ActorName);
         Assert.Equal(name, entry.SubjectName);
     }
@@ -395,34 +395,34 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     public async Task MemberWithPeriod(string userName, string name, string first, string last)
     {
         _in2027 = true;
-        await ProjectAsync(name, members: [userName], first: Day(first), last: Day(last));
+        await BudgetAsync(name, members: [userName], first: Day(first), last: Day(last));
     }
 
-    [Given(@"^the same project$")]
-    public Task SameProject() => MemberWithPeriod("jdoe", "Drone prototype", "2027-01-01", "2027-06-30");
+    [Given(@"^the same budget$")]
+    public Task SameBudget() => MemberWithPeriod("jdoe", "Drone prototype", "2027-01-01", "2027-06-30");
 
     [Given(@"^""(\w+)"" is neither owner nor member of ""([^""]+)""$")]
     public async Task NotMember(string userName, string name)
     {
         await UserAsync(userName);
-        if (!_projects.ContainsKey(name))
+        if (!_budgets.ContainsKey(name))
         {
             _in2027 = true;
-            await ProjectAsync(name, members: ["jdoe"], first: new DateOnly(2027, 1, 1), last: new DateOnly(2030, 12, 31));
+            await BudgetAsync(name, members: ["jdoe"], first: new DateOnly(2027, 1, 1), last: new DateOnly(2030, 12, 31));
         }
     }
 
     [When(@"^""(\w+)"" books ""Laser cutter"" on (\d{4}-\d\d-\d\d) with total (\d+\.\d\d) and charges it to ""([^""]+)""$")]
-    public async Task BooksOnWithTotal(string userName, string day, string total, string project)
+    public async Task BooksOnWithTotal(string userName, string day, string total, string budget)
     {
         var start = Day(day).ToDateTime(new TimeOnly(13, 0));
-        await BookAsync(userName, Amount(total), start, start.AddHours(1), project);
+        await BookAsync(userName, Amount(total), start, start.AddHours(1), budget);
     }
 
     [When(@"^""(\w+)"" books ""Laser cutter"" from (\d{4}-\d\d-\d\d) (\d\d:\d\d) to (\d{4}-\d\d-\d\d) (\d\d:\d\d) and charges it to ""([^""]+)""$")]
-    public async Task BooksFromTo(string userName, string startDay, string startTime, string endDay, string endTime, string project)
+    public async Task BooksFromTo(string userName, string startDay, string startTime, string endDay, string endTime, string budget)
     {
-        // Open around the clock, so only the project's period can reject the booking over midnight.
+        // Open around the clock, so only the budget's period can reject the booking over midnight.
         await SetPriceAsync(1m);
         var always = new OpeningHoursSchedule { Name = "Always" };
         foreach (var day in Enum.GetValues<DayOfWeek>())
@@ -437,71 +437,71 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
             await db.SaveChangesAsync();
         }
 
-        await BookAsync(userName, 1m, Day(startDay).ToDateTime(TimeOnly.Parse(startTime)), Day(endDay).ToDateTime(TimeOnly.Parse(endTime)), project);
+        await BookAsync(userName, 1m, Day(startDay).ToDateTime(TimeOnly.Parse(startTime)), Day(endDay).ToDateTime(TimeOnly.Parse(endTime)), budget);
     }
 
     [When(@"^""(\w+)"" books ""Laser cutter"" on (\d{4}-\d\d-\d\d) and charges it to ""([^""]+)""$")]
-    public Task BooksOn(string userName, string day, string project) => BooksOnWithTotal(userName, day, "12.00", project);
+    public Task BooksOn(string userName, string day, string budget) => BooksOnWithTotal(userName, day, "12.00", budget);
 
     [Then(@"^the booking is saved and charged to ""([^""]+)""$")]
-    public async Task SavedAndCharged(string project)
+    public async Task SavedAndCharged(string budget)
     {
         Assert.True(_bookingResult!.Succeeded, string.Join(", ", _bookingResult.Problems.Select(p => $"{p.Code} {p.Reason}")));
-        Assert.Equal(Project(project), (await BookingAsync(_booking!.Value)).ProjectId);
+        Assert.Equal(Budget(budget), (await BookingAsync(_booking!.Value)).BudgetId);
     }
 
     [Then(@"^the booking is rejected with ""([^""]+): not available""$")]
-    public void RejectedNotAvailable(string project) => ExpectBookingRejected(BookingProblemCode.ProjectNotAvailable, project);
+    public void RejectedNotAvailable(string budget) => ExpectBookingRejected(BookingProblemCode.BudgetNotAvailable, budget);
 
     [Given(@"^""(\w+)"" is a member of ""([^""]+)""$")]
-    public Task Member(string userName, string name) => ProjectAsync(name, members: [userName]);
+    public Task Member(string userName, string name) => BudgetAsync(name, members: [userName]);
 
     [Given(@"^""(\w+)"" is a member of ""([^""]+)"" with purpose setting ""(required|optional|none)""$")]
     public Task MemberWithPurposeSetting(string userName, string name, string setting) =>
-        ProjectAsync(name, members: [userName], purposeMode: Enum.Parse<ProjectPurposeMode>(setting, ignoreCase: true));
+        BudgetAsync(name, members: [userName], purposeMode: Enum.Parse<BudgetPurposeMode>(setting, ignoreCase: true));
 
     [Then(@"^the booking is charged to ""([^""]+)"" without purpose$")]
-    public async Task ChargedWithoutPurpose(string project)
+    public async Task ChargedWithoutPurpose(string budget)
     {
-        await SavedAndCharged(project);
-        Assert.Null((await BookingAsync(_booking!.Value)).ProjectPurpose);
+        await SavedAndCharged(budget);
+        Assert.Null((await BookingAsync(_booking!.Value)).BudgetPurpose);
     }
 
     [When(@"^""(\w+)"" books ""Laser cutter"" with total (\d+\.\d\d), charges it to ""([^""]+)"" and leaves the purpose empty$")]
-    public Task BooksWithoutPurpose(string userName, string total, string project) =>
-        BookAsync(userName, Amount(total), NextHour(), _next.AddHours(1), project, purpose: " ");
+    public Task BooksWithoutPurpose(string userName, string total, string budget) =>
+        BookAsync(userName, Amount(total), NextHour(), _next.AddHours(1), budget, purpose: " ");
 
     [Then(@"^the booking is rejected with a message at the purpose$")]
     public void RejectedAtPurpose()
     {
         ExpectBookingRejected(BookingProblemCode.PurposeRequired);
-        Assert.Contains(_bookingResult!.Problems, p => p.Field == BookingFields.ProjectPurpose);
+        Assert.Contains(_bookingResult!.Problems, p => p.Field == BookingFields.BudgetPurpose);
     }
 
     [When(@"^""(\w+)"" books ""Laser cutter"" with total (\d+\.\d\d) and charges it to ""([^""]+)"" with purpose ""([^""]+)""$")]
-    public Task BooksWithPurpose(string userName, string total, string project, string purpose) =>
-        BookAsync(userName, Amount(total), NextHour(), _next.AddHours(1), project, purpose);
+    public Task BooksWithPurpose(string userName, string total, string budget, string purpose) =>
+        BookAsync(userName, Amount(total), NextHour(), _next.AddHours(1), budget, purpose);
 
     [Then(@"^the booking is ""paid via ([^""]+)""$")]
-    public async Task BookingPaidVia(string project)
+    public async Task BookingPaidVia(string budget)
     {
         Assert.True(_bookingResult!.Succeeded, string.Join(", ", _bookingResult.Problems.Select(p => $"{p.Code} {p.Reason}")));
-        await ExpectPaidViaAsync(project, bookingId: _booking);
+        await ExpectPaidViaAsync(budget, bookingId: _booking);
     }
 
-    // --- Budget ---
+    // --- Amount ---
 
-    [Given(@"^""([^""]+)"" with budget (\d+\.\d\d) has charges of (\d+\.\d\d) and (\d+\.\d\d)$")]
+    [Given(@"^""([^""]+)"" with amount (\d+\.\d\d) has charges of (\d+\.\d\d) and (\d+\.\d\d)$")]
     public async Task WithTwoCharges(string name, string budget, string first, string second)
     {
         await WithCharges(name, budget, first);
         await ChargedAsync("jdoe", Amount(second), name);
     }
 
-    [Given(@"^""([^""]+)"" with budget (\d+\.\d\d) has charges of (\d+\.\d\d)$")]
+    [Given(@"^""([^""]+)"" with amount (\d+\.\d\d) has charges of (\d+\.\d\d)$")]
     public async Task WithCharges(string name, string budget, string first)
     {
-        await ProjectAsync(name, Amount(budget), members: ["jdoe"]);
+        await BudgetAsync(name, Amount(budget), members: ["jdoe"]);
         await ChargedAsync("jdoe", Amount(first), name);
     }
 
@@ -516,10 +516,10 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     }
 
     [When(@"^""(\w+)"" joins the waiting list of a workshop with fee (\d+\.\d\d) on ""([^""]+)""$")]
-    public async Task JoinsWaitingList(string userName, string fee, string project)
+    public async Task JoinsWaitingList(string userName, string fee, string budget)
     {
         await FullWorkshopAsync(Amount(fee));
-        await JoinWaitingListAsync(userName, project);
+        await JoinWaitingListAsync(userName, budget);
     }
 
     [Then(@"^""([^""]+)"" shows used (\d+\.\d\d), reserved (\d+\.\d\d) and remaining (\d+\.\d\d)$")]
@@ -529,13 +529,13 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
         Assert.Equal((Amount(used), Amount(reserved), Amount(remaining)), (balance.Used, balance.Reserved, balance.Remaining));
     }
 
-    [Given(@"^""([^""]+)"" with budget (\d+\.\d\d) has charges of (\d+\.\d\d) and the event ""([^""]+)"" on it$")]
+    [Given(@"^""([^""]+)"" with amount (\d+\.\d\d) has charges of (\d+\.\d\d) and the event ""([^""]+)"" on it$")]
     public async Task WithChargesAndEvent(string name, string budget, string charges, string eventName)
     {
-        await ProjectAsync(name, Amount(budget), members: ["jdoe", "admin"]);
+        await BudgetAsync(name, Amount(budget), members: ["jdoe", "admin"]);
         await ChargedAsync("jdoe", Amount(charges), name);
         _event = await driver.CreateEventAsync(new EventInput(eventName, null, driver.Day(1, 13), driver.Day(1, 14), 5, 30m,
-            await driver.AdminIdAsync(), [], new EventRegistrationInput(true), Project(name)));
+            await driver.AdminIdAsync(), [], new EventRegistrationInput(true), Budget(name)));
     }
 
     [When(@"^a participant's fee of (\d+\.\d\d) for ""([^""]+)"" is marked paid$")]
@@ -561,15 +561,15 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
 
     [Given(@"^""([^""]+)"" has (\d+\.\d\d) remaining and may (not be|be) overdrawn$")]
     public Task HasRemaining(string name, string remaining, string may) =>
-        ProjectAsync(name, Amount(remaining), members: ["jdoe"], mayOverdraw: may == "be");
+        BudgetAsync(name, Amount(remaining), members: ["jdoe"], mayOverdraw: may == "be");
 
     [When(@"^""(\w+)"" books with total (\d+\.\d\d) and charges it to ""([^""]+)""$")]
-    public Task BooksWithTotal(string userName, string total, string project) =>
-        BookAsync(userName, Amount(total), NextHour(), _next.AddHours(1), project);
+    public Task BooksWithTotal(string userName, string total, string budget) =>
+        BookAsync(userName, Amount(total), NextHour(), _next.AddHours(1), budget);
 
     [Then(@"^the booking is rejected with ""([^""]+): budget exceeded \(remaining (\d+\.\d\d)\)""$")]
-    public void RejectedBudget(string project, string remaining) =>
-        ExpectBookingRejected(BookingProblemCode.ProjectBudgetExceeded, project, Amount(remaining));
+    public void RejectedBudget(string budget, string remaining) =>
+        ExpectBookingRejected(BookingProblemCode.BudgetExceeded, budget, Amount(remaining));
 
     [Then(@"^the booking is saved and ""([^""]+)"" shows remaining (-?\d+\.\d\d)$")]
     public async Task SavedWithRemaining(string name, string remaining)
@@ -582,12 +582,12 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     // --- Waiting lists ---
 
     [Given(@"^""(\w+)"" waits for a workshop with fee (\d+\.\d\d) reserved on ""([^""]+)""$")]
-    public async Task WaitsReserved(string userName, string fee, string project)
+    public async Task WaitsReserved(string userName, string fee, string budget)
     {
-        await ProjectAsync(project, members: [userName]);
+        await BudgetAsync(budget, members: [userName]);
         await FullWorkshopAsync(Amount(fee));
-        await JoinWaitingListAsync(userName, project);
-        _before = await BalanceAsync(project);
+        await JoinWaitingListAsync(userName, budget);
+        _before = await BalanceAsync(budget);
         Assert.Equal(Amount(fee), _before.Reserved);
     }
 
@@ -600,10 +600,10 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     }
 
     [Then(@"^the registration of ""(\w+)"" is ""paid via ([^""]+)"" and ""\2"" shows (\d+\.\d\d) more used and (\d+\.\d\d) less reserved$")]
-    public async Task PromotedPaidVia(string userName, string project, string more, string less)
+    public async Task PromotedPaidVia(string userName, string budget, string more, string less)
     {
-        await ExpectPaidViaAsync(project, registrationId: (await RegistrationAsync(userName)).Id);
-        var balance = await BalanceAsync(project);
+        await ExpectPaidViaAsync(budget, registrationId: (await RegistrationAsync(userName)).Id);
+        var balance = await BalanceAsync(budget);
         Assert.Equal(_before!.Used + Amount(more), balance.Used);
         Assert.Equal(_before.Reserved - Amount(less), balance.Reserved);
     }
@@ -617,9 +617,9 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     }
 
     [Then(@"^""([^""]+)"" no longer reserves the (\d+\.\d\d)$")]
-    public async Task NoLongerReserves(string project, string amount)
+    public async Task NoLongerReserves(string budget, string amount)
     {
-        var balance = await BalanceAsync(project);
+        var balance = await BalanceAsync(budget);
         Assert.Equal(_before!.Reserved - Amount(amount), balance.Reserved);
         Assert.Equal(_before.Used, balance.Used);
     }
@@ -632,7 +632,7 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     public async Task RemainingAndCharged(string name, string remaining, string charged)
     {
         // 8.00 per hour: 1.5 hours make the charged 12.00.
-        await ProjectAsync(name, Amount(remaining) + Amount(charged), members: ["jdoe"]);
+        await BudgetAsync(name, Amount(remaining) + Amount(charged), members: ["jdoe"]);
         var start = driver.Day(0, 13);
         var result = await BookAsync("jdoe", Amount(charged) / 1.5m, start, start.AddHours(1.5), name);
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => $"{p.Code} {p.Reason}")));
@@ -644,8 +644,8 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
         await UserAsync(actor, Permissions.BookForOthers, Permissions.ViewBookings);
         var booking = await BookingAsync(_booking!.Value);
         var end = booking.Start.AddHours((double)(Amount(total) / booking.PricePerHour));
-        var request = new BookingRequest(booking.UserId!, booking.Start, end, booking.ResourceId, [], booking.Note, ProjectId: booking.ProjectId,
-            ProjectPurpose: booking.ProjectPurpose);
+        var request = new BookingRequest(booking.UserId!, booking.Start, end, booking.ResourceId, [], booking.Note, BudgetId: booking.BudgetId,
+            BudgetPurpose: booking.BudgetPurpose);
         _change = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(driver.Principal(actor), booking.Id, booking.ChangedAt, request));
         Assert.True(_change.Succeeded, string.Join(", ", _change.Problems.Select(p => $"{p.Code} {p.Reason} {p.Issue}")));
         Assert.Equal(Amount(total), (await BookingAsync(booking.Id)).Total);
@@ -654,25 +654,25 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     [Given(@"^""(\w+)"" has a booking charged to ""([^""]+)""$")]
     public async Task HasBookingCharged(string userName, string name)
     {
-        await ProjectAsync(name, members: [userName]);
+        await BudgetAsync(name, members: [userName]);
         await ChargedAsync(userName, 12m, name);
     }
 
     [When(@"^""(\w+)"" removes ""(\w+)"" from the members$")]
     public async Task RemovesMember(string actor, string userName)
     {
-        await UserAsync(actor, Permissions.ManageProjects);
+        await UserAsync(actor, Permissions.ManageBudgets);
         var id = driver.User(userName).Id;
         var result = await ChangeAsync(actor, "Drone prototype", i => i with { MemberIds = i.MemberIds.Where(m => m != id).ToList() });
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
     }
 
     [Then(@"^the booking is still charged to ""([^""]+)""$")]
-    public async Task StillCharged(string project)
+    public async Task StillCharged(string budget)
     {
-        Assert.Equal(Project(project), (await BookingAsync(_booking!.Value)).ProjectId);
-        await ExpectPaidViaAsync(project, bookingId: _booking);
-        Assert.Equal(12m, (await BalanceAsync(project)).Used);
+        Assert.Equal(Budget(budget), (await BookingAsync(_booking!.Value)).BudgetId);
+        await ExpectPaidViaAsync(budget, bookingId: _booking);
+        Assert.Equal(12m, (await BalanceAsync(budget)).Used);
     }
 
     [Given(@"^""(\w+)"" has a booking on (\d{4}-\d\d-\d\d) charged to ""([^""]+)"" with period (\d{4}-\d\d-\d\d) to (\d{4}-\d\d-\d\d)$")]
@@ -690,36 +690,36 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
         var booking = await BookingAsync(_booking!.Value);
         var start = Day(day).ToDateTime(TimeOnly.FromDateTime(booking.Start));
         var request = new BookingRequest(booking.UserId!, start, start + (booking.End - booking.Start), booking.ResourceId, [], booking.Note,
-            ProjectId: booking.ProjectId, ProjectPurpose: booking.ProjectPurpose);
+            BudgetId: booking.BudgetId, BudgetPurpose: booking.BudgetPurpose);
         BookingResult? result = null;
         await ActAsync(async () => result = await driver.WithAsync<BookingService, BookingResult>(s =>
             s.ChangeAsync(driver.Principal(actor), booking.Id, booking.ChangedAt, request)));
         _bookingResult = result;
     }
 
-    // --- Events on a project ---
+    // --- Events on a budget ---
 
     [When(@"^an event with responsible ""(\w+)"" is saved on ""([^""]+)""$")]
-    public async Task EventWithResponsible(string userName, string project)
+    public async Task EventWithResponsible(string userName, string budget)
     {
         await SetPriceAsync(10m);
         var input = new EventInput("Drone workshop", null, driver.Day(1, 13), driver.Day(1, 14), null, null, driver.User(userName).Id,
-            [new EventResourceInput(driver.Resource(Laser), EventResourceMode.Use, 1)], ProjectId: Project(project));
+            [new EventResourceInput(driver.Resource(Laser), EventResourceMode.Use, 1)], BudgetId: Budget(budget));
         await SaveEventAsync(SlotterDriver.AdminName, input);
     }
 
     [Then(@"^the save is rejected with ""([^""]+): not available""$")]
-    public void EventRejected(string project)
+    public void EventRejected(string budget)
     {
         Assert.False(_eventResult!.Succeeded, "The event was saved.");
-        Assert.Contains(_eventResult.Problems, p => p.Code == EventProblemCode.Project && p.Detail is { Code: BookingProblemCode.ProjectNotAvailable } d && d.Reason == project);
+        Assert.Contains(_eventResult.Problems, p => p.Code == EventProblemCode.Budget && p.Detail is { Code: BookingProblemCode.BudgetNotAvailable } d && d.Reason == budget);
     }
 
     [Given(@"^""(\w+)"" is a member of ""([^""]+)"" and ""Laser cutter"" costs (\d+\.\d\d) per hour$")]
     public async Task MemberAndPrice(string userName, string name, string price)
     {
         await UserAsync(userName, Permissions.ManageEvents, Permissions.BookResources);
-        await ProjectAsync(name, members: [userName]);
+        await BudgetAsync(name, members: [userName]);
         await SetPriceAsync(Amount(price));
     }
 
@@ -727,16 +727,16 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     public Task Costs(string price) => SetPriceAsync(Amount(price));
 
     [When(@"^""(\w+)"" saves the event ""([^""]+)"" Monday (\d\d):00–(\d\d):00 using ""Laser cutter"" on ""([^""]+)""$")]
-    public async Task SavesEventOnProject(string userName, string eventName, int from, int to, string project)
+    public async Task SavesEventOnBudget(string userName, string eventName, int from, int to, string budget)
     {
         var input = new EventInput(eventName, null, driver.Day(7, from), driver.Day(7, to), null, null, driver.User(userName).Id,
-            [new EventResourceInput(driver.Resource(Laser), EventResourceMode.Use, 1)], ProjectId: Project(project));
+            [new EventResourceInput(driver.Resource(Laser), EventResourceMode.Use, 1)], BudgetId: Budget(budget));
         var result = await SaveEventAsync(userName, input);
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => $"{p.Code} {p.Detail}")));
     }
 
-    [When(@"^an event Monday (\d\d):00–(\d\d):00 using ""Laser cutter"" is saved without project$")]
-    public async Task SavesEventWithoutProject(int from, int to)
+    [When(@"^an event Monday (\d\d):00–(\d\d):00 using ""Laser cutter"" is saved without budget$")]
+    public async Task SavesEventWithoutBudget(int from, int to)
     {
         var input = new EventInput("Drone workshop", null, driver.Day(7, from), driver.Day(7, to), null, null, await driver.AdminIdAsync(),
             [new EventResourceInput(driver.Resource(Laser), EventResourceMode.Use, 1)]);
@@ -745,12 +745,12 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     }
 
     [Then(@"^the event's booking has total (\d+\.\d\d) and is ""paid via ([^""]+)""$")]
-    public async Task EventBookingCharged(string total, string project)
+    public async Task EventBookingCharged(string total, string budget)
     {
         var booking = await EventBookingAsync();
         Assert.Equal(Amount(total), booking.Total);
-        Assert.Equal(Project(project), booking.ProjectId);
-        await ExpectPaidViaAsync(project, bookingId: booking.Id);
+        Assert.Equal(Budget(budget), booking.BudgetId);
+        await ExpectPaidViaAsync(budget, bookingId: booking.Id);
     }
 
     [Then(@"^the event's booking has total (\d+\.\d\d)$")]
@@ -758,7 +758,7 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     {
         var booking = await EventBookingAsync();
         Assert.Equal(Amount(total), booking.Total);
-        Assert.Null(booking.ProjectId);
+        Assert.Null(booking.BudgetId);
     }
 
     // --- Viewing ---
@@ -766,21 +766,21 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     [Given(@"^""(\w+)"" and ""(\w+)"" are members of ""([^""]+)"" and each has a charged booking$")]
     public async Task MembersWithBookings(string first, string second, string name)
     {
-        await ProjectAsync(name, members: [first, second]);
+        await BudgetAsync(name, members: [first, second]);
         await ChargedAsync(first, 12m, name);
         await ChargedAsync(second, 12m, name);
     }
 
-    [When(@"^""(\w+)"" opens the project$")]
-    public async Task OpensProject(string userName)
+    [When(@"^""(\w+)"" opens the budget$")]
+    public async Task OpensBudget(string userName)
     {
-        if (!_projects.ContainsKey("Drone prototype"))
+        if (!_budgets.ContainsKey("Drone prototype"))
         {
-            await ProjectAsync("Drone prototype", members: ["jdoe"]);
+            await BudgetAsync("Drone prototype", members: ["jdoe"]);
         }
 
-        _charges = await driver.WithAsync<ProjectService, List<ProjectChargeItem>?>(s =>
-            s.GetChargesAsync(driver.Principal(userName), Project("Drone prototype"), new ProjectChargeFilter()));
+        _charges = await driver.WithAsync<BudgetService, List<BudgetChargeItem>?>(s =>
+            s.GetChargesAsync(driver.Principal(userName), Budget("Drone prototype"), new BudgetChargeFilter()));
     }
 
     [Then(@"^the booking of ""(\w+)"" is listed and the booking of ""(\w+)"" is not$")]
@@ -795,21 +795,21 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     public async Task Stranger(string userName, string name)
     {
         await driver.CreateUserAsync(userName, [], act: false);
-        await ProjectAsync(name, members: ["jdoe"]);
+        await BudgetAsync(name, members: ["jdoe"]);
     }
 
     [Then(@"^""not found"" is shown$")]
     public async Task NotFound()
     {
         Assert.Null(_charges);
-        Assert.Null(await driver.WithAsync<ProjectService, ProjectDetails?>(s => s.GetAsync(driver.Principal("ben"), Project("Drone prototype"))));
+        Assert.Null(await driver.WithAsync<BudgetService, BudgetDetails?>(s => s.GetAsync(driver.Principal("ben"), Budget("Drone prototype"))));
     }
 
     [Given(@"^""(\w+)"" owns ""([^""]+)""$")]
     public async Task Owns(string userName, string name)
     {
         Assert.Equal("prof", userName);
-        await ProjectAsync(name);
+        await BudgetAsync(name);
     }
 
     [When(@"^an administrator deletes ""(\w+)""$")]
@@ -824,7 +824,7 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
     public async Task OwnerDeleted(string name)
     {
         var details = await DetailsAsync(name);
-        Assert.Null(details.Project.OwnerId);
+        Assert.Null(details.Budget.OwnerId);
         Assert.Null(details.Owner);
     }
 }
