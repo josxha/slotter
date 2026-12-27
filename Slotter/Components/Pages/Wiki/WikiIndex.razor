@@ -31,12 +31,9 @@ else if (results is not null)
     }
     else
     {
-        <MudList T="string" Dense="true" data-testid="wiki-results">
-            @foreach (var hit in results)
-            {
-                <MudListItem T="string" Href="@WikiText.Href(hit.Address)" Icon="@Icons.Material.Outlined.Article" Text="@hit.Title"/>
-            }
-        </MudList>
+        <div data-testid="wiki-results">
+            <WikiTree Nodes="WikiTree.Flat(results)"/>
+        </div>
     }
 }
 else if (tree.Count == 0)

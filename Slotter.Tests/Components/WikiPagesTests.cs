@@ -44,7 +44,7 @@ public sealed class WikiPagesTests : PageTestContext
     }
 
     private static string[] Links(IRenderedComponent<WikiIndex> page, string testId) =>
-        page.FindAll($"[data-testid='{testId}'] .mud-list-item-text").Select(i => i.TextContent.Trim()).ToArray();
+        page.FindAll($"[data-testid='{testId}'] a").Select(i => i.TextContent.Trim()).ToArray();
 
     [Fact]
     public async Task List_shows_the_tree_and_search_results()

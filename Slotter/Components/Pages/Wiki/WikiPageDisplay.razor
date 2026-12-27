@@ -44,12 +44,9 @@ else if (view is not null)
     @if (view.Children.Count > 0)
     {
         <MudText Typo="Typo.h6" Class="mt-6 no-print">@L["Wiki_ChildPages"]</MudText>
-        <MudList T="string" Dense="true" Class="no-print" data-testid="wiki-children">
-            @foreach (var child in view.Children)
-            {
-                <MudListItem T="string" Href="@WikiText.Href(child.Address)" Icon="@Icons.Material.Outlined.Article" Text="@child.Title"/>
-            }
-        </MudList>
+        <div class="no-print" data-testid="wiki-children">
+            <WikiTree Nodes="WikiTree.Flat(view.Children)"/>
+        </div>
     }
 }
 else

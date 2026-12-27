@@ -20,7 +20,7 @@ namespace Slotter.AcceptanceTests.Steps.Service;
 /// </summary>
 [Binding]
 [Scope(Feature = "backups")]
-public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, BackupData data, EmailTemplateSteps templates)
+public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, BackupData data, EmailTemplateSteps templates, WikiData wiki)
 {
     private const string Password = "a long backup password";
 
@@ -159,6 +159,38 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
         }
 
         await RestoreAsync([BackupSection.EmailTemplates]);
+    }
+
+    [Given(@"^the page ""([^""]+)"" with two versions, linked to ""([^""]+)""$")]
+    public async Task WikiPageWithVersions(string title, string resource)
+    {
+        await wiki.CreateAsync(title, "<p>Wear goggles</p>", resource: resource);
+        Assert.True((await wiki.ChangeAsync(title, p => p.Content = "<p>Wear goggles and gloves</p>")).Succeeded);
+    }
+
+    [When(@"^a backup of the section wiki is restored on another system$")]
+    public async Task WikiToOtherSystem()
+    {
+        await data.CreateAsync([BackupSection.Wiki]);
+        await data.FromOtherInstanceAsync();
+        await using (var db = await driver.DbAsync())
+        {
+            await db.WikiPages.ExecuteDeleteAsync();
+        }
+
+        await RestoreAsync([BackupSection.Wiki]);
+    }
+
+    [Then(@"^""([^""]+)"" exists there with both versions and the link to ""([^""]+)""$")]
+    public async Task WikiPageRestored(string title, string resource)
+    {
+        Assert.Null(_problem);
+        await using var db = await driver.DbAsync();
+        var page = await db.WikiPages.AsNoTracking().Include(p => p.Resources).SingleAsync(p => p.Title == title);
+        Assert.Equal("<p>Wear goggles and gloves</p>", page.Content);
+        Assert.Equal([driver.Resource(resource)], page.Resources.Select(r => r.ResourceId));
+        Assert.Equal(["<p>Wear goggles and gloves</p>", "<p>Wear goggles</p>"],
+            (await wiki.VersionsAsync(title)).Select(v => v.Content));
     }
 
     [Then(@"^the (English|German) ""([^""]+)"" template is customized there with the same subject, body and action label$")]
