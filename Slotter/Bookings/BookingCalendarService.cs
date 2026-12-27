@@ -315,8 +315,9 @@ public sealed class BookingCalendarService(
                     .Select(b => new BookedInterval(b.Start, b.End))
                     .ToList();
                 booked.AddRange(BlockedTimeQueries.Intervals(resourceBlocked, resource.Instances));
+                var latestStart = party.LatestStart(resource, now);
                 var freeSlots = slots
-                    .Select(s => CalendarLayout.IsFree(s, resource.SlotMinutes, resource.Instances, open[resource.Id], booked, now,
+                    .Select(s => (latestStart is null || s <= latestStart) && CalendarLayout.IsFree(s, resource.SlotMinutes, resource.Instances, open[resource.Id], booked, now,
                         party.IgnoresBuffers ? 0 : resource.BufferBeforeMinutes, party.IgnoresBuffers ? 0 : resource.BufferAfterMinutes))
                     .ToList();
 

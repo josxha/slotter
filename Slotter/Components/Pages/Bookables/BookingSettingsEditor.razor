@@ -26,6 +26,11 @@
                 @<DurationField @bind-Minutes="Model.Values.CancellationDeadlineMinutes" Label="@L["Res_Form_CancellationDeadline"]"
                                 HelperText="@L["Res_Form_CancellationDeadlineHelp"]" Clearable="true"
                                 Error="@HasError(ResourceFields.CancellationDeadline)" ErrorText="@ErrorText(ResourceFields.CancellationDeadline)"/>)
+            @Setting(ResourceOverrides.BookingHorizon, L["Res_Form_OverridesBookingHorizon"], L["Res_Form_BookingHorizon"],
+                Group?.Defaults.BookingHorizonMinutes is { } groupHorizon ? ResourceText.Duration(groupHorizon, L) : L["Res_Form_NoBookingHorizon"],
+                @<DurationField @bind-Minutes="Model.Values.BookingHorizonMinutes" Label="@L["Res_Form_BookingHorizon"]"
+                                HelperText="@L["Res_Form_BookingHorizonHelp"]" Clearable="true"
+                                Error="@HasError(ResourceFields.BookingHorizon)" ErrorText="@ErrorText(ResourceFields.BookingHorizon)"/>)
             @Setting(ResourceOverrides.Buffers, L["Res_Form_OverridesBuffers"], L["Res_Form_Buffers"],
                 $"{GroupDuration(Group?.Defaults.BufferBeforeMinutes)} / {GroupDuration(Group?.Defaults.BufferAfterMinutes)}",
                 @<MudGrid Spacing="2">

@@ -11,6 +11,12 @@ public enum BookingProblemCode
     ResourceRule,
     NoteTooLong,
     StartInPast,
+
+    /// <summary>
+    /// The start lies beyond the booking horizon; <see cref="BookingProblem.From"/> is the latest start, <see cref="BookingProblem.Count"/>
+    /// the horizon in minutes. A warning for holders of "Ignore booking horizon".
+    /// </summary>
+    BeyondHorizon,
     AttributeRequired,
     AttributeInvalid,
     AttributeTooLong,

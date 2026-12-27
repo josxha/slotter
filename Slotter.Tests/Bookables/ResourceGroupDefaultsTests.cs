@@ -54,6 +54,20 @@ public sealed class ResourceGroupDefaultsTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Booking_horizon_of_the_group_applies_until_a_resource_overrides_it_with_no_limit()
+    {
+        await InitAsync();
+        var group = await GroupAsync(g => g.Defaults.BookingHorizonMinutes = 10080);
+        var cutter = await InheritingAsync("Laser cutter", group);
+        var engraver = await InheritingAsync("Engraver", group, r => r.BookingHorizonMinutes = null);
+
+        Assert.Equal((10080, ResourceOverrides.None), ((await Resources.GetAsync(cutter))!.BookingHorizonMinutes, (await Resources.GetAsync(cutter))!.Overrides));
+        var overriding = (await Resources.GetAsync(engraver))!;
+        Assert.Equal(((int?)null, ResourceOverrides.BookingHorizon), (overriding.BookingHorizonMinutes, overriding.Overrides));
+        Assert.Null((await Groups.GetAsync(await GroupAsync(g => g.Name = "Printers")))!.Defaults.BookingHorizonMinutes);
+    }
+
+    [Fact]
     public async Task Cancellation_deadline_of_the_group_applies_to_an_inheriting_resource()
     {
         await InitAsync();

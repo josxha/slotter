@@ -271,6 +271,29 @@ public class ResourceRulesTests
         Assert.Equal(new object[] { TimeSpan.FromDays(365) }, issue.Args);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(525_601)]
+    public void Booking_horizon_out_of_range(int minutes)
+    {
+        var r = Valid();
+        r.BookingHorizonMinutes = minutes;
+        var issue = Assert.Single(ResourceRules.NormalizeAndValidate(r));
+        Assert.Equal((ResourceIssueCodes.BookingHorizonInvalid, ResourceFields.BookingHorizon), (issue.Code, issue.Field));
+        Assert.Equal(new object[] { TimeSpan.FromDays(365) }, issue.Args);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(1)]
+    [InlineData(525_600)]
+    public void Booking_horizon_may_be_empty_or_in_range(int? minutes)
+    {
+        var r = Valid();
+        r.BookingHorizonMinutes = minutes;
+        Assert.Empty(ResourceRules.NormalizeAndValidate(r));
+    }
+
     [Fact]
     public void Cancellation_deadline_defaults_to_one_day_and_may_be_empty()
     {

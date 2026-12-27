@@ -911,7 +911,7 @@ public sealed partial class BookingService(
     public async Task<RuleOverrides> GetOverridesAsync(ClaimsPrincipal actor, CancellationToken ct = default)
     {
         var booker = await resources.GetPartyAsync(UserId(actor), ct);
-        return new RuleOverrides(booker.IgnoresBuffers, booker.IgnoresMinimumDuration);
+        return new RuleOverrides(booker.IgnoresBuffers, booker.IgnoresMinimumDuration, booker.IgnoresBookingHorizon);
     }
 
     /// <summary>Null if <paramref name="actor"/> may not book for <paramref name="forUserId"/> at all.</summary>
@@ -919,7 +919,7 @@ public sealed partial class BookingService(
     {
         var actorId = UserId(actor);
         var booker = await resources.GetPartyAsync(actorId, ct);
-        var overrides = new RuleOverrides(booker.IgnoresBuffers, booker.IgnoresMinimumDuration);
+        var overrides = new RuleOverrides(booker.IgnoresBuffers, booker.IgnoresMinimumDuration, booker.IgnoresBookingHorizon);
         if (forUserId is null || forUserId == actorId)
         {
             return booker.IsAdministrator || booker.MayBookSelf ? new(booker, false, overrides) : null;
@@ -1102,6 +1102,13 @@ public sealed partial class BookingService(
         if (request.Start != unchangedStart && StartsInPast(request.Start, resource.SlotMinutes))
         {
             problems.Add(new(BookingProblemCode.StartInPast, Field: BookingFields.Interval));
+        }
+
+        if (request.Start != unchangedStart && resource.BookingHorizonMinutes is { } horizon && request.Start > clock.Now.AddMinutes(horizon))
+        {
+            var ignores = (await resources.GetPartyAsync(actorId, ct)).IgnoresBookingHorizon;
+            (ignores ? warnings : problems).Add(new(BookingProblemCode.BeyondHorizon, resource.LocalName(), Field: BookingFields.Interval,
+                From: clock.Now.AddMinutes(horizon), Count: horizon));
         }
 
         var fields = BookingFieldRules.For(resource, BookingFieldPhase.Booking);

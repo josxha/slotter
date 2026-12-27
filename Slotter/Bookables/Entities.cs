@@ -52,7 +52,10 @@ public enum ResourceOverrides
     /// <summary>Default schedule and role schedules together.</summary>
     OpeningHours = 128,
 
-    All = Price | SlotLength | MinDuration | EndRule | CancellationDeadline | Buffers | Access | OpeningHours,
+    /// <summary>How far ahead a booking may start.</summary>
+    BookingHorizon = 256,
+
+    All = Price | SlotLength | MinDuration | EndRule | CancellationDeadline | Buffers | Access | OpeningHours | BookingHorizon,
 
     /// <summary>
     /// Marks rows stored before group defaults existed (migration or older backup); <see cref="ResourceSettingsUpgrade"/> replaces it.
@@ -78,6 +81,9 @@ public class BookingSettings
 
     /// <summary>Minutes before the start until which users may cancel their own bookings. Null = users cannot cancel.</summary>
     public int? CancellationDeadlineMinutes { get; set; } = Resource.DefaultCancellationDeadlineMinutes;
+
+    /// <summary>Minutes after the current time until which a booking may start. Null = no limit.</summary>
+    public int? BookingHorizonMinutes { get; set; }
 
     /// <summary>Minutes kept free before each booking (setup). 0 = none.</summary>
     public int BufferBeforeMinutes { get; set; }
@@ -106,6 +112,7 @@ public class Resource : ITranslatable
     public const int MaxSlotMinutes = 1440;
     public const int DefaultCancellationDeadlineMinutes = 1440;
     public const int MaxCancellationDeadlineMinutes = 525_600;
+    public const int MaxBookingHorizonMinutes = 525_600;
     public const int MaxBufferMinutes = 1440;
 
     public int Id { get; set; }
@@ -216,6 +223,14 @@ public class Resource : ITranslatable
         set => SetOwn(ResourceOverrides.CancellationDeadline, s => s.CancellationDeadlineMinutes = value);
     }
 
+    /// <summary>Minutes after the current time until which a booking may start. Null = no limit.</summary>
+    [NotMapped]
+    public int? BookingHorizonMinutes
+    {
+        get => Source(ResourceOverrides.BookingHorizon).BookingHorizonMinutes;
+        set => SetOwn(ResourceOverrides.BookingHorizon, s => s.BookingHorizonMinutes = value);
+    }
+
     /// <summary>True: every signed-in user has booking access. False: only holders of <see cref="AccessRoleIds"/>.</summary>
     [NotMapped]
     public bool BookableByAll { get => Source(ResourceOverrides.Access).BookableByAll; set => SetOwn(ResourceOverrides.Access, s => s.BookableByAll = value); }
@@ -257,6 +272,7 @@ public class Resource : ITranslatable
         MinDurationMinutes = MinDurationMinutes,
         EndRule = EndRule,
         CancellationDeadlineMinutes = CancellationDeadlineMinutes,
+        BookingHorizonMinutes = BookingHorizonMinutes,
         BufferBeforeMinutes = BufferBeforeMinutes,
         BufferAfterMinutes = BufferAfterMinutes,
         BookableByAll = BookableByAll,
@@ -298,6 +314,11 @@ public class Resource : ITranslatable
         if (!Has(ResourceOverrides.CancellationDeadline))
         {
             Own.CancellationDeadlineMinutes = defaults.CancellationDeadlineMinutes;
+        }
+
+        if (!Has(ResourceOverrides.BookingHorizon))
+        {
+            Own.BookingHorizonMinutes = defaults.BookingHorizonMinutes;
         }
 
         if (!Has(ResourceOverrides.Buffers))

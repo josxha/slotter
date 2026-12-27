@@ -45,7 +45,7 @@ public sealed record CalendarEntry(DateTime Start, DateTime End, CalendarEntryKi
 /// <param name="CanBook">The viewer may book the resource for themselves.</param>
 /// <param name="Closed">Periods of the shown range outside the opening hours that apply to the viewer.</param>
 /// <param name="Slots">Slot starts of the resource's grid within the shown range; empty unless <paramref name="CanBook"/>.</param>
-/// <param name="FreeSlots">Per entry of <paramref name="Slots"/>: open, not ended and with a free instance.</param>
+/// <param name="FreeSlots">Per entry of <paramref name="Slots"/>: open, not ended, within the viewer's booking horizon and with a free instance.</param>
 /// <param name="Highlights">Open hours of the resource's schedules that have a colour, for any role.</param>
 public sealed record CalendarResource(
     int Id,
