@@ -2531,6 +2531,9 @@ your booking was cancelled.
   <data name="Booking_Cancelled" xml:space="preserve">
     <value>Booking cancelled.</value>
   </data>
+  <data name="Booking_CancelledAutomaticallyInfo" xml:space="preserve">
+    <value>Cancelled automatically on {0}: the event did not reach its minimum number of participants.</value>
+  </data>
   <data name="Booking_CancelledInfo" xml:space="preserve">
     <value>Cancelled on {0} by {1}.</value>
   </data>
@@ -6104,6 +6107,54 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="Field_Col_Label" xml:space="preserve">
     <value>Label</value>
+  </data>
+  <data name="Event_Problem_MinimumNeedsPlaces" xml:space="preserve">
+    <value>A minimum needs at least 2 places.</value>
+  </data>
+  <data name="Event_Problem_MinimumOutOfRange" xml:space="preserve">
+    <value>Enter a number from 1 to {0}, below the places.</value>
+  </data>
+  <data name="Event_Problem_DeadlineRequired" xml:space="preserve">
+    <value>Enter the deadline.</value>
+  </data>
+  <data name="Event_Problem_DeadlineOutOfRange" xml:space="preserve">
+    <value>Enter a number from 1 to {0}.</value>
+  </data>
+  <data name="Event_Problem_DeadlinePassed" xml:space="preserve">
+    <value>This deadline has already passed.</value>
+  </data>
+  <data name="Event_Problem_MinimumWithoutRegistration" xml:space="preserve">
+    <value>A minimum number of participants needs registration.</value>
+  </data>
+  <data name="Event_Field_Minimum" xml:space="preserve">
+    <value>Minimum participants</value>
+  </data>
+  <data name="Event_MinimumHelp" xml:space="preserve">
+    <value>Cancelled automatically if fewer are registered by the deadline</value>
+  </data>
+  <data name="Event_Field_MinimumLead" xml:space="preserve">
+    <value>Deadline before the start</value>
+  </data>
+  <data name="Event_MinimumLeadHelp" xml:space="preserve">
+    <value>The minimum is checked this long before the start</value>
+  </data>
+  <data name="Event_MinimumNotReached" xml:space="preserve">
+    <value>Minimum number of participants not reached</value>
+  </data>
+  <data name="Event_MinimumNote" xml:space="preserve">
+    <value>At least {0} participants by {1}, otherwise the event is cancelled</value>
+  </data>
+  <data name="Event_History_Minimum" xml:space="preserve">
+    <value>Minimum {0} participants, deadline {1} before the start</value>
+  </data>
+  <data name="Event_History_Automatic" xml:space="preserve">
+    <value>automatic</value>
+  </data>
+  <data name="Email_EventCancelled_Automatically" xml:space="preserve">
+    <value>Cancelled automatically</value>
+  </data>
+  <data name="Event_Resources_EventCancelledAutomatically" xml:space="preserve">
+    <value>The event {Subject} ({Interval}) was cancelled automatically: minimum number of participants not reached</value>
   </data>
   <data name="Permission_ViewAsRoles" xml:space="preserve">
     <value>View as roles</value>

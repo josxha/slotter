@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261227232920_AddBookingHorizon")]
+[Migration("20261227235136_AddBookingHorizon")]
 partial class AddBookingHorizon
 {
     /// <inheritdoc />
@@ -1460,6 +1460,9 @@ partial class AddBookingHorizon
                 b.Property<DateTime?>("CancelledAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<bool>("CancelledAutomatically")
+                    .HasColumnType("boolean");
+
                 b.Property<string>("CancelledById")
                     .HasColumnType("text");
 
@@ -1482,6 +1485,19 @@ partial class AddBookingHorizon
                 b.Property<decimal?>("Fee")
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
+
+                b.Property<DateTime?>("MinimumCheckedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("MinimumLeadAmount")
+                    .HasColumnType("integer");
+
+                b.Property<string>("MinimumLeadUnit")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<int?>("MinimumParticipants")
+                    .HasColumnType("integer");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -1767,6 +1783,16 @@ partial class AddBookingHorizon
                 b.Property<decimal?>("Fee")
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
+
+                b.Property<int?>("MinimumLeadAmount")
+                    .HasColumnType("integer");
+
+                b.Property<string>("MinimumLeadUnit")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<int?>("MinimumParticipants")
+                    .HasColumnType("integer");
 
                 b.Property<string>("Name")
                     .IsRequired()

@@ -1,3 +1,4 @@
+using Slotter.Time;
 using Slotter.Bookables;
 using Slotter.Events;
 
@@ -18,5 +19,22 @@ public class EventHistoryTests
         ]);
 
         Assert.Equal(["use:all:laser cutter", "use:2:Prusa MK4", "block:1:Prusa MK4"], lines);
+    }
+
+    [Fact]
+    public void Registration_lines_hold_the_minimum()
+    {
+        var ev = new Event
+        {
+            RegistrationEnabled = true, RegistrationAccess = EventRegistrationAccess.AllUsers, MinimumParticipants = 4, MinimumLeadAmount = 2,
+            MinimumLeadUnit = TimeUnit.Days,
+        };
+
+        var lines = EventHistory.RegistrationLines(ev, null);
+
+        Assert.Equal(["on", "all", "minimum:4:2:Days"], lines);
+        Assert.Equal((4, new EventLead(2, TimeUnit.Days)), EventHistory.ParseMinimumLine(lines[2]));
+        Assert.Null(EventHistory.ParseMinimumLine("minimum:x:2:Days"));
+        Assert.Null(EventHistory.ParseMinimumLine("role:minimum"));
     }
 }

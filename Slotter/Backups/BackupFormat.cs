@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 15;
+    public const int CurrentVersion = 16;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version; new instances on each access, as a step may keep state while one backup is read.</summary>
-    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade(), new AddBookingHorizonUpgrade()];
+    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade(), new AddEventMinimumParticipantsUpgrade(), new AddBookingHorizonUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -444,10 +444,21 @@ public sealed class AddBudgetsUpgrade : IBackupUpgrade
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }
 
-/// <summary>Version 14 → 15: resource groups and resources got a nullable booking horizon that restores as null (no limit).</summary>
-public sealed class AddBookingHorizonUpgrade : IBackupUpgrade
+/// <summary>
+/// Version 14 → 15: minimum number of participants; events and event templates got nullable minimum columns and events the flag of an
+/// automatic cancellation, which restore as null and false.
+/// </summary>
+public sealed class AddEventMinimumParticipantsUpgrade : IBackupUpgrade
 {
     public int FromVersion => 14;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+}
+
+/// <summary>Version 15 → 16: resource groups and resources got a nullable booking horizon that restores as null (no limit).</summary>
+public sealed class AddBookingHorizonUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 15;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }

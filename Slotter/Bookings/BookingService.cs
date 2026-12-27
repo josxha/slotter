@@ -77,7 +77,8 @@ public sealed record BookingDetails(
     EventLink? Event = null,
     BookingCompletion? Completion = null,
     BookingPayment? Payment = null,
-    bool CanSetPayment = false)
+    bool CanSetPayment = false,
+    bool CancelledAutomatically = false)
 {
     public BookingCompletion Completion { get; init; } = Completion ?? BookingCompletion.None;
 
@@ -102,8 +103,12 @@ public sealed record PaymentBudget(int Id, string Name, decimal Remaining, bool 
 /// <summary>The event a booking belongs to.</summary>
 public sealed record EventLink(int Id, string Name);
 
-/// <summary>A history entry; <see cref="Actor"/> is null after the account was deleted.</summary>
-public sealed record BookingHistoryEntry(int Id, DateTime At, BookingPerson? Actor, BookingChangeKind Kind, IReadOnlyList<BookingFieldChange> Fields);
+/// <summary>
+/// A history entry; <see cref="Actor"/> is null after the account was deleted, or when the entry was <see cref="Automatic"/>
+/// (cancelled with its event because the event's minimum of participants was not reached).
+/// </summary>
+public sealed record BookingHistoryEntry(int Id, DateTime At, BookingPerson? Actor, BookingChangeKind Kind, IReadOnlyList<BookingFieldChange> Fields,
+    bool Automatic = false);
 
 /// <summary>Filter of the list of all bookings. Dates are local days; null = no limit.</summary>
 /// <param name="Payment">Only bookings with a total above 0 and this payment status; null = all.</param>
@@ -467,7 +472,7 @@ public sealed partial class BookingService(
     /// cancelled, missing ones are added with price 0 and without reminder. Each change gets a history entry; nothing is recorded or
     /// emailed. Returns the active bookings; the caller saves and commits.
     /// </summary>
-    internal async Task<List<Booking>> SyncEventBookingsAsync(ApplicationDbContext db, int eventId, string actorId,
+    internal async Task<List<Booking>> SyncEventBookingsAsync(ApplicationDbContext db, int eventId, string? actorId,
         DateTime start, DateTime end, IReadOnlyDictionary<int, int> counts, CancellationToken ct, int? budgetId = null)
     {
         var existing = await db.Bookings
@@ -686,6 +691,9 @@ public sealed partial class BookingService(
             [booking.UserId, booking.BookedById, booking.CancelledById, booking.ChangedById, payment?.ById, .. history.Select(c => c.ActorId)], ct);
         var now = clock.Now;
         var link = (await EventLinksAsync(db, [booking.EventId], ct)).GetValueOrDefault(booking.EventId ?? 0);
+        // Bookings of an event cancelled below its minimum are cancelled without an acting user.
+        var automatic = booking is { EventId: { } eventId, CancelledAt: not null, CancelledById: null }
+            && await db.Events.AnyAsync(e => e.Id == eventId && e.CancelledAutomatically, ct);
         return new BookingDetails(
             booking,
             people.GetValueOrDefault(booking.UserId ?? ""),
@@ -698,14 +706,16 @@ public sealed partial class BookingService(
             booking.EventId is null && BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, now) is null
                 && booking.UserId is not null,
             booking.EventId is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadline) : null,
-            history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields)).ToList(),
+            history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields,
+                automatic && c.ActorId is null && c.Kind == BookingChangeKind.Cancelled)).ToList(),
             link,
             await CompletionAsync(db, who, booking, userOf, ct),
             booking.Total > 0
                 ? new BookingPayment(payment?.Status ?? PaymentStatus.NotPaid, payment?.At, people.GetValueOrDefault(payment?.ById ?? ""),
                     booking.BudgetId is { } budgetId ? (await BudgetCharges.NamesAsync(db, [budgetId], ct)).GetValueOrDefault(budgetId) : null)
                 : null,
-            booking.Total > 0 && who.IsStaff && booking.BudgetId is null);
+            booking.Total > 0 && who.IsStaff && booking.BudgetId is null,
+            automatic);
     }
 
     /// <summary>Bookings for <paramref name="actor"/> that have not ended, by start.</summary>
@@ -1407,7 +1417,7 @@ public sealed partial class BookingService(
             ? await db.Events.Where(e => e.Id == eventId).Select(e => e.ResponsibleUserId).FirstOrDefaultAsync(ct)
             : booking.UserId;
 
-    private BookingChange Entry(int bookingId, string actorId, BookingChangeKind kind, List<BookingFieldChange>? fields = null) =>
+    private BookingChange Entry(int bookingId, string? actorId, BookingChangeKind kind, List<BookingFieldChange>? fields = null) =>
         new() { BookingId = bookingId, At = clock.UtcNow, ActorId = actorId, Kind = kind, Fields = fields ?? [] };
 
     private static void Sort(Booking booking)

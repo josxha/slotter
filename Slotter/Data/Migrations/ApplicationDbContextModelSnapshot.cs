@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227232920_AddBookingHorizon";
+    public override string LastMigrationId => "20261227235136_AddBookingHorizon";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1462,6 +1462,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("CancelledAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<bool>("CancelledAutomatically")
+                    .HasColumnType("boolean");
+
                 b.Property<string>("CancelledById")
                     .HasColumnType("text");
 
@@ -1484,6 +1487,19 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal?>("Fee")
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
+
+                b.Property<DateTime?>("MinimumCheckedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("MinimumLeadAmount")
+                    .HasColumnType("integer");
+
+                b.Property<string>("MinimumLeadUnit")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<int?>("MinimumParticipants")
+                    .HasColumnType("integer");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -1769,6 +1785,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal?>("Fee")
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
+
+                b.Property<int?>("MinimumLeadAmount")
+                    .HasColumnType("integer");
+
+                b.Property<string>("MinimumLeadUnit")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<int?>("MinimumParticipants")
+                    .HasColumnType("integer");
 
                 b.Property<string>("Name")
                     .IsRequired()
