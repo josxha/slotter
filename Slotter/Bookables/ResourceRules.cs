@@ -52,6 +52,9 @@ public static class ResourceIssueCodes
     public const string FieldMaxLengthOutOfRange = "FieldMaxLengthOutOfRange";
     public const string FieldChoicesInvalid = "FieldChoicesInvalid";
     public const string FieldUrlInvalid = "FieldUrlInvalid";
+    public const string FieldAssignedTwice = "FieldAssignedTwice";
+    public const string FieldNotFound = "FieldNotFound";
+    public const string FieldInUse = "FieldInUse";
 }
 
 public static class ResourceFields
@@ -235,7 +238,7 @@ public static class ResourceRules
             }
         }
 
-        issues.AddRange(ResourceFields.Issues(Bookings.BookingFieldRules.NormalizeAndValidate(r.BookingFields)));
+        issues.AddRange(ResourceFields.Issues(Bookings.BookingFieldRules.NormalizeAndValidate(r.FieldAssignments)));
 
         var seenOptions = new HashSet<int>();
         for (var i = 0; i < r.Options.Count; i++)

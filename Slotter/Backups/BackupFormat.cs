@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 9;
+    public const int CurrentVersion = 10;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version.</summary>
-    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade()];
+    public static readonly IReadOnlyList<IBackupUpgrade> Upgrades = [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -318,5 +318,35 @@ public sealed class AddContentTranslationsUpgrade : IBackupUpgrade
         }
 
         return [record with { Row = row }];
+    }
+}
+
+/// <summary>
+/// Version 10 defines booking fields once and assigns them with <c>BookingFieldAssignments</c>. Each field row of version 9 becomes a field
+/// without owner, position and "required", and an assignment to its former resource or group with the field's id. Identical fields are not
+/// merged as the database migration does: each keeps its own id, so answers in the same backup stay linked.
+/// </summary>
+public sealed class SharedBookingFieldsUpgrade : IBackupUpgrade
+{
+    private static readonly string[] AssignmentColumns = ["ResourceId", "ResourceGroupId", "Position", "Required"];
+
+    public int FromVersion => 9;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
+    {
+        if (record.Table != "BookingFields")
+        {
+            return [record];
+        }
+
+        var field = record.Row.DeepClone().AsObject();
+        var assignment = new JsonObject { ["Id"] = field["Id"]?.DeepClone(), ["FieldId"] = field["Id"]?.DeepClone() };
+        foreach (var column in AssignmentColumns)
+        {
+            assignment[column] = field[column]?.DeepClone();
+            field.Remove(column);
+        }
+
+        return [record with { Row = field }, new BackupRecord("BookingFieldAssignments", assignment)];
     }
 }

@@ -19,11 +19,11 @@ New `BookingFieldAssignment` (Id, FieldId, ResourceId?, ResourceGroupId?, Positi
 Alternative: many-to-many without payload. Rejected: required and order are per assignment.
 
 ### Resolved fields for the booking rules
-`BookingFieldRules.For(resource, phase)` returns `ResolvedField(BookingField Field, bool Required)`: group assignments by position, then resource assignments by position; a field in both appears once at the group position, `Required = group || resource`. `Definition`, `Check`, `Resolve`, `AnsweredBy` take resolved fields. Keys stay `field:<fieldId>`, so stored answers, inputs and history keep working.
-Alternative: copy `Required` into a non-mapped property of `BookingField`. Rejected: mutates tracked entities depending on context.
+`BookingFieldRules.For(resource, phase)` returns copies of the assigned fields: group assignments by position, then resource assignments by position; a field in both appears once at the group position. Each copy carries `Required = group || resource` in a property EF Core ignores (`BookingField.WithRequired`), so `Definition`, `Check`, `Resolve` and `AnsweredBy` keep their signatures. The copies are new objects; tracked entities are not changed. Keys stay `field:<fieldId>`, so stored answers, inputs and history keep working.
+Alternative: a `ResolvedField(BookingField, bool Required)` record. Rejected: changes every caller of the rules for the same result.
 
 ### Services and pages
-`BookingFieldService` (list with usage, get, save, delete with usage check, copy) under the write lock, events `FieldCreated`, `FieldChanged`, `FieldDeleted` in the resources category (like `GroupCreated`). Validation moves from `NormalizeAndValidate(list)` to a per-field check plus an assignment check (max 20, no duplicates, no required checklist). Pages `BookingFieldList.razor` (`/booking-fields`) and `BookingFieldEdit.razor` (`/booking-fields/new`, `/{id}`), reusing the single-field editor part of `FieldListEditor`. Resource and group forms get an assignment list (autocomplete over the field list, required switch, reorder, remove) and "New booking field" rows saved in the same transaction, like `NewOptionRows`.
+`BookingFieldService` (list with usage, get, save, delete with usage check, copy) under the write lock, events `FieldCreated`, `FieldChanged`, `FieldDeleted` in the resources category (like `GroupCreated`). Validation moves from `NormalizeAndValidate(list)` to a per-field check plus an assignment check (max 20, no duplicates, no required checklist). Pages `BookingFieldList.razor` (`/booking-fields`) and `BookingFieldEdit.razor` (`/booking-fields/new`, `/{id}`), reusing the single-field editor part of `FieldListEditor`. Resource and group forms get an assignment list (select from the field list, labelled "Label (type, phase)" so equal labels can be told apart; required switch, reorder, remove) and "New booking field" rows saved in the same transaction, like `NewOptionRows`.
 
 ### Statistics
 Collect field ids assigned to the scope's groups and resources, one dimension per field. Label = field label; if two dimensions share a label, append the sorted, localized owner names. Dimension keys stay `field:<id>`, so saved URLs of shared fields keep working after the migration only where the id survived (see Risks).
@@ -32,7 +32,7 @@ Collect field ids assigned to the scope's groups and resources, one dimension pe
 One EF migration: create `BookingFieldAssignments`, insert one assignment per old row (owner, position, required), then merge duplicates: group old rows by (label, type, max length, choices JSON, url, phase, filled by), keep the lowest id, repoint assignments and `BookingFieldValues.FieldId` to it, delete the others; then drop the old columns. Written in SQL inside the migration. Two identical fields on the same owner become one assignment (kept at the first position, required if either was).
 
 ### Backups
-Format version 10: section resources holds `BookingFields` without owner columns and `BookingFieldAssignments`. Upgrade step 9 → 10 applies the same split and merge to backup records in memory.
+Format version 10: section resources holds `BookingFields` without owner columns and `BookingFieldAssignments`. Upgrade step 9 → 10 splits each old field record into a field and an assignment with the same id. It does not merge identical fields: upgrade steps work one record at a time, and a restored version-9 backup gets the same fields it had before, each assigned once.
 
 ### Copy a resource
 `Resource.CopyAsNew` copies assignments, not fields.

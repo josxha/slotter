@@ -25,7 +25,7 @@ The resource form and the group form SHALL offer a list of assigned booking fiel
 
 #### Scenario: Add a field to a resource
 - **GIVEN** the text field "Cost centre" asked when booking exists
-- **WHEN** the user assigns "Cost centre" as required to "Laser cutter" and saves
+- **WHEN** the user assigns the field "Cost centre" as required to "Laser cutter" and saves
 - **THEN** booking "Laser cutter" asks for "Cost centre"
 
 ## ADDED Requirements
@@ -38,7 +38,7 @@ The resource form and the group form SHALL offer "New booking field", which adds
 - **THEN** the field "Paid by" exists in the field list
 - **AND** "Wood shop" has "Paid by" assigned
 
-#### Scenario: Leave without saving
+#### Scenario: Leave the group form without saving
 - **WHEN** the user adds the new field "Paid by" to group "Wood shop"
 - **AND** the user leaves the group form without saving
 - **THEN** no field "Paid by" exists

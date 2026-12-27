@@ -24,71 +24,93 @@ public static class BookingFieldRules
     /// <summary>Key of a field in <see cref="BookingRequest.Fields"/> and in problem fields; cannot clash with attribute keys.</summary>
     public static string Key(BookingField field) => KeyPrefix + field.Id.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>Trims and normalizes <paramref name="fields"/> in place and sets the positions, then validates them.</summary>
-    public static List<BookingFieldIssue> NormalizeAndValidate(IList<BookingField> fields)
+    /// <summary>Trims and normalizes <paramref name="f"/> in place, then returns its issue codes (<see cref="ResourceIssueCodes"/>).</summary>
+    public static List<string> NormalizeAndValidate(BookingField f)
+    {
+        var issues = new List<string>();
+        f.Label = f.Label.Trim();
+        f.Url = BookingAttributeRules.Clean(f.Url);
+        f.Choices = f.Type is BookingAttributeType.Select or BookingAttributeType.Checklist
+            ? f.Choices.Select(c => c.Trim()).Where(c => c.Length > 0).ToList()
+            : [];
+        if (f.Type != BookingAttributeType.Text)
+        {
+            f.MaxLength = BookingAttributeDefinition.DefaultMaxLength;
+        }
+
+        if (f.Phase == BookingFieldPhase.Booking)
+        {
+            f.FilledBy = BookingFieldFilledBy.User;
+        }
+
+        if (f.Label.Length == 0)
+        {
+            issues.Add(ResourceIssueCodes.FieldLabelRequired);
+        }
+        else if (f.Label.Length > BookingField.LabelMaxLength)
+        {
+            issues.Add(ResourceIssueCodes.FieldLabelTooLong);
+        }
+
+        if (!Enum.IsDefined(f.Type) || !Enum.IsDefined(f.Phase) || !Enum.IsDefined(f.FilledBy)
+            || (f.Type == BookingAttributeType.Checklist && f.Phase != BookingFieldPhase.Feedback))
+        {
+            issues.Add(ResourceIssueCodes.FieldTypeInvalid);
+        }
+
+        if (f.Type == BookingAttributeType.Text && f.MaxLength is < 1 or > BookingField.MaxTextLength)
+        {
+            issues.Add(ResourceIssueCodes.FieldMaxLengthOutOfRange);
+        }
+
+        var max = f.Type == BookingAttributeType.Checklist ? BookingField.MaxChecklistItems : BookingField.MaxChoices;
+        if (f.Type is BookingAttributeType.Select or BookingAttributeType.Checklist
+            && (f.Choices.Count == 0 || f.Choices.Count > max || f.Choices.Distinct(StringComparer.Ordinal).Count() != f.Choices.Count
+                || f.Choices.Any(c => c.Length > BookingField.LabelMaxLength)))
+        {
+            issues.Add(ResourceIssueCodes.FieldChoicesInvalid);
+        }
+
+        if (f.Url is { } url && (url.Length > BookingField.UrlMaxLength || !Uri.TryCreate(url, UriKind.Absolute, out var uri)
+                                 || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)))
+        {
+            issues.Add(ResourceIssueCodes.FieldUrlInvalid);
+        }
+
+        return issues;
+    }
+
+    /// <summary>
+    /// Sets the positions of <paramref name="assignments"/>, normalizes and checks new fields (<see cref="BookingFieldAssignment.Field"/>
+    /// with id 0) and checks the list: at most <see cref="BookingField.MaxCount"/>, each existing field once. "Required" is cleared for
+    /// checklists whose field is loaded.
+    /// </summary>
+    public static List<BookingFieldIssue> NormalizeAndValidate(IList<BookingFieldAssignment> assignments)
     {
         var issues = new List<BookingFieldIssue>();
-        if (fields.Count > BookingField.MaxCount)
+        if (assignments.Count > BookingField.MaxCount)
         {
             issues.Add(new(-1, ResourceIssueCodes.FieldsTooMany));
         }
 
-        for (var i = 0; i < fields.Count; i++)
+        var seen = new HashSet<int>();
+        for (var i = 0; i < assignments.Count; i++)
         {
-            var f = fields[i];
-            f.Position = i + 1;
-            f.Label = f.Label.Trim();
-            f.Url = BookingAttributeRules.Clean(f.Url);
-            f.Choices = f.Type is BookingAttributeType.Select or BookingAttributeType.Checklist
-                ? f.Choices.Select(c => c.Trim()).Where(c => c.Length > 0).ToList()
-                : [];
-            if (f.Type != BookingAttributeType.Text)
+            var a = assignments[i];
+            a.Position = i + 1;
+            if (a.Field is { Id: 0 } created)
             {
-                f.MaxLength = BookingAttributeDefinition.DefaultMaxLength;
+                a.FieldId = 0;
+                issues.AddRange(NormalizeAndValidate(created).Select(code => new BookingFieldIssue(i, code)));
+            }
+            else if (a.FieldId == 0 || !seen.Add(a.FieldId))
+            {
+                issues.Add(new(i, a.FieldId == 0 ? ResourceIssueCodes.FieldNotFound : ResourceIssueCodes.FieldAssignedTwice));
             }
 
-            if (f.Type == BookingAttributeType.Checklist)
+            if (a.Field?.Type == BookingAttributeType.Checklist)
             {
-                f.Required = false;
-            }
-
-            if (f.Phase == BookingFieldPhase.Booking)
-            {
-                f.FilledBy = BookingFieldFilledBy.User;
-            }
-
-            if (f.Label.Length == 0)
-            {
-                issues.Add(new(i, ResourceIssueCodes.FieldLabelRequired));
-            }
-            else if (f.Label.Length > BookingField.LabelMaxLength)
-            {
-                issues.Add(new(i, ResourceIssueCodes.FieldLabelTooLong));
-            }
-
-            if (!Enum.IsDefined(f.Type) || !Enum.IsDefined(f.Phase) || !Enum.IsDefined(f.FilledBy)
-                || (f.Type == BookingAttributeType.Checklist && f.Phase != BookingFieldPhase.Feedback))
-            {
-                issues.Add(new(i, ResourceIssueCodes.FieldTypeInvalid));
-            }
-
-            if (f.Type == BookingAttributeType.Text && f.MaxLength is < 1 or > BookingField.MaxTextLength)
-            {
-                issues.Add(new(i, ResourceIssueCodes.FieldMaxLengthOutOfRange));
-            }
-
-            var max = f.Type == BookingAttributeType.Checklist ? BookingField.MaxChecklistItems : BookingField.MaxChoices;
-            if (f.Type is BookingAttributeType.Select or BookingAttributeType.Checklist
-                && (f.Choices.Count == 0 || f.Choices.Count > max || f.Choices.Distinct(StringComparer.Ordinal).Count() != f.Choices.Count
-                    || f.Choices.Any(c => c.Length > BookingField.LabelMaxLength)))
-            {
-                issues.Add(new(i, ResourceIssueCodes.FieldChoicesInvalid));
-            }
-
-            if (f.Url is { } url && (url.Length > BookingField.UrlMaxLength || !Uri.TryCreate(url, UriKind.Absolute, out var uri)
-                                     || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)))
-            {
-                issues.Add(new(i, ResourceIssueCodes.FieldUrlInvalid));
+                a.Required = false;
             }
         }
 
@@ -97,12 +119,19 @@ public static class BookingFieldRules
 
     /// <summary>
     /// Fields of <paramref name="phase"/> for a booking of <paramref name="resource"/>: the fields of its group, then its own, each by
-    /// position. Expects <see cref="Resource.BookingFields"/> and the group's fields loaded.
+    /// position, as copies with "required" of the assignment. A field assigned to both is listed once, at the group's position, and
+    /// required if either assignment is. Expects the assignments of the resource and its group loaded with their fields.
     /// </summary>
-    public static List<BookingField> For(Resource resource, BookingFieldPhase phase) =>
-        (resource.Group?.BookingFields ?? []).Where(f => f.Phase == phase).OrderBy(f => f.Position)
-            .Concat(resource.BookingFields.Where(f => f.Phase == phase).OrderBy(f => f.Position))
+    public static List<BookingField> For(Resource resource, BookingFieldPhase phase)
+    {
+        var assignments = (resource.Group?.FieldAssignments ?? []).OrderBy(a => a.Position)
+            .Concat(resource.FieldAssignments.OrderBy(a => a.Position))
+            .Where(a => a.Field?.Phase == phase)
             .ToList();
+        return assignments.GroupBy(a => a.FieldId)
+            .Select(g => g.First().Field!.WithRequired(g.Any(a => a.Required)))
+            .ToList();
+    }
 
     /// <summary>
     /// Feedback fields <paramref name="giver"/> answers: for the user "user", "both" and "either", for staff "staff", "both" and "either".
@@ -334,29 +363,29 @@ public static class BookingFieldRules
     private static List<string> Checked(BookingFieldValue value) => BookingAttributeRules.ChecklistItems(value.Value) ?? [];
 }
 
-/// <summary>Brings stored field definitions in line with edited ones, keeping ids so stored answers stay linked.</summary>
+/// <summary>Brings stored field assignments in line with edited ones.</summary>
 public static class BookingFieldSync
 {
     /// <summary>
-    /// Updates rows of <paramref name="to"/> with the same id, adds new ones (id 0 or unknown) and removes the others. Returns the removed
-    /// rows, which the caller deletes: a field belongs to a resource or a group, so removing it from the list alone would orphan it.
+    /// Updates the assignment of each field in <paramref name="to"/> that is still in <paramref name="from"/>, adds the others and removes the
+    /// rest. Returns the removed rows, which the caller deletes. New fields (<see cref="BookingFieldAssignment.Field"/> with id 0) are added
+    /// with their assignment.
     /// </summary>
-    public static List<BookingField> Apply(IReadOnlyList<BookingField> from, List<BookingField> to)
+    public static List<BookingFieldAssignment> Apply(IReadOnlyList<BookingFieldAssignment> from, List<BookingFieldAssignment> to)
     {
-        var keep = from.Where(f => f.Id != 0).Select(f => f.Id).ToHashSet();
-        var removed = to.Where(f => !keep.Contains(f.Id)).ToList();
+        var keep = from.Where(a => a.FieldId != 0).Select(a => a.FieldId).ToHashSet();
+        var removed = to.Where(a => !keep.Contains(a.FieldId)).ToList();
         to.RemoveAll(removed.Contains);
-        foreach (var f in from)
+        foreach (var a in from)
         {
-            var target = f.Id == 0 ? null : to.FirstOrDefault(t => t.Id == f.Id);
+            var target = a.FieldId == 0 ? null : to.FirstOrDefault(t => t.FieldId == a.FieldId);
             if (target is null)
             {
-                target = new BookingField();
+                target = a.FieldId == 0 ? new BookingFieldAssignment { Field = a.Field } : new BookingFieldAssignment { FieldId = a.FieldId };
                 to.Add(target);
             }
 
-            (target.Position, target.Label, target.Type, target.Required, target.MaxLength, target.Choices, target.Url, target.Phase, target.FilledBy) =
-                (f.Position, f.Label, f.Type, f.Required, f.MaxLength, [.. f.Choices], f.Url, f.Phase, f.FilledBy);
+            (target.Position, target.Required) = (a.Position, a.Required);
         }
 
         return removed;

@@ -4,7 +4,7 @@ Groups order the resource lists, e.g. "3D printing" or "Laser cutting". When boo
 
 - A group has a unique name and an optional description.
 - A resource belongs to at most one group; it is assigned in the [resource form](resources.md).
-- A group can define [booking fields](booking-fields.md) that apply to all its resources.
+- A group can have [booking fields](booking-fields.md) assigned that apply to all its resources.
 - A group with resources cannot be deleted; the message names the resources.
 
 ## Rules

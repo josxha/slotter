@@ -1,25 +1,37 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Reqnroll;
 using Slotter.AcceptanceTests.Support;
+using Slotter.Bookables;
+using Slotter.Bookings;
 using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps;
 
-/// <summary>Booking fields in the resource form.</summary>
+/// <summary>Booking fields in the resource and group forms.</summary>
 public sealed partial class ResourceSteps
 {
-    [When(@"^the user adds the required text field ""([^""]+)"" asked when booking to ""([^""]+)"" and saves$")]
-    public async Task AddsField(string label, string name)
+    private IPage? _groupForm;
+
+    [Given(@"^the text field ""([^""]+)"" asked when booking exists$")]
+    public async Task TextFieldExists(string label)
+    {
+        var admin = await driver.AdministratorAsync();
+        var result = await driver.WithAsync<BookingFieldService, ResourceResult>(s =>
+            s.SaveAsync(admin, new BookingField { Label = label, Type = BookingAttributeType.Text, Phase = BookingFieldPhase.Booking }));
+        Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
+    }
+
+    [When(@"^the user assigns the field ""([^""]+)"" as required to ""([^""]+)"" and saves$")]
+    public async Task AssignsField(string label, string name)
     {
         var page = await OpenEditAsync(name);
         await page.GetByTestId("add-booking-field").ClickAsync();
-        var field = page.GetByTestId("booking-field").Last;
-        await SlotterDriver.FillAsync(field.GetByLabel(driver.Text("Field_Label")), label);
-        await Expect(field.Locator(".mud-select").Filter(new() { Has = page.GetByTestId("booking-field-type") }).First)
-            .ToContainTextAsync(driver.Text("Event_QuestionType_Text"));
-        await Expect(field.Locator(".mud-select").Filter(new() { Has = page.GetByTestId("booking-field-phase") }).First)
-            .ToContainTextAsync(driver.Text("Field_Phase_Booking"));
-        await field.GetByLabel(driver.Text("Event_Question_Required")).CheckAsync();
+        var row = page.GetByTestId("booking-field").Last;
+        await row.GetByLabel(driver.Text("Field_Assigned"), new() { Exact = true }).ClickAsync();
+        var option = $"{label} ({driver.Text("Event_QuestionType_Text")}, {driver.Text("Field_Phase_Booking")})";
+        await page.GetByRole(AriaRole.Option, new() { Name = option, Exact = true }).ClickAsync();
+        await row.GetByRole(AriaRole.Checkbox, new() { Name = driver.Text("Event_Question_Required") }).CheckAsync();
         await SaveSuccessfullyAsync(page);
     }
 
@@ -33,5 +45,70 @@ public sealed partial class ResourceSteps
         var input = page.GetByRole(AriaRole.Textbox, new() { Name = label });
         await Expect(input).ToBeVisibleAsync();
         await Expect(input).ToHaveJSPropertyAsync("required", true);
+    }
+
+    [When(@"^the user adds the new select field ""([^""]+)"" with the choices ""([^""]+)"" and ""([^""]+)"" to group ""([^""]+)"" and saves$")]
+    public async Task AddsNewSelectField(string label, string first, string second, string group)
+    {
+        var row = await AddNewFieldAsync(label, group);
+        // The outer element of the select is wider than the select itself; its centre lies outside it.
+        await row.GetByRole(AriaRole.Combobox, new() { Name = driver.Text("Event_Question_Type"), Exact = true }).ClickAsync();
+        await _groupForm!.GetByRole(AriaRole.Option, new() { Name = driver.Text("Event_QuestionType_Select"), Exact = true }).ClickAsync();
+        await SlotterDriver.FillAsync(row.GetByLabel(driver.Text("Event_Question_Choices"), new() { Exact = true }), $"{first}\n{second}");
+        await _groupForm.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
+        await Expect(_groupForm).ToHaveURLAsync(new Regex("/resource-groups$"));
+    }
+
+    [When(@"^the user adds the new field ""([^""]+)"" to group ""([^""]+)""$")]
+    public async Task AddsNewField(string label, string group) => await AddNewFieldAsync(label, group);
+
+    [When(@"^the user leaves the group form without saving$")]
+    public async Task LeaveGroupForm()
+    {
+        await _groupForm!.GetByRole(AriaRole.Link, new() { Name = driver.Text("Res_Form_Back"), Exact = true }).Last.ClickAsync();
+        await Expect(_groupForm).ToHaveURLAsync(new Regex("/resource-groups$"));
+    }
+
+    [Then(@"^the field ""([^""]+)"" exists in the field list$")]
+    public async Task FieldListed(string label)
+    {
+        var page = await driver.GotoAsync("/booking-fields");
+        await Expect(ListSteps.Row(page, label)).ToHaveCountAsync(1);
+    }
+
+    [Then(@"^no field ""([^""]+)"" exists$")]
+    public async Task NoField(string label)
+    {
+        var page = await driver.GotoAsync("/booking-fields");
+        await Expect(page.GetByText(driver.Text("Field_List_Empty")).Or(page.Locator("table"))).ToBeVisibleAsync();
+        await Expect(ListSteps.Row(page, label)).ToHaveCountAsync(0);
+    }
+
+    [Then(@"^""([^""]+)"" has ""([^""]+)"" assigned$")]
+    public async Task GroupHasField(string group, string label)
+    {
+        var page = await OpenGroupAsync(group);
+        var name = $"{label} ({driver.Text("Event_QuestionType_Select")}, {driver.Text("Field_Phase_Booking")})";
+        await Expect(page.GetByTestId("booking-field").GetByLabel(driver.Text("Field_Assigned"), new() { Exact = true })).ToHaveValueAsync(name);
+    }
+
+    /// <summary>Opens the group form and adds a new field with <paramref name="label"/>; returns its row.</summary>
+    private async Task<ILocator> AddNewFieldAsync(string label, string group)
+    {
+        _groupForm = await OpenGroupAsync(group);
+        await _groupForm.GetByTestId("new-booking-field-add").ClickAsync();
+        var row = _groupForm.GetByTestId("booking-field").Last;
+        await SlotterDriver.FillAsync(row.GetByLabel(driver.Text("Field_Label"), new() { Exact = true }), label);
+        return row;
+    }
+
+    private async Task<IPage> OpenGroupAsync(string group)
+    {
+        var id = await driver.GroupAsync(group);
+        await driver.ActAsync();
+        var page = await driver.GotoAsync($"/resource-groups/{id}");
+        // The form renders the group after loading it; input before that is overwritten.
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync(group);
+        return page;
     }
 }

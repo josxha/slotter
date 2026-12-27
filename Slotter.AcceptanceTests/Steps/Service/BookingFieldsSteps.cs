@@ -70,12 +70,12 @@ public sealed class BookingFieldData(SlotterDriver driver)
         var id = await driver.CreateResourceAsync(resource, configure: r => r.EndRule = EndRule.EndMayExceed);
         var admin = await driver.AdministratorAsync();
         var stored = (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(id)))!;
-        stored.BookingFields.AddRange(fields);
+        stored.FieldAssignments.AddRange(fields.Select(BookingFieldAssignment.New));
         var result = await driver.WithAsync<ResourceService, ResourceResult>(s => s.SaveAsync(admin, stored));
         Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
-        foreach (var field in (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(id)))!.BookingFields)
+        foreach (var assignment in (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(id)))!.FieldAssignments)
         {
-            Fields[field.Label] = field.Id;
+            Fields[assignment.Field!.Label] = assignment.FieldId;
         }
     }
 
@@ -154,12 +154,12 @@ public sealed class BookingFieldsSteps(SlotterDriver driver, BookingFieldData da
     {
         var admin = await driver.AdministratorAsync();
         var saved = await driver.WithAsync<ResourceGroupService, ResourceResult>(s =>
-            s.SaveAsync(admin, new ResourceGroup { Name = group, BookingFields = [Field(groupField)] }));
+            s.SaveAsync(admin, new ResourceGroup { Name = group, FieldAssignments = [BookingFieldAssignment.New(Field(groupField))] }));
         Assert.True(saved.Succeeded);
         await driver.CreateResourceAsync(resource, configure: r =>
         {
             r.GroupId = saved.Id;
-            r.BookingFields = [Field(resourceField)];
+            r.FieldAssignments = [BookingFieldAssignment.New(Field(resourceField))];
         });
     }
 
@@ -223,7 +223,7 @@ public sealed class BookingFieldsSteps(SlotterDriver driver, BookingFieldData da
     {
         var admin = await driver.AdministratorAsync();
         var stored = (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(driver.Resource(resource))))!;
-        stored.BookingFields.RemoveAll(f => f.Label == label);
+        stored.FieldAssignments.RemoveAll(a => a.Field!.Label == label);
         Assert.True((await driver.WithAsync<ResourceService, ResourceResult>(s => s.SaveAsync(admin, stored))).Succeeded);
     }
 
