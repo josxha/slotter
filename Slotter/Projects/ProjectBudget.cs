@@ -17,6 +17,19 @@ public sealed record ProjectBalance(decimal Budget, decimal Used, decimal Reserv
     public decimal Remaining => Budget + Income - Used - Reserved;
 }
 
+/// <summary>
+/// The days a booking or event covers: the day of its start and the day of its last moment (end minus one tick), so an end at midnight
+/// does not count the next day.
+/// </summary>
+public readonly record struct ProjectSpan(DateOnly FirstDay, DateOnly LastDay)
+{
+    public static ProjectSpan Of(DateTime start, DateTime end) =>
+        new(DateOnly.FromDateTime(start), DateOnly.FromDateTime(end > start ? end.AddTicks(-1) : start));
+
+    /// <summary>Whether the span lies within the project's period.</summary>
+    public bool Within(Project project) => FirstDay >= project.FirstDay && LastDay <= project.LastDay;
+}
+
 /// <summary>Rules for charging a project (see spec projects). Free of EF Core so they can be unit-tested.</summary>
 public static class ProjectBudget
 {
@@ -25,21 +38,21 @@ public static class ProjectBudget
         project.OwnerId == userId || project.Members.Any(m => m.UserId == userId);
 
     /// <summary>
-    /// Whether <paramref name="userId"/> may charge <paramref name="project"/> for something starting on <paramref name="startDay"/>:
-    /// owner or member, the period has not ended on <paramref name="today"/> and contains the start day.
+    /// Whether <paramref name="userId"/> may charge <paramref name="project"/> for something covering <paramref name="span"/>:
+    /// owner or member, the period has not ended on <paramref name="today"/> and contains the span.
     /// </summary>
-    public static bool IsAvailable(Project project, string userId, DateOnly startDay, DateOnly today) =>
-        MayCharge(project, userId) && project.LastDay >= today && startDay >= project.FirstDay && startDay <= project.LastDay;
+    public static bool IsAvailable(Project project, string userId, ProjectSpan span, DateOnly today) =>
+        MayCharge(project, userId) && project.LastDay >= today && span.Within(project);
 
     /// <summary>Whether a charge of <paramref name="amount"/> fits; <paramref name="balance"/> without the charge itself.</summary>
     public static bool Fits(Project project, ProjectBalance balance, decimal amount) =>
         project.MayOverdraw || balance.Remaining - amount >= 0;
 
     /// <summary>The problem of charging <paramref name="amount"/>, or null if the charge is allowed.</summary>
-    public static ProjectChargeProblem? Check(Project project, ProjectBalance balance, string userId, DateOnly startDay, DateOnly today,
+    public static ProjectChargeProblem? Check(Project project, ProjectBalance balance, string userId, ProjectSpan span, DateOnly today,
         decimal amount)
     {
-        if (!IsAvailable(project, userId, startDay, today))
+        if (!IsAvailable(project, userId, span, today))
         {
             return ProjectChargeProblem.NotAvailable;
         }
@@ -49,11 +62,11 @@ public static class ProjectBudget
 
     /// <summary>
     /// The problem of keeping <paramref name="project"/> on a changed booking or event: membership and an ended period no longer count,
-    /// but the start must still lie in the period. The budget counts only when the amount grew beyond <paramref name="keptAmount"/>.
+    /// but the span must still lie in the period. The budget counts only when the amount grew beyond <paramref name="keptAmount"/>.
     /// </summary>
-    public static ProjectChargeProblem? CheckKept(Project project, ProjectBalance balance, DateOnly startDay, decimal amount, decimal keptAmount)
+    public static ProjectChargeProblem? CheckKept(Project project, ProjectBalance balance, ProjectSpan span, decimal amount, decimal keptAmount)
     {
-        if (startDay < project.FirstDay || startDay > project.LastDay)
+        if (!span.Within(project))
         {
             return ProjectChargeProblem.NotAvailable;
         }

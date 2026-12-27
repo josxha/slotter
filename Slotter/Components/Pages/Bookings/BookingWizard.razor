@@ -667,8 +667,9 @@
     {
         var user = (await AuthState).User;
         var userId = ForUserId ?? user.UserId();
-        check = BuildRequest(userId) is { } request ? await Service.CheckAsync(user, request) : null;
-        paymentProjects = check is not null && start is { } s ? await Service.GetPaymentProjectsAsync(userId, s, check.Total) : [];
+        var request = BuildRequest(userId);
+        check = request is not null ? await Service.CheckAsync(user, request) : null;
+        paymentProjects = check is not null && request is not null ? await Service.GetPaymentProjectsAsync(userId, request.Start, request.End, check.Total) : [];
         if (paymentProjects.Count == 0 || (PaymentChoice.ProjectIdOf(paymentChoice) is { } chosen && paymentProjects.All(p => p.Id != chosen)))
         {
             // No longer offered (other start or user): the user chooses again.

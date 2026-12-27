@@ -11,7 +11,7 @@ Some bookings and event fees are paid from a project budget, e.g. a funded proje
   - "Create projects": create a project; the creator cannot change it afterwards.
   - "Manage projects": see all projects, change and delete them (administrative changes).
   - "Allow project overdrafts": set "may be overdrawn" on a project. A project with this flag has no lower limit; without it, a charge that would make the remaining budget negative is rejected.
-- Bookings with a total above 0 and event registrations with a fee above 0 ask for "Payment": "Pay yourself" or a project the user they are for owns or is a member of, whose period has not ended and contains the start. Without such a project the field is hidden and the user pays themselves. Each charge needs a purpose (e.g. "Print prototype"). Card payment and credit balances can join this choice later.
+- Bookings with a total above 0 and event registrations with a fee above 0 ask for "Payment": "Pay yourself" or a project the user they are for owns or is a member of, whose period has not ended and contains the booking or event from start to end. Without such a project the field is hidden and the user pays themselves. Each charge needs a purpose (e.g. "Print prototype"). Card payment and credit balances can join this choice later.
 - Projects without enough budget are listed but cannot be chosen ("no budget left", "only <amount> left").
 - A charge is a payment: the booking or registration is "paid via <project>". Cancelling releases the charge.
 - Waiting-list entries reserve the fee on the project; getting a place turns the reservation into a charge, waiting in vain releases it.

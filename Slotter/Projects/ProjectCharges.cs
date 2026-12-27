@@ -65,7 +65,7 @@ public static class ProjectCharges
     /// transaction. Returns the project (null if it does not exist, reported as not available), its balance without the charge, and the problem.
     /// </summary>
     public static async Task<(Project? Project, ProjectBalance? Balance, ProjectChargeProblem? Problem)> CheckAsync(ApplicationDbContext db,
-        int projectId, string userId, DateOnly startDay, DateOnly today, decimal amount, CancellationToken ct,
+        int projectId, string userId, ProjectSpan span, DateOnly today, decimal amount, CancellationToken ct,
         int? excludeBookingId = null, int? excludeRegistrationId = null, int? excludeEventId = null, decimal? keptAmount = null)
     {
         var project = await db.Projects.AsNoTracking().Include(p => p.Members).FirstOrDefaultAsync(p => p.Id == projectId, ct);
@@ -76,8 +76,8 @@ public static class ProjectCharges
 
         var balance = (await BalancesAsync(db, [projectId], ct, excludeBookingId, excludeRegistrationId, excludeEventId))[projectId];
         return (project, balance, keptAmount is { } kept
-            ? ProjectBudget.CheckKept(project, balance, startDay, amount, kept)
-            : ProjectBudget.Check(project, balance, userId, startDay, today, amount));
+            ? ProjectBudget.CheckKept(project, balance, span, amount, kept)
+            : ProjectBudget.Check(project, balance, userId, span, today, amount));
     }
 
     /// <summary>
@@ -87,7 +87,7 @@ public static class ProjectCharges
     /// <see cref="ProjectBudget.CheckKept"/>). Parameters <paramref name="excludeBookingId"/> etc. as in <see cref="BalancesAsync"/>.
     /// </summary>
     public static async Task<List<BookingProblem>> ProblemsAsync(ApplicationDbContext db, int projectId, string? purpose, bool purposeRequired,
-        string userId, DateTime start, DateOnly today, decimal amount, CancellationToken ct, decimal? keptAmount = null,
+        string userId, DateTime start, DateTime end, DateOnly today, decimal amount, CancellationToken ct, decimal? keptAmount = null,
         int? excludeBookingId = null, int? excludeRegistrationId = null, int? excludeEventId = null)
     {
         var problems = new List<BookingProblem>();
@@ -110,7 +110,7 @@ public static class ProjectCharges
             }
         }
 
-        var (project, balance, problem) = await CheckAsync(db, projectId, userId, DateOnly.FromDateTime(start), today, amount, ct,
+        var (project, balance, problem) = await CheckAsync(db, projectId, userId, ProjectSpan.Of(start, end), today, amount, ct,
             excludeBookingId, excludeRegistrationId, excludeEventId, keptAmount);
         switch (problem)
         {
@@ -128,14 +128,14 @@ public static class ProjectCharges
 
     /// <summary>
     /// Projects <paramref name="userId"/> owns or is a member of whose period has not ended on <paramref name="today"/> and contains
-    /// <paramref name="startDay"/>, by name, with their balances.
+    /// <paramref name="span"/>, by name, with their balances.
     /// </summary>
     public static async Task<List<(Project Project, ProjectBalance Balance)>> AvailableAsync(ApplicationDbContext db, string userId,
-        DateOnly startDay, DateOnly today, CancellationToken ct, int? excludeBookingId = null)
+        ProjectSpan span, DateOnly today, CancellationToken ct, int? excludeBookingId = null)
     {
         var projects = await db.Projects.AsNoTracking().Include(p => p.Members)
             .Where(p => (p.OwnerId == userId || p.Members.Any(m => m.UserId == userId))
-                        && p.LastDay >= today && p.FirstDay <= startDay && p.LastDay >= startDay)
+                        && p.LastDay >= today && p.FirstDay <= span.FirstDay && p.LastDay >= span.LastDay)
             .OrderBy(p => p.Name).ThenBy(p => p.Id)
             .ToListAsync(ct);
         var balances = await BalancesAsync(db, projects.Select(p => p.Id).ToList(), ct, excludeBookingId);

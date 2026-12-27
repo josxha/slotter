@@ -1285,11 +1285,11 @@ public sealed partial class BookingService(
     }
 
     /// <summary>
-    /// Projects the booking's user may choose as payment for a booking starting on <paramref name="start"/> with
+    /// Projects the booking's user may choose as payment for a booking from <paramref name="start"/> to <paramref name="end"/> with
     /// <paramref name="total"/>; for a change of booking <paramref name="bookingId"/> without its own amount and with its current project.
     /// Empty for a total of 0.
     /// </summary>
-    public async Task<List<PaymentProject>> GetPaymentProjectsAsync(string userId, DateTime start, decimal total, int? bookingId = null,
+    public async Task<List<PaymentProject>> GetPaymentProjectsAsync(string userId, DateTime start, DateTime end, decimal total, int? bookingId = null,
         CancellationToken ct = default)
     {
         if (total <= 0)
@@ -1299,7 +1299,7 @@ public sealed partial class BookingService(
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var today = DateOnly.FromDateTime(clock.Now);
-        var available = await ProjectCharges.AvailableAsync(db, userId, DateOnly.FromDateTime(start), today, ct, bookingId);
+        var available = await ProjectCharges.AvailableAsync(db, userId, ProjectSpan.Of(start, end), today, ct, bookingId);
         var result = available.Select(a => new PaymentProject(a.Project.Id, a.Project.Name, a.Balance.Remaining,
             ProjectBudget.Fits(a.Project, a.Balance, total))).ToList();
         if (bookingId is { } id && await db.Bookings.AsNoTracking().Where(b => b.Id == id).Select(b => b.ProjectId).FirstOrDefaultAsync(ct) is { } current
@@ -1316,7 +1316,7 @@ public sealed partial class BookingService(
 
     /// <summary>
     /// Problems of the requested project charge: purpose, a total above 0, availability and budget (checked against the balance without
-    /// <paramref name="current"/>). A project kept on a changed booking needs only the start in its period and, if the amount grew, the budget.
+    /// <paramref name="current"/>). A project kept on a changed booking needs only to lie in its period and, if the amount grew, the budget.
     /// </summary>
     private async Task<List<BookingProblem>> ProjectProblemsAsync(ApplicationDbContext db, BookingRequest request, decimal total, Booking? current,
         CancellationToken ct)
@@ -1328,7 +1328,7 @@ public sealed partial class BookingService(
 
         var kept = current?.ProjectId == projectId ? current!.Total : (decimal?)null;
         return await ProjectCharges.ProblemsAsync(db, projectId, request.ProjectPurpose, true, request.UserId, request.Start,
-            DateOnly.FromDateTime(clock.Now), total, ct, kept, excludeBookingId: current?.Id);
+            request.End, DateOnly.FromDateTime(clock.Now), total, ct, kept, excludeBookingId: current?.Id);
     }
 
     /// <summary>

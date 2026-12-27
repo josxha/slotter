@@ -419,6 +419,27 @@ public sealed class ProjectSteps(SlotterDriver driver, ServiceSteps service)
         await BookAsync(userName, Amount(total), start, start.AddHours(1), project);
     }
 
+    [When(@"^""(\w+)"" books ""Laser cutter"" from (\d{4}-\d\d-\d\d) (\d\d:\d\d) to (\d{4}-\d\d-\d\d) (\d\d:\d\d) and charges it to ""([^""]+)""$")]
+    public async Task BooksFromTo(string userName, string startDay, string startTime, string endDay, string endTime, string project)
+    {
+        // Open around the clock, so only the project's period can reject the booking over midnight.
+        await SetPriceAsync(1m);
+        var always = new OpeningHoursSchedule { Name = "Always" };
+        foreach (var day in Enum.GetValues<DayOfWeek>())
+        {
+            always.WeeklyWindows.Add(new WeeklyTimeWindow { DayOfWeek = day, StartMinute = 0, EndMinute = 24 * 60 });
+        }
+
+        var schedule = await driver.CreateScheduleAsync(always);
+        await using (var db = await driver.DbAsync())
+        {
+            (await db.Resources.SingleAsync(r => r.Id == driver.Resource(Laser))).DefaultScheduleId = schedule;
+            await db.SaveChangesAsync();
+        }
+
+        await BookAsync(userName, 1m, Day(startDay).ToDateTime(TimeOnly.Parse(startTime)), Day(endDay).ToDateTime(TimeOnly.Parse(endTime)), project);
+    }
+
     [When(@"^""(\w+)"" books ""Laser cutter"" on (\d{4}-\d\d-\d\d) and charges it to ""([^""]+)""$")]
     public Task BooksOn(string userName, string day, string project) => BooksOnWithTotal(userName, day, "12.00", project);
 

@@ -428,10 +428,10 @@ public sealed class ProjectPagesTests : PageTestContext
         var ev = await FeeEventAsync(project);
         await RemoveMembersAsync(project);
 
-        var bookingChoices = await WithAsync<BookingService, List<PaymentProject>>(s => s.GetPaymentProjectsAsync(_jdoe.Id, start, 5m, booking));
+        var bookingChoices = await WithAsync<BookingService, List<PaymentProject>>(s => s.GetPaymentProjectsAsync(_jdoe.Id, start, start.AddHours(1), 5m, booking));
         Assert.False(Assert.Single(bookingChoices, p => p.Id == project).Selectable);
         var eventChoices = await WithAsync<EventService, List<PaymentProject>>(s => s.GetProjectChoicesAsync(AccessControlFixture.Principal(_admin),
-            _admin.Id, start, ev));
+            _admin.Id, start, start.AddHours(2), ev));
         Assert.Contains(eventChoices, p => p.Id == project);
         Assert.Empty(await WithAsync<EventRegistrationService, List<PaymentProject>>(s => s.GetPaymentProjectsAsync(
             new System.Security.Claims.ClaimsPrincipal(), ev)));

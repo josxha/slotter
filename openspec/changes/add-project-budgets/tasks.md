@@ -17,6 +17,7 @@
 - [x] 3.2 Charge registrations, reserve on waiting-list entries, charge on promotion, release when waiting ends, replace the charge on registering again, block the payment mark for charged registrations; verify in `ProjectServiceTests`
 
 - [x] 3.3 Events on a project: `Event.ProjectId` (migration), availability for the responsible user, priced and charged event bookings, release on removal or cancellation, income in the balance; verify in `ProjectServiceTests`
+- [x] 3.4 Charges need the whole booking or event within the period, start to end (`ProjectSpan`), on create, change and in the payment choices; verify in `ProjectBudgetTests` and the scenario "Booking runs past the last day"
 
 ## 4. UI
 

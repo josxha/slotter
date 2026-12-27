@@ -892,6 +892,7 @@ opening-hours: Window until midnight
 opening-hours: Delete schedule used by a group rejected
 projects-ui: Edit without manage permission
 projects-ui: German project page
+projects: Booking runs past the last day
 projects: Budget changed
 projects: Budget exceeded
 projects: Cancelled booking releases its charge

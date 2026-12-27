@@ -160,10 +160,10 @@ public sealed class ProjectServiceTests : BookingTestBase
         var exceeded = Assert.Single((await Bookings.CreateAsync(P(Jdoe), Charged(Jdoe, At(Monday, "13:00"), laser, id))).Problems);
         Assert.Equal((BookingProblemCode.ProjectBudgetExceeded, 4m), (exceeded.Code, exceeded.Amount));
 
-        var projects = await Bookings.GetPaymentProjectsAsync(Jdoe.Id, At(Monday, "13:00"), 5m);
+        var projects = await Bookings.GetPaymentProjectsAsync(Jdoe.Id, At(Monday, "13:00"), At(Monday, "14:00"), 5m);
         Assert.False(Assert.Single(projects).Selectable);
-        Assert.Empty(await Bookings.GetPaymentProjectsAsync(Anna.Id, At(Monday, "13:00"), 5m));
-        Assert.Empty(await Bookings.GetPaymentProjectsAsync(Jdoe.Id, At(Monday, "13:00"), 0m));
+        Assert.Empty(await Bookings.GetPaymentProjectsAsync(Anna.Id, At(Monday, "13:00"), At(Monday, "14:00"), 5m));
+        Assert.Empty(await Bookings.GetPaymentProjectsAsync(Jdoe.Id, At(Monday, "13:00"), At(Monday, "14:00"), 0m));
     }
 
     [Fact]
@@ -244,7 +244,7 @@ public sealed class ProjectServiceTests : BookingTestBase
         var booking = Assert.Single(await Bookings.GetEventBookingsAsync(Admin, ev));
         Assert.Equal((10m, "Drone prototype"), (booking.Total, booking.PaidVia));
         Assert.Equal(10m, (await BalanceAsync(id)).Used);
-        Assert.Contains(await _events.GetProjectChoicesAsync(Admin, Assistant.Id, input.Start, ev), p => p.Id == id && p.Remaining == 500m);
+        Assert.Contains(await _events.GetProjectChoicesAsync(Admin, Assistant.Id, input.Start, input.End, ev), p => p.Id == id && p.Remaining == 500m);
 
         Assert.True((await _registrations.RegisterAsync(P(Jdoe), ev, NoAnswers, true)).Succeeded);
         var registration = (await _registrations.GetPageAsync(Admin, ev))!.Participants.Single();

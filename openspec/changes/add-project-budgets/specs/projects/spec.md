@@ -65,7 +65,7 @@ Each project SHALL keep a history entry when it is created or changed, with time
 - **AND** the event log contains "project changed" naming "office" and "Drone prototype"
 
 ### Requirement: Who may charge a project
-A booking or registration SHALL be charged to a project only if the user it is for is the project's owner or a member, the project's period has not ended and the booking or event starts on a day within it. Otherwise the save SHALL be rejected with "<project>: not available".
+A booking or registration SHALL be charged to a project only if the user it is for is the project's owner or a member, the project's period has not ended and the booking or event lies within it: it starts on or after the first day and ends at the latest when the last day ends. Otherwise the save SHALL be rejected with "<project>: not available".
 
 #### Scenario: Member books within the period
 - **GIVEN** "jdoe" is a member of "Drone prototype" with period 2027-01-01 to 2027-06-30
@@ -75,6 +75,11 @@ A booking or registration SHALL be charged to a project only if the user it is f
 #### Scenario: Outside the period
 - **GIVEN** the same project
 - **WHEN** "jdoe" books "Laser cutter" on 2027-07-01 and charges it to "Drone prototype"
+- **THEN** the booking is rejected with "Drone prototype: not available"
+
+#### Scenario: Booking runs past the last day
+- **GIVEN** the same project
+- **WHEN** "jdoe" books "Laser cutter" from 2027-06-30 20:00 to 2027-07-01 08:00 and charges it to "Drone prototype"
 - **THEN** the booking is rejected with "Drone prototype: not available"
 
 #### Scenario: Not a member
@@ -148,7 +153,7 @@ When a charged booking is changed, its amount SHALL follow the recomputed total 
 - **THEN** the booking is saved and "Drone prototype" shows remaining 2.00
 
 ### Requirement: Later project changes keep charges
-Changing a project's period, budget, owner or members SHALL NOT change or remove existing charges. A changed booking, or an event with the same responsible user, that keeps its project SHALL only need a start within the project's period and, if its amount grew, enough budget; otherwise the change SHALL be rejected with "<project>: not available".
+Changing a project's period, budget, owner or members SHALL NOT change or remove existing charges. A changed booking, or an event with the same responsible user, that keeps its project SHALL only need to lie within the project's period and, if its amount grew, enough budget; otherwise the change SHALL be rejected with "<project>: not available".
 
 #### Scenario: Member removed
 - **GIVEN** "jdoe" has a booking charged to "Drone prototype"
@@ -161,7 +166,7 @@ Changing a project's period, budget, owner or members SHALL NOT change or remove
 - **THEN** the booking is rejected with "Drone prototype: not available"
 
 ### Requirement: Events on a project
-An event MAY be assigned to a project that its responsible user may charge for the event's start (see "Who may charge a project"); otherwise the save SHALL be rejected with "<project>: not available". The paid fees of its registered participants SHALL count as income of the project, also when a fee was charged to another project.
+An event MAY be assigned to a project that its responsible user may charge for the event's period (see "Who may charge a project"); otherwise the save SHALL be rejected with "<project>: not available". The paid fees of its registered participants SHALL count as income of the project, also when a fee was charged to another project.
 
 #### Scenario: Responsible user without access to the project
 - **GIVEN** "anna" is neither owner nor member of "Drone prototype"

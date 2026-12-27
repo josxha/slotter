@@ -362,7 +362,7 @@ public sealed class EventRegistrationService(
             return [];
         }
 
-        var available = await ProjectCharges.AvailableAsync(db, userId, DateOnly.FromDateTime(ev.Start), DateOnly.FromDateTime(clock.Now), ct);
+        var available = await ProjectCharges.AvailableAsync(db, userId, ProjectSpan.Of(ev.Start, ev.End), DateOnly.FromDateTime(clock.Now), ct);
         return available.Select(a => new PaymentProject(a.Project.Id, a.Project.Name, a.Balance.Remaining,
             ProjectBudget.Fits(a.Project, a.Balance, ev.Fee.Value))).ToList();
     }
@@ -990,8 +990,8 @@ public sealed class EventRegistrationService(
             return [];
         }
 
-        var problems = await ProjectCharges.ProblemsAsync(db, projectId, charge.Purpose, true, userId, ev.Start, DateOnly.FromDateTime(clock.Now),
-            ev.Fee ?? 0m, ct, excludeRegistrationId: registrationId);
+        var problems = await ProjectCharges.ProblemsAsync(db, projectId, charge.Purpose, true, userId, ev.Start, ev.End,
+            DateOnly.FromDateTime(clock.Now), ev.Fee ?? 0m, ct, excludeRegistrationId: registrationId);
         return problems.Select(p => new RegistrationProblem(RegistrationProblemCode.Project, p.Field, p)).ToList();
     }
 

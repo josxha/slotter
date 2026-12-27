@@ -330,7 +330,7 @@
 
         check = await Service.CheckChangeAsync(user, Booking.Id, request);
         paymentProjects = Booking.UserId is { } bookingUser
-            ? await Service.GetPaymentProjectsAsync(bookingUser, request.Start, check.Total, Booking.Id)
+            ? await Service.GetPaymentProjectsAsync(bookingUser, request.Start, request.End, check.Total, Booking.Id)
             : [];
         if (paymentProjects.Count == 0 && PaymentChoice.ProjectIdOf(paymentChoice) is not null)
         {

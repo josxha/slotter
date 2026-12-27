@@ -1154,16 +1154,16 @@ public sealed class EventService(
             cost += BlockedTimeConflicts.Blocked(used.Instances, resource.Instances) * BookingPrice.For(rates.PerHour, rates.PerDay, input.Start, input.End);
         }
 
-        var problems = await ProjectCharges.ProblemsAsync(db, projectId, null, false, responsibleId, input.Start, DateOnly.FromDateTime(clock.Now),
-            cost, ct, current?.ProjectId == projectId && current.ResponsibleUserId == responsibleId ? 0m : null, excludeEventId: current?.Id);
+        var problems = await ProjectCharges.ProblemsAsync(db, projectId, null, false, responsibleId, input.Start, input.End,
+            DateOnly.FromDateTime(clock.Now), cost, ct, current?.ProjectId == projectId && current.ResponsibleUserId == responsibleId ? 0m : null, excludeEventId: current?.Id);
         return problems.Select(p => new EventProblem(EventProblemCode.Project, EventFields.Project, Detail: p)).ToList();
     }
 
     /// <summary>
-    /// Projects <paramref name="responsibleId"/> may charge for an event starting on <paramref name="start"/>, with their remaining budget
+    /// Projects <paramref name="responsibleId"/> may charge for an event from <paramref name="start"/> to <paramref name="end"/>, with their remaining budget
     /// without the bookings of event <paramref name="eventId"/>; the event's current project stays listed.
     /// </summary>
-    public async Task<List<PaymentProject>> GetProjectChoicesAsync(ClaimsPrincipal actor, string? responsibleId, DateTime start, int? eventId,
+    public async Task<List<PaymentProject>> GetProjectChoicesAsync(ClaimsPrincipal actor, string? responsibleId, DateTime start, DateTime end, int? eventId,
         CancellationToken ct = default)
     {
         if (responsibleId is null || !await MayManageAsync(actor, ct))
@@ -1172,7 +1172,7 @@ public sealed class EventService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var available = await ProjectCharges.AvailableAsync(db, responsibleId, DateOnly.FromDateTime(start), DateOnly.FromDateTime(clock.Now), ct);
+        var available = await ProjectCharges.AvailableAsync(db, responsibleId, ProjectSpan.Of(start, end), DateOnly.FromDateTime(clock.Now), ct);
         var ids = available.Select(a => a.Project.Id).ToList();
         if (eventId is { } id && await db.Events.AsNoTracking().Where(e => e.Id == id).Select(e => e.ProjectId).FirstOrDefaultAsync(ct) is { } current
             && !ids.Contains(current))
