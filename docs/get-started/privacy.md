@@ -32,7 +32,8 @@ Slotter sets only cookies it needs to work and loads no resources from other ser
 
 | Cookie | Purpose | Lifetime |
 |---|---|---|
-| `.AspNetCore.Identity.Application` | Signed-in session | Browser session, or 14 days with "Remember me" |
+| `.AspNetCore.Identity.Application` | Signed-in session; during a view as roles or as a user also the viewer's id and the selected roles | Browser session, or 14 days with "Remember me"; browser session during a view |
+| `Slotter.ViewEnded` | Shows that a view ended because it was no longer allowed | 1 minute, removed when shown |
 | `.AspNetCore.Antiforgery.*` | Protects forms against cross-site requests | Browser session |
 | `.AspNetCore.Culture` | Chosen UI language | One year |
 | `.AspNetCore.Correlation.*`, `.AspNetCore.OpenIdConnect.Nonce.*` | Protect the sign-in at the OIDC provider | About 15 minutes, removed after sign-in |

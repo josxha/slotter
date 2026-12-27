@@ -714,4 +714,25 @@ public sealed class UserManagementSteps(SlotterDriver driver, ServiceSteps servi
         var at = TimeZoneInfo.ConvertTimeFromUtc((await FindAsync(userName))!.LastActivityAt!.Value, TimeZoneInfo.FindSystemTimeZoneById(SlotterServer.TimeZone));
         Assert.Equal(driver.Day(0, 0).Date, at.Date);
     }
+
+    [Given(@"^""(\w+)"" was last active (\d+) days ago$")]
+    public async Task LastActiveDaysAgo(string userName, int days)
+    {
+        await driver.CreateUserAsync(userName, [], act: false);
+        await driver.UpdateUserAsync(userName, u => u.LastActivityAt = UtcNow.AddDays(-days));
+    }
+
+    /// <summary>The view is started by posting the start form with the browser's cookies (view-as).</summary>
+    [When(@"^an administrator views Slotter as ""(\w+)"" and opens `([^`]+)`$")]
+    public async Task ViewsAsAndOpens(string userName, string path)
+    {
+        await driver.AdministratorAsync();
+        await driver.ViewAsUserAsync(SlotterDriver.AdminName, userName);
+        var page = await driver.GotoAsync(path);
+        await Expect(page.GetByTestId("view-banner")).ToBeVisibleAsync();
+    }
+
+    [Then(@"^the last activity of ""(\w+)"" is (\d+) days ago$")]
+    public async Task ActivityDaysAgo(string userName, int days) =>
+        Assert.Equal(UtcNow.AddDays(-days), (await FindAsync(userName))!.LastActivityAt);
 }

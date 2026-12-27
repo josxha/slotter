@@ -6105,4 +6105,127 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Field_Col_Label" xml:space="preserve">
     <value>Bezeichnung</value>
   </data>
+  <data name="Permission_ViewAsRoles" xml:space="preserve">
+    <value>Ansicht als Rollen</value>
+  </data>
+  <data name="Permission_ViewAsRoles_Description" xml:space="preserve">
+    <value>Alles mit den Berechtigungen und Zugängen einer oder mehrerer Rollen ansehen. Nur Rollen, deren Berechtigungen man selbst hat.</value>
+  </data>
+  <data name="Permission_ViewAsUsers" xml:space="preserve">
+    <value>Ansicht als Nutzer</value>
+  </data>
+  <data name="Permission_ViewAsUsers_Description" xml:space="preserve">
+    <value>Alles als anderer Nutzer ansehen und verwenden, einschließlich seiner Buchungen und persönlichen Daten. Nur Nutzer, deren Berechtigungen man selbst hat; Administratoren nur durch Administratoren.</value>
+  </data>
+  <data name="Event_Authentication_ViewAsRolesStarted" xml:space="preserve">
+    <value>{Actor} hat eine Ansicht als Rollen {Roles} gestartet.</value>
+  </data>
+  <data name="Event_Authentication_ViewAsUserStarted" xml:space="preserve">
+    <value>{Actor} hat eine Ansicht als {Subject} gestartet.</value>
+  </data>
+  <data name="Event_Authentication_ViewEnded" xml:space="preserve">
+    <value>Die Ansicht von {Actor} wurde beendet: {Reason}.</value>
+  </data>
+  <data name="EventDetail_Roles" xml:space="preserve">
+    <value>Rollen</value>
+  </data>
+  <data name="EventValue_ViewEndedByViewer" xml:space="preserve">
+    <value>vom Betrachter beendet</value>
+  </data>
+  <data name="EventValue_ViewSignedOut" xml:space="preserve">
+    <value>abgemeldet</value>
+  </data>
+  <data name="EventValue_ViewNoLongerAllowed" xml:space="preserve">
+    <value>nicht mehr erlaubt</value>
+  </data>
+  <data name="ViewAs_Title" xml:space="preserve">
+    <value>Ansicht als</value>
+  </data>
+  <data name="ViewAs_Intro" xml:space="preserve">
+    <value>Seiten so sehen, wie Rollen oder ein anderer Nutzer sie sehen. Bis zum Beenden handeln Sie mit den Berechtigungen der Ansicht.</value>
+  </data>
+  <data name="ViewAs_Roles" xml:space="preserve">
+    <value>Rollen</value>
+  </data>
+  <data name="ViewAs_RolesHelp" xml:space="preserve">
+    <value>Eine oder mehrere Rollen wählen. Die Ansicht hat zusätzlich die Rolle für alle angemeldeten Nutzer.</value>
+  </data>
+  <data name="ViewAs_NoRoles" xml:space="preserve">
+    <value>Keine Rolle, als die Sie ansehen dürfen.</value>
+  </data>
+  <data name="ViewAs_StartRoles" xml:space="preserve">
+    <value>Als Rollen ansehen</value>
+  </data>
+  <data name="ViewAs_User" xml:space="preserve">
+    <value>Nutzer</value>
+  </data>
+  <data name="ViewAs_UserHelp" xml:space="preserve">
+    <value>Ein aktives Konto wählen, dessen Berechtigungen Sie haben.</value>
+  </data>
+  <data name="ViewAs_UserField" xml:space="preserve">
+    <value>Nutzer</value>
+  </data>
+  <data name="ViewAs_StartUser" xml:space="preserve">
+    <value>Als Nutzer ansehen</value>
+  </data>
+  <data name="ViewAs_ThisUser" xml:space="preserve">
+    <value>Als dieser Nutzer ansehen</value>
+  </data>
+  <data name="ViewAs_Banner" xml:space="preserve">
+    <value>Ansicht als {0}</value>
+  </data>
+  <data name="ViewAs_BannerHint" xml:space="preserve">
+    <value>Sie handeln mit diesen Berechtigungen.</value>
+  </data>
+  <data name="ViewAs_End" xml:space="preserve">
+    <value>Ansicht beenden</value>
+  </data>
+  <data name="ViewAs_EndedNoLongerAllowed" xml:space="preserve">
+    <value>Ihre Ansicht wurde beendet, weil sie nicht mehr erlaubt ist.</value>
+  </data>
+  <data name="ViewAs_NotAvailable_Title" xml:space="preserve">
+    <value>Nicht verfügbar</value>
+  </data>
+  <data name="ViewAs_NotAvailable" xml:space="preserve">
+    <value>Diese Seite ist in einer Ansicht als jemand anderes nicht verfügbar.</value>
+  </data>
+  <data name="ViewAs_Issue_NotPermitted" xml:space="preserve">
+    <value>Sie dürfen diese Ansicht nicht starten.</value>
+  </data>
+  <data name="ViewAs_Issue_AlreadyInView" xml:space="preserve">
+    <value>Beenden Sie zuerst die aktuelle Ansicht.</value>
+  </data>
+  <data name="ViewAs_Issue_NoRole" xml:space="preserve">
+    <value>Wählen Sie mindestens eine Rolle.</value>
+  </data>
+  <data name="ViewAs_Issue_RoleNotFound" xml:space="preserve">
+    <value>Eine gewählte Rolle existiert nicht mehr.</value>
+  </data>
+  <data name="ViewAs_Issue_ImplicitRole" xml:space="preserve">
+    <value>Jede Ansicht hat die Rolle für alle angemeldeten Nutzer; wählen Sie eine andere Rolle.</value>
+  </data>
+  <data name="ViewAs_Issue_AdministratorsOnly" xml:space="preserve">
+    <value>Nur Administratoren können als Administratoren ansehen.</value>
+  </data>
+  <data name="ViewAs_Issue_MissingPermissions" xml:space="preserve">
+    <value>Die Ansicht hätte Berechtigungen, die Sie nicht haben.</value>
+  </data>
+  <data name="ViewAs_Issue_UserNotFound" xml:space="preserve">
+    <value>Der Nutzer existiert nicht mehr.</value>
+  </data>
+  <data name="ViewAs_Issue_Deactivated" xml:space="preserve">
+    <value>Das Konto ist deaktiviert.</value>
+  </data>
+  <data name="ViewAs_Issue_OwnAccount" xml:space="preserve">
+    <value>Sie können nicht als Sie selbst ansehen.</value>
+  </data>
+  <data name="ViewAs_Issue_ViewerInvalid" xml:space="preserve">
+    <value>Ihr Konto kann keine Ansicht starten.</value>
+  </data>
+  <data name="ViewAs_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="ViewAs_Issue_NotMember" xml:space="preserve">
+    <value>Die Ansicht hätte eine Rolle, die Sie weder haben noch vergeben dürfen.</value>
+  </data>
 </root>

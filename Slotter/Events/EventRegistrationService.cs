@@ -1045,7 +1045,7 @@ public sealed class EventRegistrationService(
     private async Task<RegistrationUserState> UserStateAsync(ApplicationDbContext db, string userId, EventRegistrationStatus? registration,
         CancellationToken ct)
     {
-        var roleIds = await db.RoleIdsOfAsync(userId, ct);
+        var roleIds = await permissions.RoleIdsOfAsync(userId, ct);
         var isAdmin = roleIds.Any(BuiltInRoles.HoldsAllPermissions);
         var canManage = isAdmin || await permissions.HasPermissionAsync(userId, Permissions.ManageEvents, ct);
         return new RegistrationUserState(roleIds, isAdmin, canManage, registration);

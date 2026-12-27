@@ -20,6 +20,9 @@ public static class EventTypes
         public const string CalendarFeedCreated = "CalendarFeedCreated";
         public const string CalendarFeedReset = "CalendarFeedReset";
         public const string CalendarFeedTurnedOff = "CalendarFeedTurnedOff";
+        public const string ViewAsRolesStarted = "ViewAsRolesStarted";
+        public const string ViewAsUserStarted = "ViewAsUserStarted";
+        public const string ViewEnded = "ViewEnded";
     }
 
     public static class Roles
@@ -126,6 +129,9 @@ public static class EventDetailKeys
     public const string UserId = "UserId";
     public const string Reason = "Reason";
     public const string Role = "Role";
+
+    /// <summary>Role names of a view as roles, separated by ", ".</summary>
+    public const string Roles = "Roles";
     public const string OldName = "OldName";
     public const string Permissions = "Permissions";
     public const string AddedPermissions = "AddedPermissions";
