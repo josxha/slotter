@@ -132,6 +132,7 @@ app-layout: Save a resource group
 app-layout: Sign-in page
 app-layout: Signed-in user
 app-layout: Signed-in user sees the legal documents
+app-layout: Slotter logo without name
 app-layout: Success announced without interrupting
 app-layout: Success replaces an error
 app-layout: Switch on the registration page

@@ -5,7 +5,7 @@ Many organization logos already contain the organization's name. With such a log
 ## What Changes
 
 - New optional setting `App:ShowNameInHeader` (default `true`). With `false`, the page header shows the logo without the instance name next to it.
-- The browser tab title, the logo's alternative text ("{instance name} logo") and every other use of `App:Name` stay unchanged.
+- The browser tab title and every other use of `App:Name` stay unchanged. Screen readers announce the link to the home page with the instance name while the text is hidden.
 - Nothing configured keeps today's header.
 
 ## Capabilities
@@ -22,5 +22,5 @@ None.
 
 - `AppOptions` (section `App`): `ShowNameInHeader`.
 - `MainLayout.razor`: render the name only when the setting is on.
-- bUnit test of the layout, acceptance scenarios.
+- Acceptance scenarios.
 - Docs: `docs/get-started/configuration.md` (section "Instance").

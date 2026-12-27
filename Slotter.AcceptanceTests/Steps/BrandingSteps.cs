@@ -83,10 +83,14 @@ public sealed class BrandingSteps(SlotterDriver driver)
     [Then(@"^the page header does not show ""([^""]+)""$")]
     public async Task HeaderDoesNotShow(string text)
     {
-        var header = (await driver.PageAsync()).Locator(".mud-appbar");
-        await Expect(header.Locator("img")).ToBeVisibleAsync();
-        await Expect(header).Not.ToContainTextAsync(text);
+        // Wait for the rendered header, so the negative check cannot pass on an empty page.
+        await Expect(await HeaderLogoAsync()).ToBeVisibleAsync();
+        await Expect((await driver.PageAsync()).Locator(".mud-appbar")).Not.ToContainTextAsync(text);
     }
+
+    [Then(@"^the link to the home page is announced as ""([^""]+)""$")]
+    public async Task HomeLinkName(string name) =>
+        await Expect((await driver.PageAsync()).Locator(".mud-appbar").GetByRole(AriaRole.Link, new() { Name = name, Exact = true })).ToBeVisibleAsync();
 
     [Then(@"^the browser tab icon is the configured icon$")]
     public async Task ConfiguredIcon()

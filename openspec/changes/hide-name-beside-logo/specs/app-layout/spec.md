@@ -16,7 +16,7 @@ The browser tab title SHALL be "{page name} | {instance name}". The instance nam
 ## ADDED Requirements
 
 ### Requirement: Instance name in the page header
-The page header SHALL show the instance name next to the logo on every page. With the setting `App:ShowNameInHeader` set to `false`, it SHALL show only the logo, for logos that already contain the name. The browser tab title and the logo's alternative text SHALL keep the instance name.
+The page header SHALL show the instance name next to the logo on every page. With the setting `App:ShowNameInHeader` set to `false`, it SHALL show only the logo, for logos that already contain the name, with or without `App:Logo`. The browser tab title SHALL keep the instance name, and screen readers SHALL announce the link to the home page with the instance name.
 
 #### Scenario: Name next to the logo
 - **GIVEN** `App:Name` is "Lab booking"
@@ -31,3 +31,13 @@ The page header SHALL show the instance name next to the logo on every page. Wit
 - **THEN** the page header shows the configured logo
 - **AND** the page header does not show "Lab booking"
 - **AND** the tab title is "Home | Lab booking"
+- **AND** the link to the home page is announced as "Lab booking"
+
+#### Scenario: Slotter logo without name
+- **GIVEN** `App:Name` is "Lab booking"
+- **AND** `App:Logo` is not set
+- **AND** the setting `App:ShowNameInHeader` is `false`
+- **WHEN** a visitor who is not signed in opens `/`
+- **THEN** the page header shows the Slotter logo
+- **AND** the page header does not show "Lab booking"
+- **AND** the link to the home page is announced as "Lab booking"
