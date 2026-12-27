@@ -3,11 +3,11 @@
 
 <MudPaper Class="pa-4" Outlined="true">
     <MudStack Spacing="3">
-        <MudTextField @bind-Value="Model.Name" Label="@L["Event_Field_Name"]" Required="true" MaxLength="Event.NameMaxLength" Disabled="Locked"
-                      Error="@HasError(EventFields.Name)" ErrorText="@ErrorText(EventFields.Name)" data-testid="name"/>
-        <MudTextField @bind-Value="Model.Description" Label="@L["Event_Field_Description"]" Lines="3" MaxLines="12" Sizing="InputSizing.Auto"
-                      MaxLength="Event.DescriptionMaxLength" Disabled="Locked"
-                      Error="@HasError(EventFields.Description)" ErrorText="@ErrorText(EventFields.Description)"/>
+        <TranslatableTextField @bind-Value="Model.Name" Translations="Model.Translations" Field="@EventFields.Name" ErrorFor="ErrorText" TranslationChanged="Changed"
+                               Label="@L["Event_Field_Name"]" Required="true" MaxLength="Event.NameMaxLength" Disabled="Locked" data-testid="name"/>
+        <TranslatableTextField @bind-Value="Model.Description" Translations="Model.Translations" Part="TranslatedPart.Description"
+                               Field="@EventFields.Description" ErrorFor="ErrorText" TranslationChanged="Changed" Label="@L["Event_Field_Description"]" Lines="3" MaxLines="12"
+                               Sizing="InputSizing.Auto" MaxLength="Event.DescriptionMaxLength" Disabled="Locked" data-testid="description"/>
 
         @Period
 

@@ -5068,10 +5068,10 @@ Gesamt: 12,00</value>
   <data name="EmailTemplates_Issue_UnknownType" xml:space="preserve">
     <value>Unbekannte E-Mail-Vorlage oder Sprache.</value>
   </data>
-  <data name="EmailTemplates_Language_en" xml:space="preserve">
+  <data name="LanguageName_en" xml:space="preserve">
     <value>Englisch</value>
   </data>
-  <data name="EmailTemplates_Language_de" xml:space="preserve">
+  <data name="LanguageName_de" xml:space="preserve">
     <value>Deutsch</value>
   </data>
   <data name="EmailEditor_Undo" xml:space="preserve">
@@ -5638,5 +5638,32 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="Event_Authentication_CalendarFeedTurnedOff" xml:space="preserve">
     <value>{Actor} hat das Kalenderabo abgeschaltet.</value>
+  </data>
+  <data name="FormLanguage_Label" xml:space="preserve">
+    <value>Sprache</value>
+  </data>
+  <data name="FormLanguage_Content" xml:space="preserve">
+    <value>{0} (Standard)</value>
+  </data>
+  <data name="FormLanguage_Missing" xml:space="preserve">
+    <value>Fehlende Übersetzungen: {0}</value>
+  </data>
+  <data name="FormLanguage_Errors" xml:space="preserve">
+    <value>Fehler in: {0}</value>
+  </data>
+  <data name="FormLanguage_HasErrors" xml:space="preserve">
+    <value>Enthält Fehler</value>
+  </data>
+  <data name="FormLanguage_HasMissing" xml:space="preserve">
+    <value>Übersetzungen fehlen</value>
+  </data>
+  <data name="FormLanguage_FieldMissing" xml:space="preserve">
+    <value>Keine Übersetzung, der Standardtext wird angezeigt</value>
+  </data>
+  <data name="FormLanguage_Issue" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="FormLanguage_Hint" xml:space="preserve">
+    <value>Standard: {0}</value>
   </data>
 </root>

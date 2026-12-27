@@ -1,3 +1,4 @@
+using Slotter.Localization;
 using Microsoft.Extensions.Localization;
 using Slotter.Bookables;
 using Slotter.BlockedTimes;
@@ -29,7 +30,7 @@ public static class ListRows
 
     /// <summary>Event list: searches name, resources and responsible user.</summary>
     public static bool Matches(string? term, EventSummary e, IStringLocalizer l) =>
-        ListSearch.Matches(term, e.Name, EventFormat.Resources(e.Resources, l), Person(e.Responsible, l));
+        ListSearch.Matches(term, e.LocalName(), EventFormat.Resources(e.Resources, l), Person(e.Responsible, l));
 
     /// <summary>Sort key of registered participants; events without registration sort first.</summary>
     public static int RegisteredKey(EventSummary e) => e.RegistrationEnabled ? e.Registered : -1;

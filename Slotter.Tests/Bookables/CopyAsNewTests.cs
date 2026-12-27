@@ -21,7 +21,7 @@ public class CopyAsNewTests
         {
             typeof(Resource),
             ["Name", "Description", "Price", "PriceUnit", "Instances", "SlotMinutes", "MinDurationMinutes", "BufferBeforeMinutes", "BufferAfterMinutes", "DefaultScheduleId", "EndRule",
-                "CancellationDeadlineMinutes", "GroupId", "BookableByAll", "Options", "Roles", "RoleSchedules", "BookingFields"],
+                "CancellationDeadlineMinutes", "GroupId", "BookableByAll", "Options", "Roles", "RoleSchedules", "BookingFields", "Translations"],
             ["Id", "NormalizedName", "DefaultSchedule", "Group", "NewOptions"]
         },
         { typeof(ResourceRole), ["RoleId", "Kind"], ["ResourceId"] },
@@ -32,10 +32,10 @@ public class CopyAsNewTests
             ["Position", "Label", "Type", "Required", "MaxLength", "Choices", "Url", "Phase", "FilledBy"],
             ["Id", "ResourceId", "ResourceGroupId"]
         },
-        { typeof(ResourceOption), ["Name", "Description", "Values"], ["Id", "NormalizedName"] },
-        { typeof(ResourceOptionValue), ["Name", "Position", "Price", "PriceUnit", "PriceMode", "UsableByAll", "Roles", "SlotMinutes", "MinDurationMinutes", "EndRule"], ["Id", "OptionId", "NormalizedName"] },
+        { typeof(ResourceOption), ["Name", "Description", "Values", "Translations"], ["Id", "NormalizedName"] },
+        { typeof(ResourceOptionValue), ["Name", "Position", "Price", "PriceUnit", "PriceMode", "UsableByAll", "Roles", "SlotMinutes", "MinDurationMinutes", "EndRule", "Translations"], ["Id", "OptionId", "NormalizedName"] },
         { typeof(ResourceOptionValueRole), ["RoleId"], ["ValueId"] },
-        { typeof(Announcement), ["Title", "Text", "VisibleFrom", "VisibleUntil", "Pinned", "Audience", "Roles"], ["Id", "CreatedAt", "EmailSentAt", "EmailRecipients"] },
+        { typeof(Announcement), ["Title", "Text", "VisibleFrom", "VisibleUntil", "Pinned", "Audience", "Roles", "Translations"], ["Id", "CreatedAt", "EmailSentAt", "EmailRecipients"] },
         { typeof(AnnouncementRole), ["RoleId"], ["AnnouncementId"] },
     };
 

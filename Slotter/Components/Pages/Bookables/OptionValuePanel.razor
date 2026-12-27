@@ -46,7 +46,10 @@
     @if (Open)
     {
         <MudStack Spacing="2" Class="px-4 pb-4">
-            <MudTextField @bind-Value="Row.Value.Name" Label="@L["ResOpt_Form_ValueName"]" MaxLength="ResourceOptionValue.NameMaxLength"/>
+            @* Errors of the value name in the content language are listed below the inputs, translation errors at the field. *@
+            <TranslatableTextField @bind-Value="Row.Value.Name" Translations="Row.Value.Translations" Field="@ResourceFields.Value(Index)"
+                                   ErrorFor="@(key => TranslationRules.CultureOf(key) is null ? null : ErrorText(key))" TranslationChanged="TranslationChanged"
+                                   Label="@L["ResOpt_Form_ValueName"]" MaxLength="ResourceOptionValue.NameMaxLength"/>
             <MudSwitch T="bool" @bind-Value="Row.OverridesPrice" Label="@L["ResOpt_Form_OverridesPrice"]" Color="Color.Primary"/>
             @if (Row.OverridesPrice)
             {
@@ -128,6 +131,9 @@
     [Parameter] public bool HasErrors { get; set; }
 
     [Parameter] public EventCallback OnToggle { get; set; }
+
+    /// <summary>Called after a translation of the value name changed.</summary>
+    [Parameter] public EventCallback TranslationChanged { get; set; }
 
     /// <summary>Move by -1 (up) or 1 (down).</summary>
     [Parameter] public EventCallback<int> OnMove { get; set; }

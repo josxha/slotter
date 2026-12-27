@@ -31,7 +31,7 @@ public sealed class EmailTemplateUiSteps(SlotterDriver driver, NavigationSteps n
         var page = await driver.PageAsync();
         var row = page.GetByRole(AriaRole.Row).Filter(new() { Has = page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true }) });
         string Chip(string language, string state) =>
-            driver.Text("EmailTemplates_LanguageState", driver.Text($"EmailTemplates_Language_{EmailTemplateSteps.CultureOf(language)}"),
+            driver.Text("EmailTemplates_LanguageState", driver.Text($"LanguageName_{EmailTemplateSteps.CultureOf(language)}"),
                 driver.Text($"EmailTemplates_{state}"));
         await Expect(row).ToContainTextAsync(Chip(customized, "Customized"));
         await Expect(row).ToContainTextAsync(Chip(standard, "Default"));

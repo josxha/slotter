@@ -30,7 +30,7 @@ else
     <MudDataGrid T="EventTemplateSummary" Items="items" QuickFilter="Matches" SortMode="SortMode.None" Hover="true" Dense="true" data-testid="templates">
         <Columns>
             <TemplateColumn Title="@L["Event_Field_Name"]">
-                <CellTemplate><MudLink Href="@($"events/templates/{context.Item.Id}/edit")">@context.Item.Name</MudLink></CellTemplate>
+                <CellTemplate><MudLink Href="@($"events/templates/{context.Item.Id}/edit")">@context.Item.LocalName()</MudLink></CellTemplate>
             </TemplateColumn>
             <TemplateColumn Title="@L["EventTemplate_Field_Duration"]">
                 <CellTemplate>@ResourceText.Duration(context.Item.DurationMinutes, L)</CellTemplate>
@@ -68,7 +68,7 @@ else
 
     private async Task LoadAsync() => items = await Service.GetAllAsync((await AuthState).User) ?? [];
 
-    private bool Matches(EventTemplateSummary t) => ListSearch.Matches(search, t.Name, EventFormat.Resources(t.Resources, L));
+    private bool Matches(EventTemplateSummary t) => ListSearch.Matches(search, t.LocalName(), EventFormat.Resources(t.Resources, L));
 
     private string RegistrationText(EventTemplateSummary t) =>
         !t.RegistrationEnabled ? L["EventTemplate_Registration_None"]
@@ -77,7 +77,7 @@ else
 
     private async Task DeleteAsync(EventTemplateSummary template)
     {
-        var confirmed = await Dialogs.ShowMessageBoxAsync(L["EventTemplate_Delete_Title"], L["Res_Delete_Confirm", template.Name],
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["EventTemplate_Delete_Title"], L["Res_Delete_Confirm", template.LocalName()],
             yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
         if (confirmed != true)
         {
@@ -87,7 +87,7 @@ else
         var result = await Service.DeleteAsync((await AuthState).User, template.Id);
         if (result.Succeeded)
         {
-            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Res_Deleted", template.Name]));
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Res_Deleted", template.LocalName()]));
         }
         else
         {

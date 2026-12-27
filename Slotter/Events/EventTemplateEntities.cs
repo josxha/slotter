@@ -7,7 +7,7 @@ namespace Slotter.Events;
 /// The data of an event without a period, used to fill the form of new events. Limits as for <see cref="Event"/>. Events created from
 /// a template keep no link to it.
 /// </summary>
-public class EventTemplate
+public class EventTemplate : Localization.ITranslatable
 {
     public const int MaxDurationMinutes = 365 * 24 * 60;
 
@@ -16,6 +16,9 @@ public class EventTemplate
     public string Name { get; set; } = "";
 
     public string? Description { get; set; }
+
+    /// <summary>Translations into languages other than the content language (see <see cref="Localization.ITranslatable"/>).</summary>
+    public Dictionary<string, Localization.ContentTranslation> Translations { get; set; } = [];
 
     /// <summary>End of a new event minus its start.</summary>
     public int DurationMinutes { get; set; }

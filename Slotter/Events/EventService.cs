@@ -1,3 +1,5 @@
+using Slotter.Localization;
+using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Authorization;
@@ -42,7 +44,11 @@ public sealed record EventInput(
     decimal? Fee,
     string? ResponsibleUserId,
     IReadOnlyList<EventResourceInput> Resources,
-    EventRegistrationInput? Registration = null);
+    EventRegistrationInput? Registration = null)
+{
+    /// <summary>Translations of name and description by culture (see <see cref="Localization.ITranslatable"/>).</summary>
+    public IReadOnlyDictionary<string, Localization.ContentTranslation> Translations { get; init; } = new Dictionary<string, Localization.ContentTranslation>();
+}
 
 /// <summary>Reason an event operation is rejected. UI text from resx <c>Event_Problem_{name}</c>.</summary>
 public enum EventProblemCode
@@ -172,8 +178,10 @@ public sealed record EventSummary(
     BookingPerson? CreatedBy,
     DateTime ChangedAt,
     bool IsRunning,
-    bool HasEnded)
+    bool HasEnded) : Localization.ITranslatable
 {
+    public Dictionary<string, Localization.ContentTranslation> Translations { get; init; } = [];
+
     public bool RegistrationEnabled { get; init; }
 
     public EventRegistrationAccess RegistrationAccess { get; init; }
@@ -215,7 +223,8 @@ public sealed class EventService(
     EventRegistrationService registrations,
     RegistrationEmailSender registrationEmails,
     LocalClock clock,
-    IEventRecorder events)
+    IEventRecorder events,
+    IOptions<Configuration.AppOptions> app)
 {
     /// <summary>Violations of the booking rules that apply to used resources; slots, minimum duration and options do not.</summary>
     private static readonly HashSet<BookingViolation> UseViolations =
@@ -275,6 +284,8 @@ public sealed class EventService(
         }
 
         var problems = Validate(input);
+        var (translations, translationProblems) = NormalizeTranslations(input.Translations, app.Value.ContentLanguage);
+        problems.AddRange(translationProblems);
         if (problems.Count > 0)
         {
             return new EventResult(problems, []);
@@ -317,8 +328,8 @@ public sealed class EventService(
 
             var byId = resourceList.ToDictionary(r => r.Id);
             problems.AddRange(ruleIssues.Where(x => x.Issue.Violation != BookingViolation.UserNotFound).Select(x =>
-                new EventProblem(EventProblemCode.Resource, EventFields.Resources, byId[x.ResourceId].Name,
-                    new BookingProblem(BookingProblemCode.ResourceRule, byId[x.ResourceId].Name, x.Issue))));
+                new EventProblem(EventProblemCode.Resource, EventFields.Resources, byId[x.ResourceId].LocalName(),
+                    new BookingProblem(BookingProblemCode.ResourceRule, byId[x.ResourceId].LocalName(), x.Issue))));
             problems.AddRange(InstanceProblems(input.Resources, byId));
 
             var registration = input.Registration ?? EventRegistrationInput.Off;
@@ -400,6 +411,7 @@ public sealed class EventService(
 
             entity.Name = input.Name!.Trim();
             entity.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
+            entity.Translations = translations;
             entity.Start = input.Start;
             entity.End = input.End;
             entity.Places = input.Places;
@@ -469,7 +481,7 @@ public sealed class EventService(
                 EventHistory.LogChanges(changedFields), ct);
         }
 
-        await bookings.NotifyBlockedTimeCancellationsAsync(actor, cancelled, new BlockedTimeCause(entity.Start, entity.End, entity.Name), ct);
+        await bookings.NotifyBlockedTimeCancellationsAsync(actor, cancelled, new BlockedTimeCause(entity.Start, entity.End, entity.Name, entity.Translations), ct);
         if (previousStart is { } old && moved.Count > 0)
         {
             await registrationEmails.SendMovedAsync(entity, moved, old.Start, old.End, ct);
@@ -702,7 +714,7 @@ public sealed class EventService(
         var problems = new List<EventProblem>();
         foreach (var r in input.Where(r => r.Instances > byId[r.ResourceId].Instances))
         {
-            problems.Add(new EventProblem(EventProblemCode.InstancesOutOfRange, EventFields.Resources, byId[r.ResourceId].Name));
+            problems.Add(new EventProblem(EventProblemCode.InstancesOutOfRange, EventFields.Resources, byId[r.ResourceId].LocalName()));
         }
 
         foreach (var group in input.GroupBy(r => r.ResourceId)
@@ -711,12 +723,22 @@ public sealed class EventService(
             var resource = byId[group.Key];
             if (group.Sum(r => r.Instances ?? resource.Instances) > resource.Instances)
             {
-                problems.Add(new EventProblem(EventProblemCode.InstancesExceedResource, EventFields.Resources, resource.Name,
+                problems.Add(new EventProblem(EventProblemCode.InstancesExceedResource, EventFields.Resources, resource.LocalName(),
                     Count: resource.Instances));
             }
         }
 
         return problems;
+    }
+
+    /// <summary>Trimmed translations of name and description and their length problems at <c>Name:de</c>/<c>Description:de</c>.</summary>
+    public static (Dictionary<string, Localization.ContentTranslation>, List<EventProblem>) NormalizeTranslations(
+        IReadOnlyDictionary<string, Localization.ContentTranslation> translations, string contentLanguage)
+    {
+        var (clean, problems) = Localization.TranslationRules.Normalize(translations, contentLanguage, Event.NameMaxLength, Event.DescriptionMaxLength);
+        return (clean, problems.Select(p => p.Field == Localization.TranslationRules.NameField
+            ? new EventProblem(EventProblemCode.NameTooLong, Localization.TranslationRules.Key(EventFields.Name, p.Culture))
+            : new EventProblem(EventProblemCode.DescriptionTooLong, Localization.TranslationRules.Key(EventFields.Description, p.Culture))).ToList());
     }
 
     /// <summary>Field problems of <paramref name="input"/> that need no database.</summary>
@@ -1000,7 +1022,8 @@ public sealed class EventService(
 
             var eventIds = blocking.Select(o => o.EventId).OfType<int>().Distinct().ToList();
             var names = await db.Events.AsNoTracking().Where(e => eventIds.Contains(e.Id))
-                .ToDictionaryAsync(e => e.Id, e => (e.Name, e.Start, e.End), ct);
+                .ToDictionaryAsync(e => e.Id, e => (Name: e.LocalName(), e.Start, e.End), ct);
+            var reasons = await BlockedTimeQueries.ReasonsAsync(db, blocked, ct);
             var seenEvents = new HashSet<int>();
             foreach (var o in blocking)
             {
@@ -1013,16 +1036,16 @@ public sealed class EventService(
                     }
 
                     var ev = names[eventId];
-                    detail = new BookingProblem(BookingProblemCode.UsedByEvent, resource.Name, From: ev.Start, To: ev.End, Reason: ev.Name);
+                    detail = new BookingProblem(BookingProblemCode.UsedByEvent, resource.LocalName(), From: ev.Start, To: ev.End, Reason: ev.Name);
                 }
                 else
                 {
                     var b = blocked.First(x => x.Id == o.BlockedTimeId);
-                    detail = new BookingProblem(b.End is null ? BookingProblemCode.BlockedOpenEnd : BookingProblemCode.Blocked, resource.Name,
-                        From: b.Start, To: b.End, Reason: b.Reason);
+                    detail = new BookingProblem(b.End is null ? BookingProblemCode.BlockedOpenEnd : BookingProblemCode.Blocked, resource.LocalName(),
+                        From: b.Start, To: b.End, Reason: reasons[b.Id]);
                 }
 
-                problems.Add(new EventProblem(EventProblemCode.Resource, EventFields.Resources, resource.Name, detail));
+                problems.Add(new EventProblem(EventProblemCode.Resource, EventFields.Resources, resource.LocalName(), detail));
             }
         }
 
@@ -1117,11 +1140,12 @@ public sealed class EventService(
         var now = clock.Now;
         return list.Select(e => new EventSummary(e.Id, e.Name, e.Description, e.Start, e.End, e.Places, e.Fee,
                 people.GetValueOrDefault(e.ResponsibleUserId ?? ""),
-                e.Resources.OrderBy(r => r.Resource!.Name, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(r => new EventResourceSummary(r.ResourceId, r.Resource!.Name, r.Mode, r.Instances, r.Resource.Instances)).ToList(),
+                e.Resources.OrderBy(r => r.Resource!.LocalName(), StringComparer.CurrentCultureIgnoreCase)
+                    .Select(r => new EventResourceSummary(r.ResourceId, r.Resource!.LocalName(), r.Mode, r.Instances, r.Resource.Instances)).ToList(),
                 e.Status, e.CancellationReason, people.GetValueOrDefault(e.CreatedById ?? ""), e.ChangedAt,
                 e.Status == EventStatus.Scheduled && e.Start <= now && now < e.End, e.End <= now)
             {
+                Translations = e.Translations,
                 RegistrationEnabled = e.RegistrationEnabled,
                 RegistrationAccess = e.RegistrationAccess,
                 RegistrationRoleIds = e.RegistrationRoles.Select(r => r.RoleId).Order(StringComparer.Ordinal).ToList(),

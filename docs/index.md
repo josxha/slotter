@@ -104,6 +104,14 @@ hide:
 
     [Announcements](features/announcements.md)
 
+-   **Translations**
+
+    ---
+
+    Enter names and descriptions in every UI language; users see their language.
+
+    [Translations](features/translations.md)
+
 -   **Email templates**
 
     ---

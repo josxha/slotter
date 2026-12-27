@@ -4,7 +4,7 @@ using Slotter.Branding;
 
 namespace Slotter.Configuration;
 
-/// <summary>Validates the branding keys of the "App" section on startup; each message names the offending key.</summary>
+/// <summary>Validates the content language and branding keys of the "App" section on startup; each message names the offending key.</summary>
 /// <remarks>Takes the service provider because configuration tests build services without a host environment.</remarks>
 public sealed class AppOptionsValidator(IServiceProvider services) : IValidateOptions<AppOptions>
 {
@@ -13,6 +13,11 @@ public sealed class AppOptionsValidator(IServiceProvider services) : IValidateOp
         var errors = new List<string>();
         ValidateFile($"{AppOptions.SectionName}:{nameof(AppOptions.Logo)}", options.Logo, BrandingAssets.LogoTypes, errors);
         ValidateFile($"{AppOptions.SectionName}:{nameof(AppOptions.Favicon)}", options.Favicon, BrandingAssets.FaviconTypes, errors);
+
+        if (!Localization.LocalizationExtensions.SupportedCultures.Contains(options.ContentLanguage))
+        {
+            errors.Add($"{AppOptions.SectionName}:{nameof(AppOptions.ContentLanguage)} must be one of {string.Join(", ", Localization.LocalizationExtensions.SupportedCultures)}: {options.ContentLanguage}");
+        }
 
         var colorKey = $"{AppOptions.SectionName}:{nameof(AppOptions.PrimaryColor)}";
         if (options.PrimaryColor.Length > 0)

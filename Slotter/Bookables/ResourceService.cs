@@ -1,3 +1,5 @@
+using Slotter.Localization;
+using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +42,8 @@ public sealed class ResourceService(
     IDbContextFactory<ApplicationDbContext> dbFactory,
     PermissionStore permissionStore,
     OpeningHoursService openingHours,
-    IEventRecorder events)
+    IEventRecorder events,
+    IOptions<Configuration.AppOptions> app)
 {
     /// <summary>All resources sorted by group name (no group last), then by name.</summary>
     public async Task<List<ResourceSummary>> GetAllAsync(CancellationToken ct = default)
@@ -51,8 +54,10 @@ public sealed class ResourceService(
             {
                 r.Id,
                 r.Name,
+                r.Translations,
                 r.GroupId,
                 Group = r.Group == null ? null : r.Group.Name,
+                GroupTranslations = r.Group == null ? null : r.Group.Translations,
                 r.Price,
                 r.PriceUnit,
                 r.Instances,
@@ -64,7 +69,8 @@ public sealed class ResourceService(
             })
             .ToListAsync(ct);
         return rows
-            .Select(r => new ResourceSummary(r.Id, r.Name, r.GroupId, r.Group, r.Price, r.PriceUnit, r.Instances, r.Schedule, r.BookableByAll,
+            .Select(r => new ResourceSummary(r.Id, Localized.LocalName(r.Name, r.Translations), r.GroupId,
+                r.Group is null ? null : Localized.LocalName(r.Group, r.GroupTranslations ?? []), r.Price, r.PriceUnit, r.Instances, r.Schedule, r.BookableByAll,
                 r.Roles.Order(StringComparer.CurrentCultureIgnoreCase).ToList()))
             .OrderBy(r => r.Group is null)
             .ThenBy(r => r.Group, StringComparer.CurrentCultureIgnoreCase)
@@ -110,7 +116,8 @@ public sealed class ResourceService(
     public async Task<List<NamedItem<int>>> GetGroupsAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var groups = await db.ResourceGroups.AsNoTracking().Select(g => new NamedItem<int>(g.Id, g.Name)).ToListAsync(ct);
+        var groups = (await db.ResourceGroups.AsNoTracking().Select(g => new { g.Id, g.Name, g.Translations }).ToListAsync(ct))
+            .Select(g => new NamedItem<int>(g.Id, Localized.LocalName(g.Name, g.Translations))).ToList();
         return groups.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -118,7 +125,8 @@ public sealed class ResourceService(
     public async Task<List<NamedItem<int>>> GetOptionsAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var options = await db.ResourceOptions.AsNoTracking().Select(o => new NamedItem<int>(o.Id, o.Name)).ToListAsync(ct);
+        var options = (await db.ResourceOptions.AsNoTracking().Select(o => new { o.Id, o.Name, o.Translations }).ToListAsync(ct))
+            .Select(o => new NamedItem<int>(o.Id, Localized.LocalName(o.Name, o.Translations))).ToList();
         return options.OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -137,6 +145,8 @@ public sealed class ResourceService(
     public async Task<ResourceResult> SaveAsync(ClaimsPrincipal actor, Resource input, CancellationToken ct = default)
     {
         var issues = ResourceRules.NormalizeAndValidate(input);
+        issues.AddRange(ResourceFields.NormalizeTranslations(input.Translations, t => input.Translations = t, app.Value.ContentLanguage,
+            Resource.NameMaxLength, Resource.DescriptionMaxLength));
         if (issues.Count > 0)
         {
             return new ResourceResult(issues);
@@ -149,6 +159,13 @@ public sealed class ResourceService(
         if (await db.Resources.AnyAsync(r => r.NormalizedName == input.NormalizedName && r.Id != input.Id, ct))
         {
             return ResourceResult.Fail(ResourceIssueCodes.NameDuplicate, ResourceFields.Name, input.Name);
+        }
+
+        var others = await db.Resources.AsNoTracking().Where(r => r.Id != input.Id)
+            .Select(r => new Resource { Name = r.Name, Translations = r.Translations }).ToListAsync(ct);
+        if (ResourceFields.DuplicateTranslation(input, others, app.Value.ContentLanguage) is { } duplicate)
+        {
+            return new ResourceResult([duplicate]);
         }
 
         if (await MissingReferenceAsync(db, input, ct) is { } missing)
@@ -419,6 +436,7 @@ public sealed class ResourceService(
         to.Name = from.Name;
         to.NormalizedName = from.NormalizedName;
         to.Description = from.Description;
+        to.Translations = from.Translations;
         to.Price = from.Price;
         to.PriceUnit = from.PriceUnit;
         to.Instances = from.Instances;

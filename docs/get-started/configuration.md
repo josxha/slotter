@@ -11,6 +11,7 @@ Slotter reads `appsettings.json` and environment variables (`Section__Key`). The
 | `App:Logo` | | Image file shown in the page header instead of the Slotter logo: PNG, JPEG, WebP or SVG, at most 1 MB. Relative paths start at the app folder. Shown 40 px high; use at least 80 px height and a transparent background. Use PNG if the logo goes into emails (`{Logo}`), as some mail programs do not show SVG. |
 | `App:Favicon` | | Image file used as browser tab icon instead of the Slotter icon: PNG, ICO or SVG, at most 1 MB. |
 | `App:PrimaryColor` | | Colour of buttons, links and highlights as `#RRGGBB`, e.g. `#7B1FA2`. Needs a contrast of at least 4.5:1 to white; Slotter does not start otherwise and names the contrast. |
+| `App:ContentLanguage` | `en` | Language in which staff enter names and descriptions (`en` or `de`); translations into the other UI languages are optional. Changing it later does not move entered texts between languages. An unsupported value stops the start. |
 | `App:Currency` | `EUR` | ISO 4217 code of the one currency for all prices, e.g. `CHF`. Shown with its symbol and the number format of the UI language. Changing it does not convert stored prices. An unknown code stops the start. |
 | `OpeningHours:TimeZone` | `Europe/Berlin` | Time zone of opening hours and of times shown in the event log. |
 | `ConnectionStrings:DefaultConnection` | `Host=localhost;Database=slotter;Username=slotter;Password=slotter` | PostgreSQL connection string ([Npgsql format](https://www.npgsql.org/doc/connection-string-parameters.html)). |
