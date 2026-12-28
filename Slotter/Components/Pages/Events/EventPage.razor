@@ -91,6 +91,13 @@ else
                             <td data-testid="waiting-count">@L["WaitingList_Count", info.Waiting]</td>
                         </tr>
                     }
+                    @if (info is { MinimumParticipants: { } minimum, MinimumDeadline: { } deadline })
+                    {
+                        <tr>
+                            <th>@L["Event_Field_Minimum"]</th>
+                            <td data-testid="minimum">@L["Event_MinimumNote", minimum, $"{deadline:dddd} {deadline:g}"]</td>
+                        </tr>
+                    }
                 }
                 <tr>
                     <th>@L["Event_Field_Fee"]</th>

@@ -47,6 +47,10 @@ public sealed record EventTemplateSummary(
 
     public IReadOnlyList<EventQuestion> Questions { get; init; } = [];
 
+    public int? MinimumParticipants { get; init; }
+
+    public EventLead? MinimumLead { get; init; }
+
     /// <summary>
     /// Values of a new event from this template starting at <paramref name="start"/>: end after the duration, <paramref name="creatorId"/>
     /// responsible. The caller may change any value; <see cref="EventService"/> checks them like any new event.
@@ -55,7 +59,8 @@ public sealed record EventTemplateSummary(
         new(Name, Description, start, start.AddMinutes(DurationMinutes), Places, Fee, creatorId,
             Resources.Select(r => new EventResourceInput(r.ResourceId, r.Mode, r.Instances)).ToList(),
             new EventRegistrationInput(RegistrationEnabled, RegistrationAccess, RegistrationRoleIds, CompletionRoleIds,
-                Questions.Select(q => new EventQuestionInput(q.Label, q.Type, q.Required, q.MaxLength, q.Choices, q.Url)).ToList()))
+                Questions.Select(q => new EventQuestionInput(q.Label, q.Type, q.Required, q.MaxLength, q.Choices, q.Url)).ToList(),
+                MinimumParticipants, MinimumLead))
         {
             Translations = Localization.Localized.Copy(Translations),
         };
@@ -250,6 +255,8 @@ public sealed class EventTemplateService(
     {
         template.RegistrationEnabled = registration.Enabled;
         template.RegistrationAccess = registration.Enabled ? registration.Access : EventRegistrationAccess.AllUsers;
+        var (minimum, lead) = EventService.Minimum(registration);
+        (template.MinimumParticipants, template.MinimumLeadAmount, template.MinimumLeadUnit) = (minimum, lead?.Amount, lead?.Unit);
         var completionRoleIds = EventService.CompletionRoleIds(registration);
         template.CompletionRoles.RemoveAll(r => !completionRoleIds.Contains(r.RoleId));
         foreach (var roleId in completionRoleIds.Where(id => template.CompletionRoles.All(r => r.RoleId != id)))
@@ -297,6 +304,9 @@ public sealed class EventTemplateService(
             .ToList(),
         RegistrationEnabled = t.RegistrationEnabled,
         RegistrationAccess = t.RegistrationAccess,
+        MinimumParticipants = t.MinimumParticipants,
+        MinimumLeadAmount = t.MinimumLeadAmount,
+        MinimumLeadUnit = t.MinimumLeadUnit,
         RegistrationRoles = t.RegistrationRoles.Select(r => new EventRegistrationRole { RoleId = r.RoleId }).ToList(),
         CompletionRoles = t.CompletionRoles.Select(r => new EventCompletionRole { RoleId = r.RoleId }).ToList(),
         Questions = t.Questions.Select(ToEventQuestion).ToList(),
@@ -339,6 +349,8 @@ public sealed class EventTemplateService(
                 RegistrationRoleIds = t.RegistrationRoles.Select(r => r.RoleId).Order(StringComparer.Ordinal).ToList(),
                 CompletionRoleIds = t.CompletionRoles.Select(r => r.RoleId).Order(StringComparer.Ordinal).ToList(),
                 Questions = t.Questions.OrderBy(q => q.Position).Select(ToEventQuestion).ToList(),
+                MinimumParticipants = t.MinimumParticipants,
+                MinimumLead = t.MinimumLead,
             })
             .ToList();
     }

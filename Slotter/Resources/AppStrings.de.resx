@@ -2522,6 +2522,9 @@ deine Buchung wurde storniert.
   <data name="Booking_Cancelled" xml:space="preserve">
     <value>Buchung storniert.</value>
   </data>
+  <data name="Booking_CancelledAutomaticallyInfo" xml:space="preserve">
+    <value>Am {0} automatisch storniert: Die Veranstaltung hat die Mindestanzahl an Teilnehmenden nicht erreicht.</value>
+  </data>
   <data name="Booking_CancelledInfo" xml:space="preserve">
     <value>Storniert am {0} von {1}.</value>
   </data>
@@ -6095,6 +6098,54 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="Field_Col_Label" xml:space="preserve">
     <value>Bezeichnung</value>
+  </data>
+  <data name="Event_Problem_MinimumNeedsPlaces" xml:space="preserve">
+    <value>Eine Mindestanzahl braucht mindestens 2 Plätze.</value>
+  </data>
+  <data name="Event_Problem_MinimumOutOfRange" xml:space="preserve">
+    <value>Gib eine Zahl von 1 bis {0} ein, kleiner als die Plätze.</value>
+  </data>
+  <data name="Event_Problem_DeadlineRequired" xml:space="preserve">
+    <value>Gib die Frist ein.</value>
+  </data>
+  <data name="Event_Problem_DeadlineOutOfRange" xml:space="preserve">
+    <value>Gib eine Zahl von 1 bis {0} ein.</value>
+  </data>
+  <data name="Event_Problem_DeadlinePassed" xml:space="preserve">
+    <value>Diese Frist ist bereits abgelaufen.</value>
+  </data>
+  <data name="Event_Problem_MinimumWithoutRegistration" xml:space="preserve">
+    <value>Eine Mindestanzahl an Teilnehmenden braucht eine Anmeldung.</value>
+  </data>
+  <data name="Event_Field_Minimum" xml:space="preserve">
+    <value>Mindestanzahl Teilnehmende</value>
+  </data>
+  <data name="Event_MinimumHelp" xml:space="preserve">
+    <value>Automatisch abgesagt, wenn bis zur Frist weniger angemeldet sind</value>
+  </data>
+  <data name="Event_Field_MinimumLead" xml:space="preserve">
+    <value>Frist vor dem Start</value>
+  </data>
+  <data name="Event_MinimumLeadHelp" xml:space="preserve">
+    <value>So lange vor dem Start wird die Mindestanzahl geprüft</value>
+  </data>
+  <data name="Event_MinimumNotReached" xml:space="preserve">
+    <value>Mindestanzahl an Teilnehmenden nicht erreicht</value>
+  </data>
+  <data name="Event_MinimumNote" xml:space="preserve">
+    <value>Mindestens {0} Teilnehmende bis {1}, sonst wird die Veranstaltung abgesagt</value>
+  </data>
+  <data name="Event_History_Minimum" xml:space="preserve">
+    <value>Mindestens {0} Teilnehmende, Frist {1} vor dem Start</value>
+  </data>
+  <data name="Event_History_Automatic" xml:space="preserve">
+    <value>automatisch</value>
+  </data>
+  <data name="Email_EventCancelled_Automatically" xml:space="preserve">
+    <value>Automatisch abgesagt</value>
+  </data>
+  <data name="Event_Resources_EventCancelledAutomatically" xml:space="preserve">
+    <value>Die Veranstaltung {Subject} ({Interval}) wurde automatisch abgesagt: Mindestanzahl an Teilnehmenden nicht erreicht</value>
   </data>
   <data name="Permission_ViewAsRoles" xml:space="preserve">
     <value>Ansicht als Rollen</value>

@@ -1,3 +1,4 @@
+@using Slotter.Time
 @* Fields of the event form and the event template form; the page renders the period between description and places. *@
 @implements IHandleEvent
 
@@ -119,6 +120,25 @@
                     <MudSelectItem T="string" Value="role.Id">@role.Name</MudSelectItem>
                 }
             </MudSelect>
+
+            <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Start" data-testid="minimum">
+                <MudNumericField T="int?" @bind-Value="Model.MinimumParticipants" Label="@L["Event_Field_Minimum"]" Min="1" Max="Math.Max(1, EventMinimum.Max(Model.Places))"
+                                 Clearable="true" HelperText="@(EventMinimum.Max(Model.Places) < 1 ? L["Event_Problem_MinimumNeedsPlaces"] : L["Event_MinimumHelp"])"
+                                 Disabled="@(Locked || EventMinimum.Max(Model.Places) < 1 && Model.MinimumParticipants is null)" Style="max-width: 14rem"
+                                 Error="@HasError(EventFields.Minimum)" ErrorText="@ErrorText(EventFields.Minimum)"/>
+                @if (Model.MinimumParticipants is not null)
+                {
+                    <div class="flex-grow-1" style="max-width: 18rem">
+                    <UnitField TUnit="TimeUnit" Units="TimeUnits.All" @bind-Unit="Model.MinimumLeadUnit" UnitName="@(u => L[$"TimeUnit_{u}"])"
+                               Label="@L["Event_Field_MinimumLead"]" HelperText="@L["Event_MinimumLeadHelp"]"
+                               Error="@HasError(EventFields.MinimumLead)" ErrorText="@ErrorText(EventFields.MinimumLead)">
+                        <MudInput T="int?" InputType="InputType.Number" InputId="@context" @bind-Value="Model.MinimumLeadAmount" Underline="false"
+                                  Disabled="Locked" Error="@HasError(EventFields.MinimumLead)" Class="flex-grow-1" min="1" max="@EventLead.MaxAmount"
+                                  aria-describedby="@($"{context}-helper")"/>
+                    </UnitField>
+                    </div>
+                }
+            </MudStack>
 
             <MudText Typo="Typo.subtitle1">@L["Event_Field_Questions"]</MudText>
             @foreach (var message in Messages(EventFields.Questions))

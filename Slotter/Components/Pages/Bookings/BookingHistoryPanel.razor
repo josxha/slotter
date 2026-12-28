@@ -17,7 +17,7 @@
                 <MudExpansionPanel Disabled="!changed" HideIcon="!changed" Dense="true">
                     <TitleContent>
                         <MudText Typo="Typo.body2">
-                            <strong>@Local(entry.At)</strong> · @(entry.Actor?.Display ?? L["Booking_DeletedUser"]) · @Summary(entry)
+                            <strong>@Local(entry.At)</strong> · @(entry.Automatic ? L["Event_History_Automatic"] : entry.Actor?.Display ?? L["Booking_DeletedUser"]) · @Summary(entry)
                         </MudText>
                     </TitleContent>
                     <ChildContent>
