@@ -37,4 +37,4 @@ When a resource is deleted, its pages stay as top-level pages.
 
 ## Rules
 
-[Wiki spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-wiki/specs/wiki/spec.md), [wiki UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-wiki/specs/wiki-ui/spec.md).
+[Wiki spec](https://github.com/josxha/slotter/blob/main/openspec/specs/wiki/spec.md), [wiki UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/wiki-ui/spec.md).
