@@ -7,8 +7,12 @@ A group SHALL hold these defaults for its resources: price with unit (default 0 
 
 #### Scenario: Defaults of a new group
 - **WHEN** an authorized user saves the group "3D printing" with default schedule "Lab" and nothing else
-- **THEN** "3D printing" has price 0.00 per hour, slot length 30 minutes, cancellation deadline 1440 minutes, no booking horizon, buffers 0, access for all signed-in users, default schedule "Lab" and is not lendable
+- **THEN** "3D printing" has price 0.00 per hour, slot length 30 minutes, cancellation deadline 1440 minutes, no booking horizon, buffers 0, access for all signed-in users and default schedule "Lab"
 
 #### Scenario: Invalid slot length in a group
 - **WHEN** a group is saved with slot length 25 minutes
 - **THEN** the save is rejected because 25 does not divide 1440
+
+#### Scenario: Not lendable by default
+- **WHEN** an authorized user saves the group "Cameras" with default schedule "Lab" and nothing else
+- **THEN** "Cameras" is not lendable and has no late fee
