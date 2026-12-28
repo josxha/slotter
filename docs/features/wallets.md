@@ -26,4 +26,4 @@ Users with "Manage wallets" find all wallets under **Wallets**, credit amounts (
 
 ## Rules
 
-[Wallets spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-user-wallet/specs/wallets/spec.md), [wallet pages spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-user-wallet/specs/wallets-ui/spec.md).
+[Wallets spec](https://github.com/josxha/slotter/blob/main/openspec/specs/wallets/spec.md), [wallet pages spec](https://github.com/josxha/slotter/blob/main/openspec/specs/wallets-ui/spec.md).
