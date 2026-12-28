@@ -5290,13 +5290,10 @@ Gesamt: 12,00</value>
     <value>Benachrichtigen, wenn ein Platz frei wird</value>
   </data>
   <data name="WaitingList_JoinHelp" xml:space="preserve">
-    <value>Du bekommst eine E-Mail, wenn ein Platz frei wird, und meldest dich dann wie gewohnt an. Wer sich zuerst anmeldet, bekommt den Platz.</value>
-  </data>
-  <data name="WaitingList_Joined" xml:space="preserve">
-    <value>Du wirst benachrichtigt, wenn ein Platz frei wird.</value>
+    <value>Du bekommst eine E-Mail, wenn ein Platz frei wird, und meldest dich dann wie gewohnt an.</value>
   </data>
   <data name="WaitingList_YouAreWaiting" xml:space="preserve">
-    <value>Du wirst benachrichtigt, wenn ein Platz frei wird. Wer sich zuerst anmeldet, bekommt den Platz.</value>
+    <value>Du wirst benachrichtigt, wenn ein Platz frei wird.</value>
   </data>
   <data name="WaitingList_Leave" xml:space="preserve">
     <value>Nicht mehr benachrichtigen</value>
@@ -5334,7 +5331,7 @@ Gesamt: 12,00</value>
   <data name="Email_WaitingListJoined_Body" xml:space="preserve">
     <value>Hallo {RecipientName},
 
-du stehst auf der Warteliste für diese Veranstaltung. Wird vor dem Start ein Platz frei, bekommst du eine E-Mail und kannst dich anmelden. Wer sich zuerst anmeldet, bekommt den Platz.
+du stehst auf der Warteliste für diese Veranstaltung. Wird vor dem Start ein Platz frei, bekommst du eine E-Mail und kannst dich anmelden.
 
 {Details}</value>
   </data>
@@ -7113,7 +7110,7 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
     <value>&lt;h2&gt;Übersicht&lt;/h2&gt;&lt;p&gt;&lt;em&gt;Was hast du gebaut und wofür ist es gedacht?&lt;/em&gt;&lt;/p&gt;&lt;h2&gt;Maschinen und Werkzeuge&lt;/h2&gt;&lt;p&gt;&lt;em&gt;Welche Maschinen, Einstellungen und Werkzeuge hast du genutzt?&lt;/em&gt;&lt;/p&gt;&lt;h2&gt;Schritte&lt;/h2&gt;&lt;ol&gt;&lt;li&gt;...&lt;/li&gt;&lt;li&gt;...&lt;/li&gt;&lt;li&gt;...&lt;/li&gt;&lt;/ol&gt;&lt;h2&gt;Tipps&lt;/h2&gt;&lt;p&gt;&lt;em&gt;Was würdest du beim nächsten Mal anders machen?&lt;/em&gt;&lt;/p&gt;</value>
   </data>
   <data name="WaitingList_PlaceFree" xml:space="preserve">
-    <value>Ein Platz ist frei. Melde dich jetzt an; wer sich zuerst anmeldet, bekommt ihn.</value>
+    <value>Ein Platz ist frei. Du kannst dich jetzt anmelden.</value>
   </data>
   <data name="Email_WaitingListPlaceFree_Subject" xml:space="preserve">
     <value>Ein Platz ist frei: {EventName}</value>
@@ -7121,7 +7118,7 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Email_WaitingListPlaceFree_Body" xml:space="preserve">
     <value>Hallo {RecipientName},
 
-für diese Veranstaltung ist ein Platz frei geworden. Melde dich auf der Veranstaltungsseite an; wer sich zuerst anmeldet, bekommt den Platz.
+für diese Veranstaltung ist ein Platz frei geworden. Du kannst dich auf der Veranstaltungsseite anmelden.
 
 {Details}</value>
   </data>

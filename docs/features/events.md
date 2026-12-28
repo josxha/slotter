@@ -16,7 +16,7 @@ Registration closes when the event starts or is full. You can cancel your regist
 
 ### Waiting list
 
-When an event with limited places is full, **Notify me when a place becomes free** takes the place of **Register**. Joining asks no questions and takes no payment. When a place becomes free, everyone on the list gets an email and can register as usual; whoever registers first gets the place. **Stop notifications** leaves the list. Entries that are still waiting end when the event starts.
+When an event with limited places is full, **Notify me when a place becomes free** takes the place of **Register**. Joining asks no questions and takes no payment. When a place becomes free, everyone on the list gets an email and can register as usual. **Stop notifications** leaves the list. Entries that are still waiting end when the event starts.
 
 ![Event page of a full event with "Notify me when a place becomes free"](../images/screenshots/event-waiting-list.png){ .screenshot }
 

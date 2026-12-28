@@ -103,8 +103,8 @@ public sealed class EventPageTests : PageTestContext
         Assert.Equal("0 on the waiting list", page.Find("[data-testid='waiting-count']").TextContent);
         await ClickAsync(page, "Notify me when a place becomes free");
 
-        page.WaitForAssertion(() => Assert.Contains("You will be notified", page.Find("[data-testid='waiting']").TextContent));
-        Assert.Contains("You will be notified when a place becomes free.", StatusMessages());
+        page.WaitForAssertion(() => Assert.Equal("You will be notified when a place becomes free.", page.Find("[data-testid='waiting']").TextContent.Trim()));
+        Assert.DoesNotContain("You will be notified", StatusMessages());
         Assert.Equal("1 on the waiting list", page.Find("[data-testid='waiting-count']").TextContent);
 
         await ClickAsync(page, "Stop notifications");

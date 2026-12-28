@@ -5290,13 +5290,10 @@ Total: 12.00</value>
     <value>Notify me when a place becomes free</value>
   </data>
   <data name="WaitingList_JoinHelp" xml:space="preserve">
-    <value>Get an email when a place becomes free, then register as usual. Whoever registers first gets the place.</value>
-  </data>
-  <data name="WaitingList_Joined" xml:space="preserve">
-    <value>You will be notified when a place becomes free.</value>
+    <value>Get an email when a place becomes free, then register as usual.</value>
   </data>
   <data name="WaitingList_YouAreWaiting" xml:space="preserve">
-    <value>You will be notified when a place becomes free. Whoever registers first gets the place.</value>
+    <value>You will be notified when a place becomes free.</value>
   </data>
   <data name="WaitingList_Leave" xml:space="preserve">
     <value>Stop notifications</value>
@@ -5334,7 +5331,7 @@ Total: 12.00</value>
   <data name="Email_WaitingListJoined_Body" xml:space="preserve">
     <value>Hello {RecipientName},
 
-you are on the waiting list for this event. If a place becomes free before the start, you receive an email and can register. Whoever registers first gets the place.
+you are on the waiting list for this event. If a place becomes free before the start, you receive an email and can register.
 
 {Details}</value>
   </data>
@@ -7113,7 +7110,7 @@ the organizers removed you from the waiting list for this event.
     <value>&lt;h2&gt;Overview&lt;/h2&gt;&lt;p&gt;&lt;em&gt;What did you build, and what is it for?&lt;/em&gt;&lt;/p&gt;&lt;h2&gt;Machines and tools&lt;/h2&gt;&lt;p&gt;&lt;em&gt;Which machines, settings and tools did you use?&lt;/em&gt;&lt;/p&gt;&lt;h2&gt;Steps&lt;/h2&gt;&lt;ol&gt;&lt;li&gt;...&lt;/li&gt;&lt;li&gt;...&lt;/li&gt;&lt;li&gt;...&lt;/li&gt;&lt;/ol&gt;&lt;h2&gt;Tips&lt;/h2&gt;&lt;p&gt;&lt;em&gt;What would you do differently next time?&lt;/em&gt;&lt;/p&gt;</value>
   </data>
   <data name="WaitingList_PlaceFree" xml:space="preserve">
-    <value>A place is free. Register now; whoever registers first gets it.</value>
+    <value>A place is free. You can register now.</value>
   </data>
   <data name="Email_WaitingListPlaceFree_Subject" xml:space="preserve">
     <value>A place is free: {EventName}</value>
@@ -7121,7 +7118,7 @@ the organizers removed you from the waiting list for this event.
   <data name="Email_WaitingListPlaceFree_Body" xml:space="preserve">
     <value>Hello {RecipientName},
 
-a place became free for this event. Register on the event page; whoever registers first gets the place.
+a place became free for this event. You can register on the event page.
 
 {Details}</value>
   </data>

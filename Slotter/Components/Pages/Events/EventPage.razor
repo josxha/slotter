@@ -433,9 +433,11 @@ else
         try
         {
             var result = await Registrations.JoinWaitingListAsync((await AuthState).User, Id);
-            Status.Show(StatusMessages.FormArea, result.Succeeded
-                ? StatusMessage.Success(L["WaitingList_Joined"])
-                : StatusMessage.Error(L[$"Registration_Problem_{result.Problems[0].Code}"]));
+            // On success the waiting alert shows the state; a success message would repeat it.
+            if (result.Succeeded)
+                Status.Clear(StatusMessages.FormArea);
+            else
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L[$"Registration_Problem_{result.Problems[0].Code}"]));
             await ReloadAsync();
         }
         finally
