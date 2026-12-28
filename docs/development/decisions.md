@@ -477,8 +477,15 @@ Format:
 - Decision: Manual and automatic cancellation share one transaction and one notification step; the automatic one passes no acting user instead of a system principal. The event stores `CancelledAutomatically` with no reason text, so pages, emails, bookings and the history show the reason and "automatic" in the reader's language. `MinimumCheckedAt` marks a reached minimum; changing minimum or deadline clears it. Deadlines in days count on the wall clock, in minutes and hours in real time. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-27-add-event-minimum-participants/design.md).
 - Consequences: Records without an actor (history, bookings, event log) need the automatic flag to be told apart from deleted users. A crash between the commit and the notifications loses the emails and log entries of that cancellation, as for manual ones.
 
-## 067 – Wiki content as sanitized HTML from the existing editor
-- Date: 2026-12-27
+## 067 – Booking horizon counts the start, with its own ignore permission
+- Date: 2026-12-28
+- Status: Accepted
+- Context: Operators want to limit how far ahead resources can be booked (issue #201). Open were whether the start or the end counts and whether "Book for others" lifts the limit.
+- Decision: The start counts; the latest start is now plus the horizon of the resource (group default, resource override, empty = no limit). A new permission "Ignore booking horizon" turns a violation into a warning, like "Ignore buffer times"; "Book for others" alone does not lift it. The check runs in `BookingService` next to "start not in the past", because the pure rule check has no clock; free start times and calendar slots apply the same cut-off. Details: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-28-add-booking-horizon/design.md).
+- Consequences: Long bookings that start in time may end beyond the horizon. Event bookings and blocks are not limited.
+
+## 068 – Wiki content as sanitized HTML from the existing editor
+- Date: 2026-12-28
 - Status: Accepted
 - Context: Staff need pages with instructions and rules, with formatting, tables and links, readable per audience and exportable (issue #101). Slotter already ships the Radzen HTML editor for email templates (decision 052).
 - Decision: Wiki pages are edited with the Radzen HTML editor and stored as HTML, sanitized with an allowlist on every save and again when shown. A plain-text column holds the text without markup for the search (`ILIKE`). Each change of title or content adds a version row; an optimistic revision number rejects concurrent saves. Markdown export converts the stored HTML with ReverseMarkdown (MIT); PDF comes from the browser's print dialog with a print style sheet. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-wiki/design.md).

@@ -400,6 +400,7 @@
   ],
   "ResourceGroups": [
     "BookableByAll",
+    "BookingHorizonMinutes",
     "BufferAfterMinutes",
     "BufferBeforeMinutes",
     "CancellationDeadlineMinutes",
@@ -458,6 +459,7 @@
   ],
   "Resources": [
     "BookableByAll",
+    "BookingHorizonMinutes",
     "BufferAfterMinutes",
     "BufferBeforeMinutes",
     "CancellationDeadlineMinutes",
@@ -480,34 +482,5 @@
     "Key",
     "UserId",
     "Value"
-  ],
-  "WikiPageResources": [
-    "PageId",
-    "ResourceId"
-  ],
-  "WikiPageRoles": [
-    "PageId",
-    "RoleId"
-  ],
-  "WikiPageVersions": [
-    "AuthorId",
-    "Content",
-    "CreatedAt",
-    "Id",
-    "Number",
-    "PageId",
-    "Title"
-  ],
-  "WikiPages": [
-    "Address",
-    "Audience",
-    "Content",
-    "Id",
-    "NormalizedTitle",
-    "ParentId",
-    "PlainText",
-    "Revision",
-    "Title",
-    "UpdatedAt"
   ]
 }

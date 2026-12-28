@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Slotter.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227233228_AddWiki : Migration
+public partial class _20261228001641_AddWiki : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

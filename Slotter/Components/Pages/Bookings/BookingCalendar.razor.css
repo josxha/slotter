@@ -101,11 +101,12 @@
     z-index: 1;
 }
 
-.cal-slot.free {
+.cal-slot.free:not(.late) {
     cursor: pointer;
 }
 
-.cal-slot.free:hover,
+/* A selection cannot start in a late slot (beyond the booking horizon), so it gets no hover. */
+.cal-slot.free:not(.late):hover,
 .cal-slot.selected {
     background: var(--mud-palette-primary-hover);
 }

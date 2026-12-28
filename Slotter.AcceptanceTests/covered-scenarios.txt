@@ -296,6 +296,8 @@ booking-calendar: Valid selection opens the booking page
 booking-calendar: Viewer
 booking-calendar: Viewer without permissions
 booking-calendar: Week without weekend
+booking-calendar: No selection beyond the horizon
+booking-calendar: Selection ends beyond the horizon
 booking-completion: Before the end
 booking-completion: Checklist of parts
 booking-completion: Device returned with a defect
@@ -407,6 +409,9 @@ booking-ui: User required first
 booking-ui: User without booking permission
 booking-ui: Values of the booking's user
 booking-ui: Without book for others
+booking-ui: Horizon shown on the booking page
+booking-ui: Last day of the horizon
+booking-ui: Start beyond the horizon with warning
 bookings: Adjacent booking
 bookings: Booking and blocked instance
 bookings: Booking into a buffer
@@ -463,6 +468,12 @@ bookings: Value deleted
 bookings: Viewer
 bookings: Within the deadline
 bookings: Without permission
+bookings: Start beyond the horizon
+bookings: Start within the horizon
+bookings: Unchanged start after the horizon was shortened
+bookings: Event beyond the horizon
+bookings: Staff books beyond the horizon
+bookings: Book for others is limited
 calendar-feed-ui: Create a link
 calendar-feed-ui: German page
 calendar-feed-ui: Reset
@@ -1012,6 +1023,8 @@ resource-management-ui: New resource shows group values
 resource-management-ui: Override the opening hours in the form
 resource-management-ui: Turn an override off in the form
 resource-management-ui: Set the opening hours of a group
+resource-management-ui: Override the booking horizon in the form
+resource-management-ui: Set the booking horizon of a group
 resource-options: Booking rules in the list
 resource-options: Create an option
 resource-options: Day price in the option list
@@ -1110,6 +1123,9 @@ resources: Override the opening hours
 resources: Deadline change applies
 resources: Slot length change applies
 resources: Override turned off
+resources: Horizon from the group
+resources: Invalid horizon
+resources: Override the booking horizon with no limit
 role-management-ui: Add a member by full name
 role-management-ui: Administrator read-only
 role-management-ui: Cancel member removal

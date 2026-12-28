@@ -170,7 +170,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     [When(@"^a resource is saved with price per hour (-?\d+)$")]
     public Task SavedWithPrice(decimal price) => SaveNewAsync(r => r.Price = price);
 
-    [Then(@"^the save is rejected with a message at the (price|minimum duration|schedule|access setting|deadline|buffer after|options)$")]
+    [Then(@"^the save is rejected with a message at the (price|minimum duration|schedule|access setting|deadline|buffer after|options|booking horizon)$")]
     public void RejectedAt(string field) => ExpectRejected(
         field switch
         {
@@ -180,6 +180,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
             "schedule" => ResourceIssueCodes.ScheduleRequired,
             "access setting" => ResourceIssueCodes.AccessRoleRequired,
             "buffer after" => ResourceIssueCodes.BufferInvalid,
+            "booking horizon" => ResourceIssueCodes.BookingHorizonInvalid,
             _ => ResourceIssueCodes.CancellationDeadlineInvalid,
         },
         field switch
@@ -190,6 +191,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
             "schedule" => ResourceFields.Schedule,
             "access setting" => ResourceFields.Access,
             "buffer after" => ResourceFields.BufferAfter,
+            "booking horizon" => ResourceFields.BookingHorizon,
             _ => ResourceFields.CancellationDeadline,
         });
 
@@ -811,7 +813,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
 
     // --- Cancellation deadline ---
 
-    [When(@"^an authorized user creates a resource in ""([^""]+)"" without changing the deadline$")]
+    [When(@"^an authorized user creates a resource in ""([^""]+)"" without changing the (?:deadline|horizon)$")]
     public async Task CreatesWithDefault(string group)
     {
         await SaveAsync(new Resource { Name = "Laser cutter", GroupId = await driver.GroupAsync(group) });
@@ -934,4 +936,25 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
 
     [When(@"^a resource is saved with cancellation deadline (-?\d+)$")]
     public Task SavedWithDeadline(int minutes) => SaveNewAsync(r => r.CancellationDeadlineMinutes = minutes);
+
+    // --- Booking horizon ---
+
+    [Given(@"^group ""([^""]+)"" with booking horizon (\d+) minutes$")]
+    public Task GroupWithHorizon(string group, int minutes) => GroupAsync(group, g => g.Defaults.BookingHorizonMinutes = minutes);
+
+    [Given(@"^group ""([^""]+)"" with booking horizon (\d+) minutes and ""([^""]+)"" in that group overrides the booking horizon with an empty value$")]
+    public async Task OverridesHorizonEmpty(string group, int minutes, string resource) =>
+        await InGroupAsync(resource, await GroupAsync(group, g => g.Defaults.BookingHorizonMinutes = minutes), r => r.BookingHorizonMinutes = null);
+
+    [When(@"^the booking horizon of ""([^""]+)"" is determined$")]
+    public void HorizonDetermined(string resource) => _resource = resource;
+
+    [Then(@"^""([^""]+)"" has no booking horizon$")]
+    public async Task HasNoHorizon(string resource) => Assert.Null((await LoadAsync(resource)).BookingHorizonMinutes);
+
+    [Then(@"^the resource has the booking horizon (\d+) minutes$")]
+    public async Task HasHorizon(int minutes) => Assert.Equal(minutes, (await LoadAsync(_resource!)).BookingHorizonMinutes);
+
+    [When(@"^a resource is saved with booking horizon (-?\d+)$")]
+    public Task SavedWithHorizon(int minutes) => SaveNewAsync(r => r.BookingHorizonMinutes = minutes);
 }

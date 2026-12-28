@@ -17,6 +17,7 @@ public static class ResourceIssueCodes
     public const string SlotLengthInvalid = "SlotLengthInvalid";
     public const string MinDurationInvalid = "MinDurationInvalid";
     public const string CancellationDeadlineInvalid = "CancellationDeadlineInvalid";
+    public const string BookingHorizonInvalid = "BookingHorizonInvalid";
     public const string BufferInvalid = "BufferInvalid";
     public const string ScheduleRequired = "ScheduleRequired";
     public const string AccessRoleRequired = "AccessRoleRequired";
@@ -75,6 +76,7 @@ public static class ResourceFields
     public const string SlotMinutes = "SlotMinutes";
     public const string MinDuration = "MinDuration";
     public const string CancellationDeadline = "CancellationDeadline";
+    public const string BookingHorizon = "BookingHorizon";
     public const string BufferBefore = "BufferBefore";
     public const string BufferAfter = "BufferAfter";
     public const string Schedule = "Schedule";
@@ -258,6 +260,12 @@ public static class ResourceRules
         {
             issues.Add(new(ResourceIssueCodes.CancellationDeadlineInvalid, ResourceFields.CancellationDeadline,
                 TimeSpan.FromMinutes(Resource.MaxCancellationDeadlineMinutes)));
+        }
+
+        if (s.BookingHorizonMinutes is < 1 or > Resource.MaxBookingHorizonMinutes)
+        {
+            issues.Add(new(ResourceIssueCodes.BookingHorizonInvalid, ResourceFields.BookingHorizon,
+                TimeSpan.FromMinutes(Resource.MaxBookingHorizonMinutes)));
         }
 
         if (defaultScheduleId <= 0)

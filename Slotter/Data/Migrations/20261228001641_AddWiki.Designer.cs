@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261227233228_AddWiki")]
-partial class _20261227233228_AddWiki
+[Migration("20261228001641_AddWiki")]
+partial class _20261228001641_AddWiki
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2353,6 +2353,10 @@ partial class _20261227233228_AddWiki
                             .HasColumnType("boolean")
                             .HasColumnName("BookableByAll");
 
+                        b1.Property<int?>("BookingHorizonMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("BookingHorizonMinutes");
+
                         b1.Property<int>("BufferAfterMinutes")
                             .HasColumnType("integer")
                             .HasColumnName("BufferAfterMinutes");
@@ -2419,6 +2423,10 @@ partial class _20261227233228_AddWiki
                         b1.Property<bool>("BookableByAll")
                             .HasColumnType("boolean")
                             .HasColumnName("BookableByAll");
+
+                        b1.Property<int?>("BookingHorizonMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("BookingHorizonMinutes");
 
                         b1.Property<int>("BufferAfterMinutes")
                             .HasColumnType("integer")

@@ -115,6 +115,7 @@ export function attach(handle, root, dotnet) {
     const clear = () => root.querySelectorAll(".cal-slot.selected").forEach(s => s.classList.remove("selected"));
 
     // Contiguous free slots from the start slot towards the target slot, within one row, extended to the minimum duration.
+    // A selection cannot start in a "late" slot (beyond the booking horizon) but may cover it after an earlier start.
     // Without enough free slots for the minimum nothing is selected. The server checks the same rule again.
     const update = target => {
         if (!state || !target || target.parentElement !== state.track) {
@@ -133,6 +134,11 @@ export function attach(handle, root, dotnet) {
             last = i;
         }
         let [a, b] = from <= last ? [from, last] : [last, from];
+        if (slots[a].classList.contains("late")) {
+            state.range = null;
+            clear();
+            return;
+        }
         b = Math.max(b, a + state.min - 1);
         for (let i = a; i <= b; i++) {
             if (!free(i)) {
@@ -163,7 +169,7 @@ export function attach(handle, root, dotnet) {
     };
 
     const onDown = e => {
-        const slot = e.target.closest && e.target.closest(".cal-slot.free");
+        const slot = e.target.closest && e.target.closest(".cal-slot.free:not(.late)");
         if (!slot || !root.contains(slot) || (e.pointerType === "mouse" && e.button !== 0)) {
             return;
         }

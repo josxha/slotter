@@ -15,6 +15,7 @@ public static class BookingProblemText
         {
             ["Resource"] = problem.Resource ?? "",
             ["Count"] = problem.Count?.ToString(culture) ?? "",
+            ["Duration"] = problem.Count is { } minutes ? Duration(localizer, minutes) : "",
             ["From"] = problem.From is { } from
                 ? blocked || problem.To is null ? BookingFormat.DayTime(from) : from.ToString(sameDay ? "t" : "g", culture)
                 : "",
@@ -35,5 +36,12 @@ public static class BookingProblemText
         }
 
         return template;
+    }
+
+    /// <summary><paramref name="minutes"/> in the largest dividing unit, e.g. "7 days".</summary>
+    private static string Duration(IStringLocalizer localizer, int minutes)
+    {
+        var (value, unit) = Time.TimeUnits.Split(minutes);
+        return localizer[$"Duration_{unit}_{(value == 1 ? "One" : "Other")}", value];
     }
 }
