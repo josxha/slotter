@@ -3,7 +3,7 @@
 @inject StatusMessages Status
 @inject LocalClock Clock
 
-@* Waiting list of an event for users with "manage events": position, answers, remove. *@
+@* Waiting list of an event for users with "manage events": who is notified of free places, remove. *@
 @if (Page.Places is not null || Entries.Count > 0)
 {
     <MudPaper Class="pa-4" Outlined="true" data-testid="waiting-list">
@@ -17,18 +17,15 @@
             <MudSimpleTable Dense="true" Elevation="0" Class="break-words">
                 <thead>
                 <tr>
-                    <th>@L["WaitingList_Field_Position"]</th>
                     <th>@L["Registration_Field_Participant"]</th>
                     <th>@L["WaitingList_Field_JoinedAt"]</th>
-                    <th>@L["Registration_Field_Answers"]</th>
                     <th></th>
                 </tr>
                 </thead>
                 <tbody>
-                @foreach (var (entry, position) in Entries.Select((e, i) => (e, i + 1)))
+                @foreach (var entry in Entries)
                 {
                     <tr data-testid="waiting-entry">
-                        <td>@position</td>
                         <td>
                             @ListRows.Person(entry.User, L)
                             @if (entry.Email is { Length: > 0 } email)
@@ -37,12 +34,6 @@
                             }
                         </td>
                         <td>@Clock.ToLocal(entry.RegisteredAt).ToString("g")</td>
-                        <td>
-                            @foreach (var answer in entry.Answers)
-                            {
-                                <div><strong>@answer.Label:</strong> @EventAnswerFormat.Text(answer, L)</div>
-                            }
-                        </td>
                         <td style="text-align: right">
                             @if (!Page.HasStarted)
                             {

@@ -179,14 +179,12 @@ public sealed class WalletSteps(SlotterDriver driver, ServiceSteps service)
         return await db.EventRegistrations.AsNoTracking().SingleAsync(r => r.EventId == _event && r.UserId == id);
     }
 
-    private async Task EnterAsync(string userName, bool waitingList, bool useWallet = true)
+    private async Task EnterAsync(string userName, bool useWallet = true)
     {
         await UserAsync(userName);
         var charge = new RegistrationCharge(null, null, useWallet);
-        var answers = new Dictionary<string, string?>();
-        var result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s => waitingList
-            ? s.JoinWaitingListAsync(driver.Principal(userName), _event!.Value, answers, true, charge)
-            : s.RegisterAsync(driver.Principal(userName), _event!.Value, answers, true, charge));
+        var result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s =>
+            s.RegisterAsync(driver.Principal(userName), _event!.Value, new Dictionary<string, string?>(), true, charge));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => $"{p.Code} {p.Detail?.Code}")));
     }
 
@@ -390,7 +388,7 @@ public sealed class WalletSteps(SlotterDriver driver, ServiceSteps service)
     {
         await SetBalanceAsync(userName, Amount(fee));
         await WorkshopAsync(Amount(fee));
-        await EnterAsync(userName, waitingList: false);
+        await EnterAsync(userName);
         Assert.Equal(0m, await BalanceAsync(userName));
     }
 
@@ -404,35 +402,6 @@ public sealed class WalletSteps(SlotterDriver driver, ServiceSteps service)
         await using var db = await driver.DbAsync();
         var refund = await db.WalletTransactions.AsNoTracking().SingleAsync(t => t.UserId == registration.UserId && t.Kind == WalletTransactionKind.Refund);
         Assert.Equal((Amount(amount), registration.Id), (refund.Amount, refund.EventRegistrationId));
-    }
-
-    [Given(@"^""(\w+)"" waits for a workshop with fee (\d+\.\d\d) paid from the wallet$")]
-    public async Task WaitsFromWallet(string userName, string fee)
-    {
-        await SetBalanceAsync(userName, Amount(fee));
-        await WorkshopAsync(Amount(fee), places: 1);
-        await EnterAsync("user1", waitingList: false, useWallet: false);
-        await EnterAsync(userName, waitingList: true);
-        Assert.Equal(0m, await BalanceAsync(userName));
-        _before = 0m;
-    }
-
-    [When(@"^the workshop starts and ""(\w+)"" got no place$")]
-    public async Task WorkshopStarts(string userName)
-    {
-        driver.Server.SetLocal(driver.Day(1, 13));
-        await driver.WithAsync<EventRegistrationService, int>(s => s.ProcessAsync());
-        Assert.Equal(EventRegistrationStatus.WaitingEnded, (await RegistrationAsync(userName)).Status);
-    }
-
-    [Then(@"^the fee is refunded to the wallet of ""(\w+)""$")]
-    public async Task FeeRefunded(string userName)
-    {
-        var registration = await RegistrationAsync(userName);
-        var refund = Assert.Single((await WalletAsync(userName)).Transactions, t => t.Kind == WalletTransactionKind.Refund);
-        Assert.Equal(refund.Amount, await BalanceAsync(userName));
-        await using var db = await driver.DbAsync();
-        Assert.Equal(registration.Id, (await db.WalletTransactions.SingleAsync(t => t.Id == refund.Id)).EventRegistrationId);
     }
 
     [When(@"^""(\w+)"" (extends|shortens) the booking so that its total is (\d+\.\d\d)$")]

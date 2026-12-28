@@ -109,11 +109,6 @@ public static class EventRegistrationRules
             return RegistrationProblemCode.AlreadyRegistered;
         }
 
-        if (user.Registration == EventRegistrationStatus.Waiting)
-        {
-            return RegistrationProblemCode.AlreadyWaiting;
-        }
-
         if (!HasAccess(ev, user))
         {
             return RegistrationProblemCode.NoAccess;
@@ -126,7 +121,9 @@ public static class EventRegistrationRules
     public static RegistrationProblemCode? JoinWaitingListProblem(RegistrationEventState ev, RegistrationUserState user, DateTime now) =>
         RegisterProblem(ev, user, now) switch
         {
+            RegistrationProblemCode.NoPlacesLeft when user.Registration == EventRegistrationStatus.Waiting => RegistrationProblemCode.AlreadyWaiting,
             RegistrationProblemCode.NoPlacesLeft => null,
+            null when user.Registration == EventRegistrationStatus.Waiting => RegistrationProblemCode.AlreadyWaiting,
             null => RegistrationProblemCode.PlacesLeft,
             var problem => problem,
         };
@@ -143,13 +140,16 @@ public static class EventRegistrationRules
     }
 
     /// <summary>
-    /// Number of waiting users to register now: the free places (all without places), if the event is scheduled, has registration on and
-    /// has not started; otherwise 0.
+    /// Free places to announce to the waiting list now: the free places (<see cref="UnlimitedPlaces"/> without places), if the event is
+    /// scheduled, has registration on and has not started; otherwise 0.
     /// </summary>
-    public static int PromotableCount(RegistrationEventState ev, DateTime now) =>
+    public static int AnnounceableFreePlaces(RegistrationEventState ev, DateTime now) =>
         ev.Status != EventStatus.Scheduled || !ev.RegistrationEnabled || ev.Start <= now ? 0
         : ev.Places is { } places ? Math.Max(0, places - ev.ActiveRegistrations)
-        : int.MaxValue;
+        : UnlimitedPlaces;
+
+    /// <summary>Stands for the free places of an event without a limit.</summary>
+    public const int UnlimitedPlaces = int.MaxValue;
 
     /// <summary>Null if the participant may cancel their own registration now.</summary>
     public static RegistrationProblemCode? CancelOwnProblem(RegistrationEventState ev, EventRegistrationStatus? registration, DateTime now)

@@ -18,6 +18,19 @@
 - **WHEN** "jdoe" opens `/events`
 - **THEN** "Laser cutter introduction" shows "waiting list"
 
+### Requirement: Event page
+`/events/{id}` SHALL show name, description, period, fee, free places and the registration state of the current user. If the user may register, it SHALL show the questions, the option "send reminder" and the button "Register"; if registered and not started, "Cancel registration" with confirmation. Holders of "Manage events" SHALL also get "Edit", "Copy", "Cancel event", the participant list, the waiting list and the history.
+
+#### Scenario: Register from the event page
+- **GIVEN** "Laser cutter introduction" has 2 free places
+- **WHEN** "jdoe" opens it, checks the required question and selects "Register"
+- **THEN** "jdoe" is shown as registered and the page shows 1 free place
+
+#### Scenario: Full event
+- **GIVEN** the event has no free place
+- **WHEN** "anna" opens it
+- **THEN** "Notify me when a place becomes free" is shown instead of "Register" and "no places left" is shown
+
 ### Requirement: Participant list
 The participant list SHALL show per registration the participant's name and email, registration time, answers, fee with paid mark or "paid via <budget>" and purpose, completion mark; cancelled ones only with "show cancelled", with reason. It SHALL offer "remove" with an optional reason, "paid" for uncharged fees above 0 and, after the start, "completed". The waiting list SHALL show per entry the name, email and time of joining, and offer "remove" with an optional reason.
 

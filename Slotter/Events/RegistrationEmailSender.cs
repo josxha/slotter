@@ -62,16 +62,12 @@ public sealed class RegistrationEmailSender(
     }
 
     /// <summary>Confirmation of joining the waiting list, with the position.</summary>
-    public Task<bool> SendWaitingListJoinedAsync(Event ev, EventRegistration registration, int position, CancellationToken ct = default) =>
-        SendToParticipantAsync(EmailTypes.WaitingListJoined, ev, registration,
-            () => [$"{localizer["WaitingList_Field_Position"]}: {position.ToString(CultureInfo.CurrentCulture)}"], ct);
+    public Task<bool> SendWaitingListJoinedAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
+        SendToParticipantAsync(EmailTypes.WaitingListJoined, ev, registration, null, ct);
 
-    /// <summary>Confirmation of a promotion, and the registration notice to the responsible user.</summary>
-    public async Task SendPromotedAsync(Event ev, EventRegistration registration, CancellationToken ct = default)
-    {
-        await SendToParticipantAsync(EmailTypes.WaitingListPromoted, ev, registration, null, ct);
-        await SendNoticeAsync(EmailTypes.EventRegistrationNotice, ev, registration, ct);
-    }
+    /// <summary>To a user on the waiting list: a place became free; they register on the event page.</summary>
+    public Task<bool> SendPlaceFreeAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
+        SendToParticipantAsync(EmailTypes.WaitingListPlaceFree, ev, registration, null, ct);
 
     /// <summary>
     /// To a user whose waiting-list entry ended: with <paramref name="reason"/> (event cancelled) or because
@@ -108,7 +104,7 @@ public sealed class RegistrationEmailSender(
 
         using var culture = CultureScope.Use(EmailCulture.For(recipient, registration.Culture));
         var lines = EventLines(ev);
-        if (type is EmailTypes.EventRegistered or EmailTypes.EventReminder or EmailTypes.WaitingListPromoted)
+        if (type is EmailTypes.EventRegistered or EmailTypes.EventReminder)
         {
             if (registration.Fee is { } fee && fee > 0)
             {
@@ -116,7 +112,7 @@ public sealed class RegistrationEmailSender(
             }
 
             lines.AddRange(registration.Answers.Select(a => $"{a.Label}: {EventAnswerFormat.Text(a, localizer)}"));
-            if (type is EmailTypes.EventRegistered or EmailTypes.WaitingListPromoted && !string.IsNullOrWhiteSpace(ev.LocalDescription()))
+            if (type is EmailTypes.EventRegistered && !string.IsNullOrWhiteSpace(ev.LocalDescription()))
             {
                 lines.Add($"{localizer["Event_Field_Description"]}:\n{ev.LocalDescription()}");
             }

@@ -47,8 +47,6 @@ public sealed record EventOverviewItem(
     int? FreePlaces,
     EventRegistrationStatus? Registration)
 {
-    /// <summary>Position of the current user on the waiting list; null if not waiting.</summary>
-    public int? Position { get; init; }
 }
 
 /// <summary>The current user's registration for an event.</summary>
@@ -129,8 +127,6 @@ public sealed record EventPageInfo(
     /// <summary>Users on the waiting list.</summary>
     public int Waiting { get; init; }
 
-    /// <summary>Position of the current user on the waiting list; null if not waiting.</summary>
-    public int? Position { get; init; }
 
     /// <summary>Null if the user may join the waiting list now.</summary>
     public RegistrationProblemCode? JoinProblem { get; init; }
@@ -159,8 +155,6 @@ public sealed record MyRegistration(
     EventRegistrationStatus Status,
     string? CancellationReason)
 {
-    /// <summary>Position on the waiting list; null if not waiting.</summary>
-    public int? Position { get; init; }
 
     /// <summary>A waiting-list entry ended because registration closed (not left or removed).</summary>
     public bool RegistrationClosed { get; init; }
@@ -238,15 +232,11 @@ public sealed class EventRegistrationService(
         var counts = await ActiveCountsAsync(db, ids, ct);
         var own = await db.EventRegistrations.AsNoTracking().Where(r => r.UserId == userId && ids.Contains(r.EventId))
             .ToDictionaryAsync(r => r.EventId, r => r.Status, ct);
-        var positions = await PositionsAsync(db, userId, ids, ct);
         return list
             .Where(e => EventRegistrationRules.CanView(State(e, counts.GetValueOrDefault(e.Id)),
                 user with { Registration = own.TryGetValue(e.Id, out var s) ? s : null }))
             .Select(e => new EventOverviewItem(e.Id, e.LocalName(), e.Start, e.End, e.Fee, e.Places,
-                EventRegistrationRules.FreePlaces(e.Places, counts.GetValueOrDefault(e.Id)), own.TryGetValue(e.Id, out var s) ? s : null)
-            {
-                Position = positions.TryGetValue(e.Id, out var position) ? position : null,
-            })
+                EventRegistrationRules.FreePlaces(e.Places, counts.GetValueOrDefault(e.Id)), own.TryGetValue(e.Id, out var s) ? s : null))
             .ToList();
     }
 
@@ -341,7 +331,6 @@ public sealed class EventRegistrationService(
             user.CanManageEvents, participants)
         {
             Waiting = waiting,
-            Position = (await PositionsAsync(db, userId, [id], ct)).TryGetValue(id, out var position) ? position : null,
             JoinProblem = EventRegistrationRules.JoinWaitingListProblem(state, user, now),
             CanLeaveWaitingList = EventRegistrationRules.LeaveWaitingListProblem(state, own?.Status, now) is null,
             MinimumParticipants = minimumShown ? ev.MinimumParticipants : null,
@@ -388,12 +377,11 @@ public sealed class EventRegistrationService(
         EnterAsync(actor, id, answers, sendReminder, charge, waitingList: false, ct);
 
     /// <summary>
-    /// Puts the current user on the waiting list of a full event. Stores the same data as a registration; a promotion keeps it. Joining
-    /// again after leaving reuses the row and puts the user at the end.
+    /// Puts the current user on the waiting list of a full event, to be notified of free places. Stores only the user, the time and the
+    /// language; no answers, fee or payment. Joining again after leaving reuses the row.
     /// </summary>
-    public Task<RegistrationResult> JoinWaitingListAsync(ClaimsPrincipal actor, int id, IReadOnlyDictionary<string, string?> answers,
-        bool sendReminder, RegistrationCharge? charge = null, CancellationToken ct = default) =>
-        EnterAsync(actor, id, answers, sendReminder, charge, waitingList: true, ct);
+    public Task<RegistrationResult> JoinWaitingListAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default) =>
+        EnterAsync(actor, id, new Dictionary<string, string?>(), false, null, waitingList: true, ct);
 
     /// <summary>Budgets the current user may choose as payment for event <paramref name="id"/>; empty if the event has no fee.</summary>
     public async Task<List<PaymentBudget>> GetPaymentBudgetsAsync(ClaimsPrincipal actor, int id, CancellationToken ct = default)
@@ -426,7 +414,7 @@ public sealed class EventRegistrationService(
         var culture = CultureInfo.CurrentUICulture.Name;
         Event ev;
         EventRegistration registration;
-        var position = 0;
+        var leftWaitingList = false;
         WalletMove? walletMove = null;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
@@ -436,15 +424,6 @@ public sealed class EventRegistrationService(
             if (loaded is null)
             {
                 return RegistrationResult.Fail(RegistrationProblemCode.NotFound);
-            }
-
-            // A place freed outside a user operation (e.g. a deleted account) goes to the waiting list first, not to the next to register.
-            var promoted = await PromoteAsync(db, id, ct);
-            if (promoted.Count > 0)
-            {
-                await tx.CommitAsync(ct);
-                await NotifyPromotedAsync(null, promoted, ct);
-                return await EnterAsync(actor, id, answers, sendReminder, charge, waitingList, ct);
             }
 
             var existing = await db.EventRegistrations.FirstOrDefaultAsync(r => r.EventId == id && r.UserId == userId, ct);
@@ -463,25 +442,31 @@ public sealed class EventRegistrationService(
                 return RegistrationResult.Fail(code);
             }
 
-            var definitions = EventQuestions.Definitions(loaded.Questions);
-            var answerProblems = BookingAttributeRules.Check(definitions, answers);
-            if (answerProblems.Count > 0)
+            var useWallet = !waitingList && charge is { UseWallet: true, BudgetId: null } && loaded.Fee is > 0;
+            if (!waitingList)
             {
-                return new RegistrationResult(answerProblems
-                    .Select(p => new RegistrationProblem(RegistrationProblemCode.Answer, p.Field ?? "", p)).ToList());
+                var definitions = EventQuestions.Definitions(loaded.Questions);
+                var answerProblems = BookingAttributeRules.Check(definitions, answers);
+                if (answerProblems.Count > 0)
+                {
+                    return new RegistrationResult(answerProblems
+                        .Select(p => new RegistrationProblem(RegistrationProblemCode.Answer, p.Field ?? "", p)).ToList());
+                }
+
+                var chargeProblems = await ChargeProblemsAsync(db, loaded, userId, charge, existing?.Id, ct);
+                if (useWallet && await WalletProblemAsync(db, userId, ct) is { } walletProblem)
+                {
+                    chargeProblems.Add(walletProblem);
+                }
+
+                if (chargeProblems.Count > 0)
+                {
+                    return new RegistrationResult(chargeProblems);
+                }
             }
 
-            var chargeProblems = await ChargeProblemsAsync(db, loaded, userId, charge, existing?.Id, ct);
-            var useWallet = charge is { UseWallet: true, BudgetId: null } && loaded.Fee is > 0;
-            if (useWallet && await WalletProblemAsync(db, userId, ct) is { } walletProblem)
-            {
-                chargeProblems.Add(walletProblem);
-            }
-
-            if (chargeProblems.Count > 0)
-            {
-                return new RegistrationResult(chargeProblems);
-            }
+            // Registering ends the user's waiting-list entry; the row becomes the registration.
+            leftWaitingList = !waitingList && existing?.Status == EventRegistrationStatus.Waiting;
 
             registration = existing ?? new EventRegistration { EventId = id, UserId = userId };
             registration.RegisteredAt = clock.UtcNow;
@@ -490,15 +475,15 @@ public sealed class EventRegistrationService(
             registration.CancelledAt = null;
             registration.CancelledById = null;
             registration.CancellationReason = null;
-            registration.Fee = loaded.Fee;
+            registration.Fee = waitingList ? null : loaded.Fee;
             registration.Culture = LocalizationExtensions.SupportedCultures.Contains(culture) ? culture : LocalizationExtensions.DefaultCulture;
             registration.SendReminder = sendReminder;
             registration.ReminderSentAt = null;
             registration.CompletedAt = null;
             registration.CompletedById = null;
-            registration.Answers = EventQuestions.Answers(loaded.Questions, answers);
-            registration.BudgetId = charge?.BudgetId;
-            registration.BudgetPurpose = await BudgetCharges.StoredPurposeAsync(db, charge?.BudgetId, charge?.Purpose, ct);
+            registration.Answers = waitingList ? [] : EventQuestions.Answers(loaded.Questions, answers);
+            registration.BudgetId = waitingList ? null : charge?.BudgetId;
+            registration.BudgetPurpose = waitingList ? null : await BudgetCharges.StoredPurposeAsync(db, charge?.BudgetId, charge?.Purpose, ct);
             if (existing is null)
             {
                 db.EventRegistrations.Add(registration);
@@ -525,11 +510,6 @@ public sealed class EventRegistrationService(
                 walletMove = await PayAsync(db, registration, userId, ct);
             }
 
-            if (waitingList)
-            {
-                position = (await PositionsAsync(db, userId, [id], ct)).GetValueOrDefault(id);
-            }
-
             await tx.CommitAsync(ct);
             ev = loaded;
         }
@@ -542,10 +522,15 @@ public sealed class EventRegistrationService(
         if (waitingList)
         {
             await RecordAsync(actor, EventTypes.Resources.WaitingListJoined, ev, registration.UserId, null, ct);
-            await emails.SendWaitingListJoinedAsync(ev, registration, position, ct);
+            await emails.SendWaitingListJoinedAsync(ev, registration, ct);
         }
         else
         {
+            if (leftWaitingList)
+            {
+                await RecordAsync(actor, EventTypes.Resources.WaitingListLeft, ev, registration.UserId, null, ct);
+            }
+
             await RecordAsync(actor, EventTypes.Resources.RegistrationCreated, ev, registration.UserId, null, ct);
             await emails.SendRegisteredAsync(ev, registration, ct);
         }
@@ -609,48 +594,6 @@ public sealed class EventRegistrationService(
         }, (registration, _) => emails.SendWaitingListRemovedAsync(registration.Event!, registration, ct), text, ct);
     }
 
-    /// <summary>
-    /// Registers the first waiting users of the event, in order, as many as places are free; skips deactivated accounts. Call inside the
-    /// transaction that freed the places; saves pending changes first so the count is current. Returns the promoted registrations for
-    /// <see cref="NotifyPromotedAsync"/> after the commit.
-    /// </summary>
-    public async Task<List<EventRegistration>> PromoteAsync(ApplicationDbContext db, int eventId, CancellationToken ct)
-    {
-        await db.SaveChangesAsync(ct);
-        var ev = await db.Events.Include(e => e.RegistrationRoles).FirstOrDefaultAsync(e => e.Id == eventId, ct);
-        if (ev is null)
-        {
-            return [];
-        }
-
-        var free = EventRegistrationRules.PromotableCount(State(ev, (await ActiveCountsAsync(db, [eventId], ct)).GetValueOrDefault(eventId)), clock.Now);
-        if (free == 0)
-        {
-            return [];
-        }
-
-        var promoted = await db.EventRegistrations
-            .Where(r => r.EventId == eventId && r.Status == EventRegistrationStatus.Waiting
-                        && db.Users.Any(u => u.Id == r.UserId && !u.IsDeactivated))
-            .OrderBy(r => r.RegisteredAt).ThenBy(r => r.Id).Take(free).ToListAsync(ct);
-        foreach (var r in promoted)
-        {
-            r.Status = EventRegistrationStatus.Registered;
-            r.RegisteredAt = clock.UtcNow;
-            r.ScheduledAt = clock.Now;
-            r.ReminderSentAt = null;
-            r.Event = ev;
-            if (r.BudgetId is { } budgetId)
-            {
-                // The fee was reserved when joining; the reservation becomes a charge without a new budget check.
-                db.Payments.Add(new Payment { EventRegistrationId = r.Id, Status = PaymentStatus.Paid, At = clock.UtcNow, BudgetId = budgetId });
-            }
-        }
-
-        await db.SaveChangesAsync(ct);
-        return promoted;
-    }
-
     /// <summary>Records "waiting list left" for entries ended by an event change, after the commit.</summary>
     public async Task RecordWaitingListLeftAsync(ClaimsPrincipal? actor, Event ev, IEnumerable<EventRegistration> ended, string? reason,
         CancellationToken ct = default)
@@ -671,35 +614,29 @@ public sealed class EventRegistrationService(
         }
     }
 
-    /// <summary>Records and sends the emails of promotions after the commit. <paramref name="actor"/> is who freed the places; null for the system.</summary>
-    public async Task NotifyPromotedAsync(ClaimsPrincipal? actor, IEnumerable<EventRegistration> promoted, CancellationToken ct = default)
-    {
-        foreach (var registration in promoted)
-        {
-            await RecordAsync(actor, EventTypes.Resources.WaitingListPromoted, registration.Event!, registration.UserId, null, ct);
-            await emails.SendPromotedAsync(registration.Event!, registration, ct);
-        }
-    }
-
     /// <summary>
-    /// Ends the waiting-list entries of events that have started and fills places that became free outside a user operation (e.g. a
-    /// deleted account). Called every minute by <see cref="WaitingListService"/>. Returns the number of ended and promoted entries.
+    /// Ends the waiting-list entries of events that have started and notifies the waiting lists of events whose free places rose since the
+    /// last notice (<see cref="Event.AnnouncedFreePlaces"/>), whatever freed them. Called every minute by <see cref="WaitingListService"/>.
+    /// Returns the number of ended entries and notified events.
     /// </summary>
     public async Task<int> ProcessAsync(CancellationToken ct = default)
     {
         var now = clock.Now;
         List<EventRegistration> ended;
-        List<EventRegistration> promoted = [];
+        List<(Event Event, List<EventRegistration> Waiting)> notices = [];
+        List<WalletMove> refunds = [];
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             // Read without the write lock first; most minutes have nothing to do.
             if (!await db.EventRegistrations.AnyAsync(r => r.Status == EventRegistrationStatus.Waiting && r.Event!.Start <= now, ct)
-                && !await WithFreePlaces(db, now).AnyAsync(ct))
+                && !await ChangedFreePlaces(db).AnyAsync(ct)
+                && !await LegacyWaiting(db).AnyAsync(ct))
             {
                 return 0;
             }
 
             await using var tx = await db.Database.BeginTransactionAsync(ct);
+            refunds = await ReleaseLegacyWaitingAsync(db, ct);
             ended = await db.EventRegistrations.Include(r => r.Event)
                 .Where(r => r.Status == EventRegistrationStatus.Waiting && r.Event!.Start <= now).ToListAsync(ct);
             foreach (var r in ended)
@@ -707,35 +644,115 @@ public sealed class EventRegistrationService(
                 EndWaiting(r, null, null);
             }
 
-            var withFreePlaces = await WithFreePlaces(db, now).ToListAsync(ct);
-            foreach (var id in withFreePlaces)
+            await db.SaveChangesAsync(ct);
+            var changed = await ChangedFreePlaces(db).ToListAsync(ct);
+            var candidates = await db.Events.Include(e => e.RegistrationRoles).Where(e => changed.Contains(e.Id)).ToListAsync(ct);
+            var counts = await ActiveCountsAsync(db, changed, ct);
+            foreach (var ev in candidates)
             {
-                promoted.AddRange(await PromoteAsync(db, id, ct));
+                var free = EventRegistrationRules.AnnounceableFreePlaces(State(ev, counts.GetValueOrDefault(ev.Id)), now);
+                if (free > (ev.AnnouncedFreePlaces ?? 0))
+                {
+                    var waiting = await db.EventRegistrations
+                        .Where(r => r.EventId == ev.Id && r.Status == EventRegistrationStatus.Waiting
+                                    && db.Users.Any(u => u.Id == r.UserId && !u.IsDeactivated))
+                        .OrderBy(r => r.RegisteredAt).ThenBy(r => r.Id).ToListAsync(ct);
+                    if (waiting.Count > 0)
+                    {
+                        notices.Add((ev, waiting));
+                    }
+                }
+
+                ev.AnnouncedFreePlaces = free == 0 ? null : free;
             }
 
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
 
+        await WalletEvents.RecordAsync(events, dbFactory, null, refunds, ct);
         foreach (var registration in ended)
         {
             await RecordAsync(null, EventTypes.Resources.WaitingListLeft, registration.Event!, registration.UserId, null, ct);
             await emails.SendWaitingListEndedAsync(registration.Event!, registration, null, ct);
         }
 
-        await NotifyPromotedAsync(null, promoted, ct);
-        return ended.Count + promoted.Count;
+        foreach (var (ev, waiting) in notices)
+        {
+            await RecordNotifiedAsync(ev, waiting.Count, ct);
+            foreach (var registration in waiting)
+            {
+                await emails.SendPlaceFreeAsync(ev, registration, ct);
+            }
+        }
+
+        return ended.Count + notices.Count;
     }
 
-    /// <summary>Upcoming events with free places and a waiting user whose account is active.</summary>
-    private static IQueryable<int> WithFreePlaces(ApplicationDbContext db, DateTime now) =>
-        db.Events
+    /// <summary>
+    /// Events whose free places may differ from the last notice: scheduled, registration on, not started, with places and a waiting user or
+    /// with a stored notice. Free places are compared in memory with <see cref="EventRegistrationRules.AnnounceableFreePlaces"/>.
+    /// </summary>
+    private IQueryable<int> ChangedFreePlaces(ApplicationDbContext db)
+    {
+        var now = clock.Now;
+        return db.Events
             .Where(e => e.Status == EventStatus.Scheduled && e.RegistrationEnabled && e.Start > now
-                        && db.EventRegistrations.Any(r => r.EventId == e.Id && r.Status == EventRegistrationStatus.Waiting
-                                                          && db.Users.Any(u => u.Id == r.UserId && !u.IsDeactivated))
                         && (e.Places == null
-                            || db.EventRegistrations.Count(r => r.EventId == e.Id && r.Status == EventRegistrationStatus.Registered) < e.Places))
+                            ? (e.AnnouncedFreePlaces ?? 0) != EventRegistrationRules.UnlimitedPlaces
+                              && db.EventRegistrations.Any(r => r.EventId == e.Id && r.Status == EventRegistrationStatus.Waiting)
+                            : (e.Places - db.EventRegistrations.Count(r => r.EventId == e.Id && r.Status == EventRegistrationStatus.Registered) > 0
+                                  ? e.Places - db.EventRegistrations.Count(r => r.EventId == e.Id && r.Status == EventRegistrationStatus.Registered)
+                                  : 0)
+                              != (e.AnnouncedFreePlaces ?? 0)))
             .Select(e => e.Id);
+    }
+
+    /// <summary>
+    /// Waiting-list entries joined while joining stored a fee, answers and a payment (before the list only notified of free places); new
+    /// entries have no fee.
+    /// </summary>
+    private static IQueryable<EventRegistration> LegacyWaiting(ApplicationDbContext db) =>
+        db.EventRegistrations.Where(r => r.Status == EventRegistrationStatus.Waiting && (r.Fee != null || r.BudgetId != null));
+
+    /// <summary>
+    /// Releases the budget reservations of <see cref="LegacyWaiting"/> entries, refunds their payments from the wallet and clears fee and
+    /// answers, once. Returns the refunds for the event log.
+    /// </summary>
+    private async Task<List<WalletMove>> ReleaseLegacyWaitingAsync(ApplicationDbContext db, CancellationToken ct)
+    {
+        var legacy = await LegacyWaiting(db).ToListAsync(ct);
+        List<WalletMove> refunds = [];
+        foreach (var r in legacy)
+        {
+            var subject = PaymentSubject.Registration(r.Id);
+            if (r.UserId is { } userId && await WalletLedger.PaidAsync(db, subject, ct) is var paid and > 0)
+            {
+                var latest = await PaymentLedger.LatestAsync(db, subject, ct);
+                WalletLedger.Add(db, userId, WalletTransactionKind.Refund, paid, subject, null, clock.UtcNow);
+                db.Payments.Add(new Payment
+                {
+                    EventRegistrationId = r.Id, Status = PaymentStatus.NotPaid, At = clock.UtcNow, ManualAmount = 0m, WalletAmount = 0m,
+                    Details = latest?.Details,
+                });
+                refunds.Add(new WalletMove(userId, WalletTransactionKind.Refund, paid));
+            }
+
+            (r.Fee, r.BudgetId, r.BudgetPurpose, r.Answers) = (null, null, null, []);
+        }
+
+        await db.SaveChangesAsync(ct);
+        return refunds;
+    }
+
+    private async Task RecordNotifiedAsync(Event ev, int count, CancellationToken ct) =>
+        await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Resources, EventTypes.Resources.WaitingListNotified, null,
+            new EventSubject(SubjectTypes.Event, ev.Id.ToString(CultureInfo.InvariantCulture), ev.Name),
+            new Dictionary<string, string>
+            {
+                [EventDetailKeys.Interval] = BlockedTimeFormat.InvariantPeriod(ev.Start, ev.End),
+                [EventDetailKeys.Count] = count.ToString(CultureInfo.InvariantCulture),
+            }), ct);
 
     /// <summary>
     /// Called by the event change inside its transaction when registration is turned off: ends the waiting-list entries and returns
@@ -762,7 +779,6 @@ public sealed class EventRegistrationService(
 
         Event ev;
         EventRegistration registration;
-        List<EventRegistration> promoted;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -778,14 +794,13 @@ public sealed class EventRegistrationService(
             }
 
             Cancel(loaded, userId, null);
-            promoted = await PromoteAsync(db, id, ct);
+            await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             (ev, registration) = (loaded.Event!, loaded);
         }
 
         await RecordAsync(actor, EventTypes.Resources.RegistrationCancelled, ev, registration.UserId, null, ct);
         await emails.SendOwnCancellationAsync(ev, registration, ct);
-        await NotifyPromotedAsync(actor, promoted, ct);
         return RegistrationResult.Ok;
     }
 
@@ -798,7 +813,6 @@ public sealed class EventRegistrationService(
             return RegistrationResult.Fail(RegistrationProblemCode.ReasonTooLong);
         }
 
-        List<EventRegistration> promoted = [];
         return await ManageAsync(actor, registrationId, EventTypes.Resources.RegistrationCancelled, (registration, actorId) =>
         {
             if (EventRegistrationRules.RemoveProblem(State(registration.Event!, 0), registration.Status, clock.Now) is { } problem)
@@ -808,15 +822,7 @@ public sealed class EventRegistrationService(
 
             Cancel(registration, actorId, text);
             return null;
-        }, async (registration, _) =>
-        {
-            await emails.SendRemovedAsync(registration.Event!, registration, ct);
-            await NotifyPromotedAsync(actor, promoted, ct);
-        }, text, ct, async (db, registration, _) =>
-        {
-            promoted = await PromoteAsync(db, registration.EventId, ct);
-            return null;
-        });
+        }, (registration, _) => emails.SendRemovedAsync(registration.Event!, registration, ct), text, ct);
     }
 
     /// <summary>
@@ -861,7 +867,7 @@ public sealed class EventRegistrationService(
     }
 
     /// <summary>
-    /// The current user pays the open fee of their registration or waiting-list entry for event <paramref name="eventId"/> from the wallet.
+    /// The current user pays the open fee of their registration for event <paramref name="eventId"/> from the wallet.
     /// </summary>
     public async Task<RegistrationResult> PayFromWalletAsync(ClaimsPrincipal actor, int eventId, CancellationToken ct = default)
     {
@@ -875,7 +881,7 @@ public sealed class EventRegistrationService(
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var registration = await db.EventRegistrations.FirstOrDefaultAsync(r => r.EventId == eventId && r.UserId == userId, ct);
-            if (registration is null || registration.Status is EventRegistrationStatus.Cancelled or EventRegistrationStatus.WaitingEnded)
+            if (registration is not { Status: EventRegistrationStatus.Registered })
             {
                 return RegistrationResult.Fail(RegistrationProblemCode.NotFound);
             }
@@ -1057,11 +1063,9 @@ public sealed class EventRegistrationService(
                          && r.Event.Status != EventStatus.Cancelled,
             })
             .ToListAsync(ct);
-        var positions = await PositionsAsync(db, userId, list.Select(x => x.Item.EventId).ToList(), ct);
         return list.Select(x => x.Item with
             {
                 CancellationReason = x.Automatic ? EventFormat.CancellationReason(null, true, localizer) : x.Item.CancellationReason,
-                Position = positions.TryGetValue(x.Item.EventId, out var position) ? position : null,
                 RegistrationClosed = x.Closed,
             })
             .ToList();
@@ -1246,26 +1250,6 @@ public sealed class EventRegistrationService(
                 };
             })
             .ToList();
-    }
-
-    /// <summary>Position of the user on the waiting list per event, for the events where the user is waiting.</summary>
-    private static async Task<Dictionary<int, int>> PositionsAsync(ApplicationDbContext db, string userId, IReadOnlyCollection<int> ids,
-        CancellationToken ct)
-    {
-        var own = await db.EventRegistrations.AsNoTracking()
-            .Where(r => r.UserId == userId && ids.Contains(r.EventId) && r.Status == EventRegistrationStatus.Waiting)
-            .Select(r => new { r.EventId, r.Id, r.RegisteredAt }).ToListAsync(ct);
-        if (own.Count == 0)
-        {
-            return [];
-        }
-
-        var eventIds = own.Select(r => r.EventId).ToList();
-        var waiting = await db.EventRegistrations.AsNoTracking()
-            .Where(o => eventIds.Contains(o.EventId) && o.Status == EventRegistrationStatus.Waiting)
-            .Select(o => new { o.EventId, o.Id, o.RegisteredAt }).ToListAsync(ct);
-        return own.ToDictionary(r => r.EventId, r => 1 + waiting.Count(o => o.EventId == r.EventId
-            && (o.RegisteredAt < r.RegisteredAt || (o.RegisteredAt == r.RegisteredAt && o.Id < r.Id))));
     }
 
     private static async Task<Dictionary<int, int>> ActiveCountsAsync(ApplicationDbContext db, IReadOnlyCollection<int> ids, CancellationToken ct) =>

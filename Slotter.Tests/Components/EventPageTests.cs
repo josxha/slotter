@@ -101,18 +101,16 @@ public sealed class EventPageTests : PageTestContext
         Assert.Contains("No places left.", page.Find("[data-testid='register-problem']").TextContent);
         Assert.Empty(page.FindAll("[data-testid='register']"));
         Assert.Equal("0 on the waiting list", page.Find("[data-testid='waiting-count']").TextContent);
-        await ClickAsync(page, "Join waiting list");
+        await ClickAsync(page, "Notify me when a place becomes free");
 
-        page.WaitForAssertion(() => Assert.Contains("position 1", page.Find("[data-testid='waiting']").TextContent));
-        Assert.Contains("You are on the waiting list.", StatusMessages());
+        page.WaitForAssertion(() => Assert.Contains("You will be notified", page.Find("[data-testid='waiting']").TextContent));
+        Assert.Contains("You will be notified when a place becomes free.", StatusMessages());
         Assert.Equal("1 on the waiting list", page.Find("[data-testid='waiting-count']").TextContent);
 
-        var leave = ClickAsync(page, "Leave waiting list");
-        await AnswerDialogAsync("Leave waiting list");
-        await leave;
+        await ClickAsync(page, "Stop notifications");
 
         page.WaitForAssertion(() => Assert.Contains("Your waiting-list entry ended.", page.Find("[data-testid='waiting-ended']").TextContent));
-        Assert.Contains("You left the waiting list.", StatusMessages());
+        Assert.Contains("You will no longer be notified.", StatusMessages());
         Assert.NotNull(page.Find("[data-testid='join-waiting-list']"));
         Assert.Equal(EventRegistrationStatus.WaitingEnded, (await RegistrationsAsync()).Single(r => r.UserId == _ben.Id).Status);
     }
@@ -123,7 +121,7 @@ public sealed class EventPageTests : PageTestContext
         var id = await EventAsync(places: 1);
         await RegisterAsync(_admin, id);
         var joined = await WithAsync<EventRegistrationService, RegistrationResult>(s =>
-            s.JoinWaitingListAsync(AccessControlFixture.Principal(_ben), id, new Dictionary<string, string?>(), true));
+            s.JoinWaitingListAsync(AccessControlFixture.Principal(_ben), id));
         Assert.True(joined.Succeeded);
         var page = Render(id);
         page.WaitForAssertion(() => Assert.Contains("ben", page.Find("[data-testid='waiting-list']").TextContent));

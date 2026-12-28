@@ -5287,25 +5287,22 @@ Total: 12.00</value>
     <value>Nobody is on the waiting list.</value>
   </data>
   <data name="WaitingList_Join" xml:space="preserve">
-    <value>Join waiting list</value>
+    <value>Notify me when a place becomes free</value>
   </data>
   <data name="WaitingList_JoinHelp" xml:space="preserve">
-    <value>Join the waiting list to get a place automatically when one becomes free.</value>
+    <value>Get an email when a place becomes free, then register as usual. Whoever registers first gets the place.</value>
   </data>
   <data name="WaitingList_Joined" xml:space="preserve">
-    <value>You are on the waiting list.</value>
+    <value>You will be notified when a place becomes free.</value>
   </data>
   <data name="WaitingList_YouAreWaiting" xml:space="preserve">
-    <value>You are on the waiting list at position {0} (since {1}). You get a place automatically when one becomes free.</value>
+    <value>You will be notified when a place becomes free. Whoever registers first gets the place.</value>
   </data>
   <data name="WaitingList_Leave" xml:space="preserve">
-    <value>Leave waiting list</value>
-  </data>
-  <data name="WaitingList_Leave_Confirm" xml:space="preserve">
-    <value>Leave the waiting list of "{0}"? If you join again, you are put at the end.</value>
+    <value>Stop notifications</value>
   </data>
   <data name="WaitingList_Left" xml:space="preserve">
-    <value>You left the waiting list.</value>
+    <value>You will no longer be notified.</value>
   </data>
   <data name="WaitingList_EndedInfo" xml:space="preserve">
     <value>Your waiting-list entry ended.</value>
@@ -5313,17 +5310,11 @@ Total: 12.00</value>
   <data name="WaitingList_EndedWithReason" xml:space="preserve">
     <value>Your waiting-list entry ended: {0}</value>
   </data>
-  <data name="WaitingList_Position" xml:space="preserve">
-    <value>Waiting list, position {0}</value>
-  </data>
   <data name="WaitingList_StatusEnded" xml:space="preserve">
     <value>Waiting list ended</value>
   </data>
   <data name="WaitingList_Closed" xml:space="preserve">
     <value>Registration closed.</value>
-  </data>
-  <data name="WaitingList_Field_Position" xml:space="preserve">
-    <value>Position</value>
   </data>
   <data name="WaitingList_Field_JoinedAt" xml:space="preserve">
     <value>Joined</value>
@@ -5343,24 +5334,11 @@ Total: 12.00</value>
   <data name="Email_WaitingListJoined_Body" xml:space="preserve">
     <value>Hello {RecipientName},
 
-you are on the waiting list for this event. If a place becomes free before the start, you are registered automatically and receive an email.
+you are on the waiting list for this event. If a place becomes free before the start, you receive an email and can register. Whoever registers first gets the place.
 
 {Details}</value>
   </data>
   <data name="Email_WaitingListJoined_Action" xml:space="preserve">
-    <value>Show event</value>
-  </data>
-  <data name="Email_WaitingListPromoted_Subject" xml:space="preserve">
-    <value>A place became free: {EventName}</value>
-  </data>
-  <data name="Email_WaitingListPromoted_Body" xml:space="preserve">
-    <value>Hello {RecipientName},
-
-a place became free and you are now registered for this event.
-
-{Details}</value>
-  </data>
-  <data name="Email_WaitingListPromoted_Action" xml:space="preserve">
     <value>Show event</value>
   </data>
   <data name="Email_WaitingListEnded_Subject" xml:space="preserve">
@@ -5393,13 +5371,7 @@ the organizers removed you from the waiting list for this event.
     <value>Waiting list joined</value>
   </data>
   <data name="EmailType_WaitingListJoined_Description" xml:space="preserve">
-    <value>Sent to a user who joined the waiting list of a full event, with their position.</value>
-  </data>
-  <data name="EmailType_WaitingListPromoted" xml:space="preserve">
-    <value>Registered from the waiting list</value>
-  </data>
-  <data name="EmailType_WaitingListPromoted_Description" xml:space="preserve">
-    <value>Sent to a user on the waiting list who got a free place and is now registered.</value>
+    <value>Sent to a user who joined the waiting list of a full event.</value>
   </data>
   <data name="EmailType_WaitingListEnded" xml:space="preserve">
     <value>Waiting list ended</value>
@@ -5781,9 +5753,6 @@ the organizers removed you from the waiting list for this event.
   <data name="Payment_PaidVia" xml:space="preserve">
     <value>paid via {0}</value>
   </data>
-  <data name="Payment_ReservedOn" xml:space="preserve">
-    <value>Fee reserved on {0}</value>
-  </data>
   <data name="AllBookings_PaymentViaBudget" xml:space="preserve">
     <value>paid via a budget</value>
   </data>
@@ -5859,9 +5828,6 @@ the organizers removed you from the waiting list for this event.
   <data name="Budget_Used" xml:space="preserve">
     <value>Used</value>
   </data>
-  <data name="Budget_Reserved" xml:space="preserve">
-    <value>Reserved</value>
-  </data>
   <data name="Budget_CreatedBy" xml:space="preserve">
     <value>Created by</value>
   </data>
@@ -5906,9 +5872,6 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="Budget_Charge_Amount" xml:space="preserve">
     <value>Amount</value>
-  </data>
-  <data name="Budget_Charge_Reserved" xml:space="preserve">
-    <value>reserved</value>
   </data>
   <data name="Budget_Charge_Released" xml:space="preserve">
     <value>cancelled</value>
@@ -7148,5 +7111,30 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="Project_ContentTemplate" xml:space="preserve">
     <value>&lt;h2&gt;Overview&lt;/h2&gt;&lt;p&gt;&lt;em&gt;What did you build, and what is it for?&lt;/em&gt;&lt;/p&gt;&lt;h2&gt;Machines and tools&lt;/h2&gt;&lt;p&gt;&lt;em&gt;Which machines, settings and tools did you use?&lt;/em&gt;&lt;/p&gt;&lt;h2&gt;Steps&lt;/h2&gt;&lt;ol&gt;&lt;li&gt;...&lt;/li&gt;&lt;li&gt;...&lt;/li&gt;&lt;li&gt;...&lt;/li&gt;&lt;/ol&gt;&lt;h2&gt;Tips&lt;/h2&gt;&lt;p&gt;&lt;em&gt;What would you do differently next time?&lt;/em&gt;&lt;/p&gt;</value>
+  </data>
+  <data name="WaitingList_PlaceFree" xml:space="preserve">
+    <value>A place is free. Register now; whoever registers first gets it.</value>
+  </data>
+  <data name="Email_WaitingListPlaceFree_Subject" xml:space="preserve">
+    <value>A place is free: {EventName}</value>
+  </data>
+  <data name="Email_WaitingListPlaceFree_Body" xml:space="preserve">
+    <value>Hello {RecipientName},
+
+a place became free for this event. Register on the event page; whoever registers first gets the place.
+
+{Details}</value>
+  </data>
+  <data name="Email_WaitingListPlaceFree_Action" xml:space="preserve">
+    <value>Register</value>
+  </data>
+  <data name="EmailType_WaitingListPlaceFree" xml:space="preserve">
+    <value>Place free</value>
+  </data>
+  <data name="EmailType_WaitingListPlaceFree_Description" xml:space="preserve">
+    <value>Sent to every user on the waiting list when a place becomes free.</value>
+  </data>
+  <data name="Event_Resources_WaitingListNotified" xml:space="preserve">
+    <value>{Count} users on the waiting list of the event {Subject} ({Interval}) were notified of a free place</value>
   </data>
 </root>

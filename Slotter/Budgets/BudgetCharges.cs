@@ -33,15 +33,14 @@ public static class BudgetCharges
             .ToListAsync(ct);
         var registrations = await db.EventRegistrations.AsNoTracking()
             .Where(r => r.BudgetId != null && ids.Contains(r.BudgetId.Value) && r.Id != excludeRegistrationId
-                        && (r.Status == EventRegistrationStatus.Registered || r.Status == EventRegistrationStatus.Waiting))
-            .Select(r => new { BudgetId = r.BudgetId!.Value, r.Fee, r.Status })
+                        && r.Status == EventRegistrationStatus.Registered)
+            .Select(r => new { BudgetId = r.BudgetId!.Value, r.Fee })
             .ToListAsync(ct);
         var income = await IncomeAsync(db, ids, ct);
         var used = bookings.GroupBy(b => b.BudgetId).ToDictionary(g => g.Key, g => g.Sum(b => BookingPrice.For(b.PricePerHour, b.PricePerDay, b.Start, b.End)));
-        var fees = registrations.ToLookup(r => (r.BudgetId, r.Status), r => r.Fee ?? 0m);
+        var fees = registrations.ToLookup(r => r.BudgetId, r => r.Fee ?? 0m);
         return amounts.ToDictionary(p => p.Key, p => new BudgetBalance(p.Value,
-            used.GetValueOrDefault(p.Key) + fees[(p.Key, EventRegistrationStatus.Registered)].Sum(),
-            fees[(p.Key, EventRegistrationStatus.Waiting)].Sum(),
+            used.GetValueOrDefault(p.Key) + fees[p.Key].Sum(),
             income.GetValueOrDefault(p.Key)));
     }
 

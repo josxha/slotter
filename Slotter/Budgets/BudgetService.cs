@@ -104,9 +104,8 @@ public sealed record BudgetDetails(
 public enum BudgetChargeState
 {
     Charged,
-    Reserved,
 
-    /// <summary>The booking or registration was cancelled or the waiting-list entry ended: the amount no longer counts.</summary>
+    /// <summary>The booking or registration was cancelled: the amount no longer counts.</summary>
     Released,
 
     /// <summary>A paid fee of an event on the budget; adds to the budget.</summary>
@@ -281,12 +280,8 @@ public sealed class BudgetService(
             .Concat(income.Select(r => new BudgetChargeItem(r.Event!.Start, r.UserId is { } u ? people.GetValueOrDefault(u) : null, null, r.EventId,
                 r.Event.Name, null, r.Fee ?? 0m, BudgetChargeState.Income)))
             .Concat(registrationList.Select(r => new BudgetChargeItem(r.Event!.Start, r.UserId is { } u ? people.GetValueOrDefault(u) : null,
-                null, r.EventId, r.Event.Name, r.BudgetPurpose, r.Fee ?? 0m, r.Status switch
-                {
-                    EventRegistrationStatus.Registered => BudgetChargeState.Charged,
-                    EventRegistrationStatus.Waiting => BudgetChargeState.Reserved,
-                    _ => BudgetChargeState.Released,
-                })));
+                null, r.EventId, r.Event.Name, r.BudgetPurpose, r.Fee ?? 0m,
+                r.Status == EventRegistrationStatus.Registered ? BudgetChargeState.Charged : BudgetChargeState.Released)));
         return items.OrderByDescending(i => i.Start).ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 

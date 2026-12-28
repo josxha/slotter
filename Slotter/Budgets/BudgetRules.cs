@@ -10,11 +10,11 @@ public enum BudgetChargeProblem
     BudgetExceeded,
 }
 
-/// <summary>The budget figures of a budget. <see cref="Used"/>: charges; <see cref="Reserved"/>: waiting-list reservations.</summary>
+/// <summary>The budget figures of a budget. <see cref="Used"/>: charges; <see cref="Income"/>: paid fees of events on the budget.</summary>
 /// <param name="Income">Paid fees of registered participants of events on the budget.</param>
-public sealed record BudgetBalance(decimal Amount, decimal Used, decimal Reserved, decimal Income = 0m)
+public sealed record BudgetBalance(decimal Amount, decimal Used, decimal Income = 0m)
 {
-    public decimal Remaining => Amount + Income - Used - Reserved;
+    public decimal Remaining => Amount + Income - Used;
 }
 
 /// <summary>

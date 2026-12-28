@@ -356,7 +356,6 @@ public sealed class EventService(
         List<EventFieldChange> changedFields = [];
         string? previousResponsible = null;
         List<EventRegistration> closed = [];
-        List<EventRegistration> promoted = [];
         List<Booking> cancelled;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
@@ -508,9 +507,8 @@ public sealed class EventService(
 
             if (historyBefore is not null)
             {
-                // More or no places fill free places from the waiting list; registration off ends it.
+                // Registration off ends the waiting list; more places are announced to it by the minute job.
                 closed = entity.RegistrationEnabled ? [] : await registrations.EndWaitingListAsync(db, entity.Id, ct);
-                promoted = await registrations.PromoteAsync(db, entity.Id, ct);
             }
 
             await db.SaveChangesAsync(ct);
@@ -530,7 +528,6 @@ public sealed class EventService(
 
         await bookings.NotifyBlockedTimeCancellationsAsync(actor, cancelled, new BlockedTimeCause(entity.Start, entity.End, entity.Name, entity.Translations), ct);
         await registrations.NotifyClosedAsync(actor, entity, closed, ct);
-        await registrations.NotifyPromotedAsync(actor, promoted, ct);
 
         if (responsibleId != actorId && responsibleId != previousResponsible)
         {

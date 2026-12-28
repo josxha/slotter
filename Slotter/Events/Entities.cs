@@ -86,6 +86,12 @@ public class Event : ITranslatable
     /// <summary>UTC when the minimum was found reached at the deadline; the event is not checked again.</summary>
     public DateTime? MinimumCheckedAt { get; set; }
 
+    /// <summary>
+    /// Free places last announced to the waiting list (<see cref="EventRegistrationRules.UnlimitedPlaces"/> without places); null = 0.
+    /// The waiting list is notified when the free places rise above it (see <see cref="EventRegistrationService.ProcessAsync"/>).
+    /// </summary>
+    public int? AnnouncedFreePlaces { get; set; }
+
     public EventLead? MinimumLead => MinimumLeadAmount is { } amount && MinimumLeadUnit is { } unit ? new EventLead(amount, unit) : null;
 
     public List<EventResource> Resources { get; set; } = [];
@@ -160,7 +166,7 @@ public enum EventRegistrationStatus
     Registered,
     Cancelled,
 
-    /// <summary>On the waiting list; <see cref="EventRegistration.RegisteredAt"/> is the time of joining and decides the position.</summary>
+    /// <summary>On the waiting list, notified of free places; <see cref="EventRegistration.RegisteredAt"/> is the time of joining.</summary>
     Waiting,
 
     /// <summary>A waiting-list entry that was left, removed or ended; cancellation fields say by whom and why.</summary>
