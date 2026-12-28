@@ -33,7 +33,10 @@ public sealed record ResourceSummary(
     IReadOnlyList<string> AccessRoles,
     ResourceKind Kind = ResourceKind.Single,
     int? SetId = null,
-    string? Set = null);
+    string? Set = null)
+{
+    public bool IsBookable => Resource.CanBeBooked(Kind, Instances);
+}
 
 public sealed record NamedItem<TId>(TId Id, string Name);
 
@@ -169,15 +172,15 @@ public sealed class ResourceService(
         // Checks and the save run in one transaction; the write lock (WriteLock) serializes writers. The group is read inside it, so
         // validation sees the group as it is saved and a concurrent group save sees this resource.
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var existingKind = input.Id == 0
+        var before = input.Id == 0
             ? null
             : await db.Resources.AsNoTracking().Where(r => r.Id == input.Id).Select(r => new { r.Kind, r.SetId }).FirstOrDefaultAsync(ct);
-        if (input.Id != 0 && existingKind is null)
+        if (input.Id != 0 && before is null)
         {
             return ResourceResult.Fail(ResourceIssueCodes.ResourceNotFound);
         }
 
-        if (await KindProblemAsync(db, input, existingKind?.Kind, ct) is { } kindProblem)
+        if (await ApplyKindRulesAsync(db, input, before?.Kind, ct) is { } kindProblem)
         {
             return kindProblem;
         }
@@ -256,25 +259,27 @@ public sealed class ResourceService(
         else
         {
             // Without the group: its navigation would contradict a changed GroupId.
-            var existing = await db.Resources.IgnoreAutoIncludes()
+            var tracked = await db.Resources.IgnoreAutoIncludes()
                 .Include(r => r.Options)
                 .Include(r => r.OwnAccessRoles)
                 .Include(r => r.OwnRoleSchedules)
                 .Include(r => r.FieldAssignments)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(r => r.Id == input.Id, ct);
-            if (existing is null)
+            if (tracked is null)
             {
                 return ResourceResult.Fail(ResourceIssueCodes.ResourceNotFound);
             }
 
-            entity = existing;
+            entity = tracked;
         }
 
         Copy(input, entity);
-        entity.Instances = input.Kind == ResourceKind.Set
-            ? input.Id == 0 ? 0 : await db.Resources.CountAsync(r => r.SetId == input.Id, ct)
-            : 1;
+        // A set's count is its members, recounted after the save (CountMembersAsync).
+        if (input.Kind != ResourceKind.Set || input.Id == 0)
+        {
+            entity.Instances = input.Kind == ResourceKind.Set ? 0 : 1;
+        }
         db.BookingFieldAssignments.RemoveRange(Bookings.BookingFieldSync.Apply(input.FieldAssignments, entity.FieldAssignments));
         var createdFields = Bookings.BookingFieldService.NewFields(entity.FieldAssignments);
         // ResourceRules has trimmed and validated the new options.
@@ -294,7 +299,7 @@ public sealed class ResourceService(
                     .ExecuteUpdateAsync(u => u.SetProperty(r => r.GroupId, entity.GroupId), ct);
             }
 
-            await CountMembersAsync(db, [existingKind?.SetId, entity.SetId], ct);
+            await CountMembersAsync(db, [before?.SetId, entity.SetId, input.Kind == ResourceKind.Set ? entity.Id : null], ct);
             await tx.CommitAsync(ct);
         }
         catch (DbUpdateException)
@@ -463,11 +468,22 @@ public sealed class ResourceService(
     /// booking settings; only members have a set. Error if the set is missing, the member has options or fields, the resource has
     /// upcoming bookings and becomes a member, or a set with members changes its kind.
     /// </summary>
-    private async Task<ResourceResult?> KindProblemAsync(ApplicationDbContext db, Resource input, ResourceKind? before, CancellationToken ct)
+    /// <summary>
+    /// Checks the kind and set of <paramref name="input"/> and adjusts it to them: clears the set of non-members, and gives a member the
+    /// group of its set without overrides, access roles or role schedules. Returns the problem, or null.
+    /// </summary>
+    private async Task<ResourceResult?> ApplyKindRulesAsync(ApplicationDbContext db, Resource input, ResourceKind? before, CancellationToken ct)
     {
         if (before == ResourceKind.Set && input.Kind != ResourceKind.Set && await db.Resources.AnyAsync(r => r.SetId == input.Id, ct))
         {
             return ResourceResult.Fail(ResourceIssueCodes.SetHasMembers, ResourceFields.Kind);
+        }
+
+        // A member cannot be booked and a new set has no members yet: upcoming bookings would lose their capacity.
+        if (before is { } previous && previous != input.Kind && input.Kind != ResourceKind.Single
+            && await db.Bookings.AnyAsync(b => b.ResourceId == input.Id && b.CancelledAt == null && b.End > clock.Now, ct))
+        {
+            return ResourceResult.Fail(ResourceIssueCodes.HasUpcomingBookings, ResourceFields.Kind);
         }
 
         if (input.Kind != ResourceKind.Member)
@@ -495,12 +511,6 @@ public sealed class ResourceService(
             return ResourceResult.Fail(ResourceIssueCodes.MemberSettings, ResourceFields.BookingFields);
         }
 
-        if (before is not ResourceKind.Member && input.Id != 0
-            && await db.Bookings.AnyAsync(b => b.ResourceId == input.Id && b.CancelledAt == null && b.End > clock.Now, ct))
-        {
-            return ResourceResult.Fail(ResourceIssueCodes.HasUpcomingBookings, ResourceFields.Kind);
-        }
-
         input.GroupId = set.GroupId;
         input.Overrides = ResourceOverrides.None;
         input.OwnAccessRoles = [];
@@ -509,6 +519,18 @@ public sealed class ResourceService(
     }
 
     /// <summary>Sets <see cref="Resource.Instances"/> of the given sets to their number of members.</summary>
+    /// <summary>
+    /// Restores the invariants that only this service keeps, for writes that bypass it (restore): each set counts its members and each member
+    /// has the group of its set.
+    /// </summary>
+    public static async Task SyncSetsAsync(ApplicationDbContext db, CancellationToken ct)
+    {
+        await db.Resources.Where(r => r.Kind == ResourceKind.Set)
+            .ExecuteUpdateAsync(u => u.SetProperty(r => r.Instances, r => db.Resources.Count(m => m.SetId == r.Id)), ct);
+        await db.Resources.Where(r => r.SetId != null)
+            .ExecuteUpdateAsync(u => u.SetProperty(r => r.GroupId, r => db.Resources.Where(s => s.Id == r.SetId).Select(s => s.GroupId).First()), ct);
+    }
+
     private static async Task CountMembersAsync(ApplicationDbContext db, IEnumerable<int?> setIds, CancellationToken ct)
     {
         foreach (var setId in setIds.OfType<int>().Distinct())

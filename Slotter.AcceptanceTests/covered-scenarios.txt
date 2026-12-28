@@ -1115,6 +1115,7 @@ resources: Price from the group
 resources: Group change applies
 resources: Access from the group
 resources: Booked resource as member
+resources: Booked resource as set
 resources: Override the access
 resources: Override the opening hours
 resources: Deadline change applies

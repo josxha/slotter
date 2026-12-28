@@ -38,13 +38,13 @@ else
             </MudSelect>
         }
     </MudStack>
-    <MudDataGrid T="ResourceSummary" Items="Filtered" QuickFilter="Matches" SortMode="SortMode.Single" Hover="true" Dense="true"
+    <MudDataGrid @ref="grid" T="ResourceSummary" Items="Filtered" QuickFilter="Matches" SortMode="SortMode.Single" Hover="true" Dense="true"
                  data-testid="resources">
         <Columns>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Name"]" SortBy="r => r.Name">
                 <CellTemplate>
-                    @* Members are indented below their set. *@
-                    <MudLink Href="@($"resources/{context.Item.Id}")" Class="@(context.Item.SetId is null ? null : "pl-6")">@context.Item.Name</MudLink>
+                    @* Members are indented below their set; a sorted column drops that order, so the indent too. *@
+                    <MudLink Href="@($"resources/{context.Item.Id}")" Class="@(context.Item.SetId is null || Sorted ? null : "pl-6")">@context.Item.Name</MudLink>
                 </CellTemplate>
             </TemplateColumn>
             <PropertyColumn Property="r => r.Group" Title="@L["Res_Col_Group"]"/>
@@ -89,6 +89,9 @@ else
     private List<NamedItem<int>> groups = [];
     private int? groupFilter;
     private string? search;
+    private MudDataGrid<ResourceSummary>? grid;
+
+    private bool Sorted => grid?.SortDefinitions.Count > 0;
 
     private IEnumerable<ResourceSummary> Filtered =>
         groupFilter is { } id ? resources!.Where(r => r.GroupId == id) : resources!;

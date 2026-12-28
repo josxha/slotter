@@ -91,12 +91,6 @@ public class BookingSettings
     public BookingSettings Copy() => (BookingSettings)MemberwiseClone();
 }
 
-/// <summary>
-/// A bookable resource (machine, room, introduction). Its booking settings come from its <see cref="Group"/> unless
-/// <see cref="Overrides"/> marks them as its own (<see cref="Own"/>, <see cref="OwnDefaultScheduleId"/>, <see cref="OwnAccessRoles"/>,
-/// <see cref="OwnRoleSchedules"/>). The unmapped properties (<see cref="Price"/>, <see cref="SlotMinutes"/>, …) return the values
-/// that apply; the group is loaded with every query. Setting one stores it as own value and marks it as overridden.
-/// </summary>
 /// <summary>Kind of a resource: booked on its own, a set booked for one of its members, or a member of a set.</summary>
 public enum ResourceKind
 {
@@ -105,11 +99,16 @@ public enum ResourceKind
     Member = 2,
 }
 
+/// <summary>
+/// A bookable resource (machine, room, introduction). Its booking settings come from its <see cref="Group"/> unless
+/// <see cref="Overrides"/> marks them as its own (<see cref="Own"/>, <see cref="OwnDefaultScheduleId"/>, <see cref="OwnAccessRoles"/>,
+/// <see cref="OwnRoleSchedules"/>). The unmapped properties (<see cref="Price"/>, <see cref="SlotMinutes"/>, …) return the values
+/// that apply; the group is loaded with every query. Setting one stores it as own value and marks it as overridden.
+/// </summary>
 public class Resource : ITranslatable
 {
     public const int NameMaxLength = 100;
     public const int DescriptionMaxLength = 2000;
-    public const int MaxInstances = 100;
     public const int MinSlotMinutes = 5;
     public const int MaxSlotMinutes = 1440;
     public const int DefaultCancellationDeadlineMinutes = 1440;
@@ -145,7 +144,10 @@ public class Resource : ITranslatable
 
     /// <summary>Members cannot be booked (their set is booked instead), nor can a set without members. See <see cref="ResourceQueries.Bookable"/>.</summary>
     [NotMapped]
-    public bool IsBookable => Kind != ResourceKind.Member && Instances > 0;
+    public bool IsBookable => CanBeBooked(Kind, Instances);
+
+    /// <summary>The rule of <see cref="IsBookable"/>, also for summaries; <see cref="ResourceQueries.Bookable"/> is its query form.</summary>
+    public static bool CanBeBooked(ResourceKind kind, int instances) => kind != ResourceKind.Member && instances > 0;
 
     /// <summary>The group. Required when saving; null only in rows not yet upgraded (<see cref="ResourceOverrides.Unmigrated"/>).</summary>
     public int? GroupId { get; set; }

@@ -584,6 +584,26 @@ public sealed class ResourceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Member_moved_to_another_set_changes_both_counts()
+    {
+        await InitAsync();
+        var first = New("Prusa MK4");
+        first.Kind = ResourceKind.Set;
+        var firstId = await SaveAsync(first);
+        var second = New("Bambu X1");
+        second.Kind = ResourceKind.Set;
+        var secondId = await SaveAsync(second);
+        var member = await MemberAsync("Printer A", firstId);
+        await MemberAsync("Printer B", firstId);
+
+        var moving = await LoadAsync(member);
+        moving.SetId = secondId;
+        await SaveAsync(moving);
+
+        Assert.Equal((1, 1), ((await LoadAsync(firstId)).Instances, (await LoadAsync(secondId)).Instances));
+    }
+
+    [Fact]
     public async Task Resource_with_upcoming_bookings_does_not_become_a_member()
     {
         await InitAsync();
@@ -603,6 +623,10 @@ public sealed class ResourceServiceTests : IDisposable
         booked.Kind = ResourceKind.Member;
         booked.SetId = setId;
         Assert.Equal(ResourceIssueCodes.HasUpcomingBookings, (await _service.SaveAsync(Admin, booked)).Errors.Single().Code);
+
+        var asSet = await LoadAsync(laser);
+        asSet.Kind = ResourceKind.Set;
+        Assert.Equal(ResourceIssueCodes.HasUpcomingBookings, (await _service.SaveAsync(Admin, asSet)).Errors.Single().Code);
 
         var old = await LoadAsync(past);
         old.Kind = ResourceKind.Member;

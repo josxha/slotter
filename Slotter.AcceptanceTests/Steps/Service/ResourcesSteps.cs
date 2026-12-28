@@ -851,6 +851,14 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
         await SaveAsync(loaded);
     }
 
+    [When(@"^an authorized user makes ""([^""]+)"" a set$")]
+    public async Task MakesSet(string resource)
+    {
+        var loaded = (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(driver.Resource(resource))))!;
+        loaded.Kind = ResourceKind.Set;
+        await SaveAsync(loaded);
+    }
+
     [Then(@"^the save is rejected with the message that it has upcoming bookings$")]
     public void UpcomingBookings() => ExpectRejected(ResourceIssueCodes.HasUpcomingBookings);
 

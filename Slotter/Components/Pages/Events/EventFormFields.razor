@@ -236,7 +236,7 @@
 
     /// <summary>Resources an event can use (bookable ones) or block (all, members below their set).</summary>
     private IEnumerable<ResourceSummary> Offered(EventResourceMode mode) => mode == EventResourceMode.Use
-        ? Resources.Where(r => r.Kind != ResourceKind.Member && r.Instances > 0)
+        ? Resources.Where(r => r.IsBookable)
         : Resources;
 
     private void SetAll(EventResourceMode mode, int resourceId, bool all)

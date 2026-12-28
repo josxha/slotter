@@ -134,6 +134,7 @@ public sealed class UsageStatisticsService(
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var scope = query.Scope ?? StatisticsScope.All;
+        // Not Bookable(): a set without members keeps the statistics of its past bookings.
         var resourceQuery = db.Resources.AsNoTracking().Where(r => r.Kind != ResourceKind.Member);
         if (scope.ResourceId is { } resourceId)
         {

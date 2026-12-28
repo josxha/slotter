@@ -85,11 +85,16 @@ A member SHALL NOT be bookable, also not for others or as a resource an event us
 - **THEN** "Prusa MK4 Left" belongs to "3D printing"
 
 ### Requirement: Changing the kind of a resource
-A member SHALL be moved to another set or out of its set; out of a set it SHALL become a single resource that takes the settings of its group. A resource with upcoming bookings SHALL NOT become a member. A set with members SHALL NOT become a single resource or a member. Changing the group of a set SHALL change the group of its members.
+A member SHALL be moved to another set or out of its set; out of a set it SHALL become a single resource that takes the settings of its group. A resource with upcoming bookings SHALL NOT become a member or a set. A set with members SHALL NOT become a single resource or a member. Changing the group of a set SHALL change the group of its members.
 
 #### Scenario: Booked resource as member
 - **GIVEN** "Laser cutter" has a booking tomorrow
 - **WHEN** an authorized user makes "Laser cutter" a member of the set "Lasers"
+- **THEN** the save is rejected with the message that it has upcoming bookings
+
+#### Scenario: Booked resource as set
+- **GIVEN** "Laser cutter" has a booking tomorrow
+- **WHEN** an authorized user makes "Laser cutter" a set
 - **THEN** the save is rejected with the message that it has upcoming bookings
 
 #### Scenario: Member out of its set
