@@ -46,7 +46,11 @@ Case-insensitive `ILIKE` over title and `PlainText`, filtered by readable ids, t
 The form keeps the page's `Revision`; saving with a different stored value fails with the "changed in the meantime" message. Save and version insert run in one transaction under `WriteLock`.
 
 ### Links between pages
-Editors paste or type paths such as `/wiki/laser-cutter` in the link dialog. The page view renders links without changing them; unknown addresses show the "page not found" notice. A page picker in the link dialog is a later improvement.
+Editors paste or type paths such as `/wiki/laser-cutter` in the link dialog. The address can be changed when editing; no redirect is kept, so links to the old address show "page not found" (redirects would need a table of old addresses and its backup data). The page view renders links without changing them; unknown addresses show the "page not found" notice. A page picker in the link dialog is a later improvement.
+
+### Start page and page menu
+
+`/wiki` shows a MudCard per top-level page in a responsive grid: title, `WikiRules.Preview` (the first 200 characters of `PlainText`, cut after a whole word) and at most five child pages, then a "n more" link to the page. The page view puts the content and the tree in a MudGrid (content 9 columns, tree 3 on wide screens; on phones the tree follows the content). It is a `nav` beside the content, not part of the main navigation, which has no submenus. The shown page is bold with `aria-current="page"`. The tree is hidden in print.
 
 ### Export
 - Markdown: ReverseMarkdown (MIT, maintained) converts the sanitized HTML with GitHub-flavoured tables; `u` tags are unwrapped. Wiki links (`/wiki/<address>`) are rewritten before conversion: to `<address>.md` inside the ZIP when the page is exported, else to `App:PublicUrl` + path; without `App:PublicUrl` the path stays as it is. Files are served by minimal API endpoints (`/wiki/{address}/export.md`, `/wiki/export.zip`) that apply the same read check as the pages. The ZIP is flat (addresses are unique), with `index.md` as tree.

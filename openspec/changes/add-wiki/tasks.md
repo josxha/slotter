@@ -13,7 +13,7 @@
 
 - [x] 2.1 Add permission `ManageWiki` (category System, resx en/de); verify with `RoleRulesTests`.
 - [x] 2.2 Add `WikiContentEditor` (Radzen editor with table tools); verify with the wiki page tests.
-- [x] 2.3 Pages `/wiki` (tree, search, "New page"), `/wiki/{address}` (view, delete), `/wiki/new`, `/wiki/{address}/edit`, `/wiki/{address}/history` (list, view version, restore); verify with `WikiPagesTests`.
+- [x] 2.3 Pages `/wiki` (sections, search, "New page"), `/wiki/{address}` (view, delete), `/wiki/new`, `/wiki/{address}/edit`, `/wiki/{address}/history` (list, view version, restore); verify with `WikiPagesTests`.
 - [x] 2.4 Navigation entry "Wiki" among daily entries for readers and editors, also visitors; verify with `WikiServiceTests` and the acceptance tests.
 - [x] 2.5 Linked pages on the booking page (selected resource, "any" of a group); verify with `WikiServiceTests` and the acceptance tests.
 - [x] 2.6 All texts in `AppStrings.resx` and `AppStrings.de.resx`; verify with the resx completeness test.
@@ -36,6 +36,13 @@
 - [x] 6.1 Feature page `docs/features/wiki.md` with screenshots; README feature list, cards on `docs/index.md`, table in `docs/features/index.md`; verify with the strict docs build.
 - [x] 6.2 Data inventory in `docs/get-started/privacy.md` (version authors), backup sections in `docs/get-started/backups.md`; decision log entry for the editor and storage choice.
 - [x] 6.3 Screenshots of the new pages in the pull request description.
+
+## 7. Feedback on the pull request
+
+- [x] 7.1 Rename the audience "Everyone" to "Public" (enum, resx, specs, steps, docs).
+- [x] 7.2 Allow changing the address when editing; verify with `WikiServiceTests` and `WikiPagesTests`.
+- [x] 7.3 Start page with a card per top-level page (`WikiService.GetSectionsAsync`, `WikiRules.Preview`); page menu with the tree on the page view; verify with `WikiServiceTests`, `WikiRulesTests` and `WikiPagesTests`.
+- [x] 7.4 Bind the changed scenarios, update `covered-scenarios.txt`, screenshots in docs and pull request.
 
 ## Workflow follow-up
 

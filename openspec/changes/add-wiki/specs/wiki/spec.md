@@ -13,7 +13,7 @@ A wiki page SHALL have a title (required, at most 200 characters after trimming,
 - **THEN** the save is rejected with the message that the title is already in use
 
 ### Requirement: Page address
-The address SHALL consist of lowercase letters, digits and single hyphens, 1–100 characters, start and end with a letter or digit, be unique and not be `new` or `index` (the file name of the index in the wiki export). A new page SHALL get its address from the title unless the user enters one. The address SHALL NOT change after the page is created, so links to it keep working.
+The address SHALL consist of lowercase letters, digits and single hyphens, 1–100 characters, start and end with a letter or digit, be unique and not be `new` or `index` (the file name of the index in the wiki export). A new page SHALL get its address from the title unless the user enters one. Changing the title SHALL keep the address. The address MAY be changed when editing; the old address SHALL then lead to the "page not found" notice like an unknown address.
 
 #### Scenario: Address from the title
 - **WHEN** a user creates the page "Laser cutter: Safety rules" without address
@@ -31,6 +31,12 @@ The address SHALL consist of lowercase letters, digits and single hyphens, 1–1
 - **GIVEN** the page "Laser cutter" with address `laser-cutter`
 - **WHEN** a user renames it to "Laser cutter Trotec"
 - **THEN** the page still has the address `laser-cutter`
+
+#### Scenario: Address changed
+- **GIVEN** the page "Laser cutter" with address `laser-cutter`
+- **WHEN** a user changes its address to `trotec`
+- **THEN** the page has the address `trotec`
+- **AND** no page has the address `laser-cutter`
 
 ### Requirement: Content formatting
 Content SHALL support paragraphs, line breaks, headings, bold, italic, underline, strikethrough, bulleted and numbered lists, quotes, tables and links. Link targets SHALL be `http`, `https` or `mailto` URLs or paths on the same instance starting with a single `/`. Any other markup, attributes and link targets SHALL be removed when a page is saved; their text SHALL be kept.
@@ -60,7 +66,7 @@ A page MAY have a parent page. A page SHALL NOT be its own parent or the parent 
 - **THEN** the save is rejected with a message at the parent page
 
 ### Requirement: Page audience
-The audience SHALL be one of "Everyone" (also visitors who are not signed in), "All signed-in users" or "Selected roles"; with "Selected roles" at least one role SHALL be chosen. A user SHALL be able to read a page when its audience includes the user and its parent page, if any, is readable. Holders of "Manage wiki" SHALL read every page.
+The audience SHALL be one of "Public" (also visitors who are not signed in), "All signed-in users" or "Selected roles"; with "Selected roles" at least one role SHALL be chosen. A user SHALL be able to read a page when its audience includes the user and its parent page, if any, is readable. Holders of "Manage wiki" SHALL read every page.
 
 #### Scenario: Role page hidden
 - **GIVEN** a page for role "Staff"
@@ -68,7 +74,7 @@ The audience SHALL be one of "Everyone" (also visitors who are not signed in), "
 - **THEN** the page is not found
 
 #### Scenario: Child of a restricted page
-- **GIVEN** a page "Staff area" for role "Staff" with the child page "Opening checklist" for everyone
+- **GIVEN** a page "Staff area" for role "Staff" with the public child page "Opening checklist"
 - **WHEN** a visitor who is not signed in opens the address of "Opening checklist"
 - **THEN** the sign-in page is shown
 
@@ -84,12 +90,12 @@ Deleting a role SHALL remove it from page audiences; a page without remaining ro
 A search SHALL find the pages the user may read whose title or text contains the search term, ignoring case and markup. Pages with the term in the title SHALL come first, then by title.
 
 #### Scenario: Found by content
-- **GIVEN** a page "Laser cutter" for everyone whose content contains "Wear goggles"
+- **GIVEN** a public page "Laser cutter" whose content contains "Wear goggles"
 - **WHEN** "jdoe" searches for "goggles"
 - **THEN** the result is "Laser cutter"
 
 #### Scenario: Markup not searched
-- **GIVEN** a page "Rules" for everyone whose content contains only a paragraph "Be careful"
+- **GIVEN** a public page "Rules" whose content contains only a paragraph "Be careful"
 - **WHEN** "jdoe" searches for "strong"
 - **THEN** no page is found
 
@@ -128,7 +134,7 @@ Saving a page SHALL be rejected with the message that the page was changed in th
 A page MAY be linked to resources. Deleting a resource SHALL remove its links. For a resource, the linked pages a user may read SHALL be offered, sorted by title.
 
 #### Scenario: Linked pages of a resource
-- **GIVEN** the pages "Laser cutter safety" for everyone and "Laser cutter maintenance" for role "Staff", both linked to "Laser cutter"
+- **GIVEN** the public page "Laser cutter safety" and the page "Laser cutter maintenance" for role "Staff", both linked to "Laser cutter"
 - **WHEN** "jdoe" without "Staff" asks for the pages of "Laser cutter"
 - **THEN** only "Laser cutter safety" is offered
 
@@ -136,7 +142,7 @@ A page MAY be linked to resources. Deleting a resource SHALL remove its links. F
 Exporting a page SHALL produce a Markdown file named `<address>.md` that starts with the title as top-level heading, followed by the content with its headings, emphasis, strikethrough, lists, quotes, tables and links. Underlined text SHALL be kept as plain text. Links to wiki pages SHALL become absolute links on the instance URL `App:PublicUrl`.
 
 #### Scenario: Page as Markdown
-- **GIVEN** a page "Laser cutter" with address `laser-cutter` for everyone whose content contains a bold "Wear goggles"
+- **GIVEN** a public page "Laser cutter" with address `laser-cutter` whose content contains a bold "Wear goggles"
 - **WHEN** "jdoe" exports "Laser cutter" as Markdown
 - **THEN** the file `laser-cutter.md` starts with "# Laser cutter" and contains "**Wear goggles**"
 
@@ -144,12 +150,12 @@ Exporting a page SHALL produce a Markdown file named `<address>.md` that starts 
 Exporting the wiki SHALL produce a ZIP file with one Markdown file per page the user may read, as for a single page, and an `index.md` listing these pages as a tree with links to their files. Links to exported pages SHALL point to their files; links to other wiki pages SHALL be absolute links on the instance URL.
 
 #### Scenario: Only readable pages
-- **GIVEN** the pages "Laser cutter" for everyone and "Staff area" for role "Staff"
+- **GIVEN** the public page "Laser cutter" and the page "Staff area" for role "Staff"
 - **WHEN** "jdoe" without "Staff" exports the wiki
 - **THEN** the ZIP file contains `index.md` and `laser-cutter.md` and no file for "Staff area"
 
 #### Scenario: Links between exported pages
-- **GIVEN** the pages "Machines" and "Laser cutter" for everyone, "Machines" links to `/wiki/laser-cutter`
+- **GIVEN** the public pages "Machines" and "Laser cutter", "Machines" links to `/wiki/laser-cutter`
 - **WHEN** "jdoe" exports the wiki
 - **THEN** `machines.md` links to `laser-cutter.md`
 

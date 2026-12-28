@@ -9,7 +9,7 @@ The permission catalog SHALL contain "Manage wiki" in the category "System". Onl
 - **THEN** the access denied page is shown
 
 ### Requirement: Wiki navigation entry
-The navigation SHALL show "Wiki" among the entries for daily work, leading to `/wiki`, to every viewer who may read at least one page and to holders of "Manage wiki". Visitors who are not signed in SHALL see it when a page for everyone exists.
+The navigation SHALL show "Wiki" among the entries for daily work, leading to `/wiki`, to every viewer who may read at least one page and to holders of "Manage wiki". Visitors who are not signed in SHALL see it when a public page exists.
 
 #### Scenario: No readable page
 - **GIVEN** only a page for role "Staff"
@@ -17,28 +17,28 @@ The navigation SHALL show "Wiki" among the entries for daily work, leading to `/
 - **THEN** the navigation has no "Wiki" entry
 
 #### Scenario: Public page
-- **GIVEN** a page for everyone
+- **GIVEN** a public page
 - **WHEN** a visitor who is not signed in opens `/`
 - **THEN** the navigation has a "Wiki" entry
 
-### Requirement: Page tree and search
-The page `/wiki` SHALL show the pages the viewer may read as a tree: top-level pages, each with its child pages below, sorted by title. It SHALL offer a search field; with a search term it SHALL show the search results instead of the tree. Holders of "Manage wiki" SHALL be offered "New page".
+### Requirement: Sections and search
+The page `/wiki` SHALL show a card for each top-level page the viewer may read, sorted by title, with the beginning of its text and links to its readable child pages. It SHALL offer a search field; with a search term it SHALL show the search results instead of the cards. Holders of "Manage wiki" SHALL be offered "New page".
 
-#### Scenario: Tree
-- **GIVEN** the pages "Machines" and its child "Laser cutter", both for everyone
+#### Scenario: Sections
+- **GIVEN** the public pages "Machines" with content "Our machines" and its child "Laser cutter"
 - **WHEN** "jdoe" opens `/wiki`
-- **THEN** "Laser cutter" is shown below "Machines"
+- **THEN** the card "Machines" shows "Our machines" and a link to "Laser cutter"
 
 #### Scenario: Search
-- **GIVEN** a page "Laser cutter" for everyone whose content contains "Wear goggles"
+- **GIVEN** a public page "Laser cutter" whose content contains "Wear goggles"
 - **WHEN** "jdoe" searches for "goggles" on `/wiki`
 - **THEN** "Laser cutter" is shown as result
 
 ### Requirement: Page view
-The page `/wiki/{address}` SHALL show the title, the path of parent pages, the content, the child pages and the date of the last change. Holders of "Manage wiki" SHALL be offered edit, history and delete; delete SHALL ask for confirmation. A visitor who is not signed in SHALL get the sign-in page for a page they may not read; a signed-in user SHALL get a "page not found" notice, as for an unknown address.
+The page `/wiki/{address}` SHALL show the title, the path of parent pages, the content and the date of the last change. Holders of "Manage wiki" SHALL be offered edit, history and delete; delete SHALL ask for confirmation. A visitor who is not signed in SHALL get the sign-in page for a page they may not read; a signed-in user SHALL get a "page not found" notice, as for an unknown address.
 
 #### Scenario: Parent path
-- **GIVEN** the pages "Machines" and its child "Laser cutter", both for everyone
+- **GIVEN** the pages "Machines" and its child "Laser cutter", both public
 - **WHEN** "jdoe" opens `/wiki/laser-cutter`
 - **THEN** "Machines" is shown as parent with a link to `/wiki/machines`
 
@@ -47,24 +47,32 @@ The page `/wiki/{address}` SHALL show the title, the path of parent pages, the c
 - **WHEN** "jdoe" without "Staff" opens `/wiki/staff-area`
 - **THEN** the "page not found" notice is shown
 
+### Requirement: Page menu
+The page view SHALL show beside the content a menu with the tree of pages the viewer may read: top-level pages, each with its child pages below, sorted by title. The menu SHALL mark the shown page.
+
+#### Scenario: Page tree
+- **GIVEN** the pages "Machines" and its child "Laser cutter", both public
+- **WHEN** "jdoe" opens `/wiki/machines`
+- **THEN** the page menu shows "Laser cutter" below "Machines"
+
 ### Requirement: Export and print
 The page view SHALL offer "Download as Markdown" and "Print" to everyone who may read the page. "Print" SHALL print the title, the content and the date of the last change without navigation and actions, so the browser can also save it as PDF. The page `/wiki` SHALL offer "Export wiki", which downloads the export of all pages the viewer may read.
 
 #### Scenario: Download a page
-- **GIVEN** a page "Laser cutter" with address `laser-cutter` for everyone
+- **GIVEN** a public page "Laser cutter" with address `laser-cutter`
 - **WHEN** "jdoe" chooses "Download as Markdown" on `/wiki/laser-cutter`
 - **THEN** the file `laser-cutter.md` is downloaded
 
 #### Scenario: Export the wiki
-- **GIVEN** a page for everyone
+- **GIVEN** a public page
 - **WHEN** "jdoe" chooses "Export wiki" on `/wiki`
 - **THEN** a ZIP file is downloaded
 
 ### Requirement: Edit a page
-The form SHALL offer title, address (for new pages only, filled from the title until the user changes it), parent page, audience with the roles for "Selected roles", linked resources and the content with a toolbar for the supported formatting and for links. The toolbar SHALL offer only formatting that is kept when saving. Errors SHALL be shown at the field and nothing SHALL be saved while errors exist. After saving the page SHALL open.
+The form SHALL offer title, address (for new pages filled from the title until the user changes it), parent page, audience with the roles for "Selected roles", linked resources and the content with a toolbar for the supported formatting and for links. The toolbar SHALL offer only formatting that is kept when saving. Errors SHALL be shown at the field and nothing SHALL be saved while errors exist. After saving the page SHALL open.
 
 #### Scenario: Save
-- **WHEN** an authorized user saves the new page "Laser cutter safety" for everyone with content "Wear goggles"
+- **WHEN** an authorized user saves the new public page "Laser cutter safety" with content "Wear goggles"
 - **THEN** `/wiki/laser-cutter-safety` shows "Wear goggles"
 
 ### Requirement: Version history
@@ -79,7 +87,7 @@ The page `/wiki/{address}/history` SHALL list the versions newest first with tim
 After a resource is selected on the booking page, the pages linked to it that the user may read SHALL be shown as links that open in a new browser tab. With "any" of a group, the pages linked to any resource of the group SHALL be shown, each once.
 
 #### Scenario: Instructions shown
-- **GIVEN** the page "Laser cutter safety" for everyone linked to "Laser cutter"
+- **GIVEN** the public page "Laser cutter safety" linked to "Laser cutter"
 - **WHEN** "jdoe" selects "Laser cutter" on `/book`
 - **THEN** a link to "Laser cutter safety" is shown
 
