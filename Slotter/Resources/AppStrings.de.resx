@@ -6268,7 +6268,7 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
     <value>Einzelne Ressource</value>
   </data>
   <data name="Res_Kind_Set" xml:space="preserve">
-    <value>Set</value>
+    <value>Set austauschbarer Ressourcen</value>
   </data>
   <data name="Res_Kind_Member" xml:space="preserve">
     <value>Mitglied eines Sets</value>
@@ -6283,7 +6283,7 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
     <value>Nicht buchbar; eine Instanz des Sets</value>
   </data>
   <data name="Res_Form_Set" xml:space="preserve">
-    <value>Set</value>
+    <value>Gehört zum Set</value>
   </data>
   <data name="Res_Form_SetHelp" xml:space="preserve">
     <value>Gruppe, Einstellungen, Optionen und Zugang kommen vom Set</value>

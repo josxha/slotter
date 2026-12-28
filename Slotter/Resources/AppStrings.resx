@@ -6268,7 +6268,7 @@ the organizers removed you from the waiting list for this event.
     <value>Single resource</value>
   </data>
   <data name="Res_Kind_Set" xml:space="preserve">
-    <value>Set</value>
+    <value>Set of interchangeable resources</value>
   </data>
   <data name="Res_Kind_Member" xml:space="preserve">
     <value>Member of a set</value>
@@ -6283,7 +6283,7 @@ the organizers removed you from the waiting list for this event.
     <value>Not bookable; one instance of its set</value>
   </data>
   <data name="Res_Form_Set" xml:space="preserve">
-    <value>Set</value>
+    <value>Belongs to set</value>
   </data>
   <data name="Res_Form_SetHelp" xml:space="preserve">
     <value>Group, settings, options and access come from the set</value>

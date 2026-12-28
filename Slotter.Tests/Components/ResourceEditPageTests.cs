@@ -323,7 +323,7 @@ public sealed class ResourceEditPageTests : PageTestContext
     public async Task Kind_set_saves_a_set_without_members()
     {
         var page = await NewPrinterAsync();
-        await SelectAsync(page, "Kind", "Set");
+        await SelectAsync(page, "Kind", "Set of interchangeable resources");
         page.WaitForAssertion(() => Assert.Contains("Save the set to add members.", page.Markup));
         await ClickAsync(page, "Save");
 
