@@ -18,7 +18,7 @@ The resource page SHALL list all resources sorted by group name, then by name, w
 - **THEN** only resources of "3D printing" are listed
 
 ### Requirement: Resource form
-An authorized user SHALL create and edit a resource in one form with name, description, kind (single resource, set or member of a set), group (required), the overrides (see "Overrides in the resource form") and assigned options with their "required" flag. For a member the form SHALL show only name, description and its set. For a set the form SHALL list its members with links and offer to add a member. Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist.
+An authorized user SHALL create and edit a resource in one form with name, description, kind, group (required), the overrides (see "Overrides in the resource form") and assigned options with their "required" flag. See "Members in the resource form" for kinds and members. Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist.
 
 #### Scenario: Edit a resource
 - **WHEN** the user changes the price of "Laser cutter" to 6.00 and saves
@@ -36,10 +36,19 @@ An authorized user SHALL create and edit a resource in one form with name, descr
 - **WHEN** the user clears the cancellation deadline of "Laser cutter" and saves
 - **THEN** users can no longer cancel their own bookings of "Laser cutter"
 
+## ADDED Requirements
+
+### Requirement: Members in the resource form
+The kind SHALL be "single resource" or "set"; an existing resource SHALL also offer "member of a set", so it can join or leave a set. For a member the form SHALL show only name, description and its set. For a saved set the form SHALL list its members with links and SHALL add a new member from a name and a description; new members SHALL be created only there. Before a set is saved it SHALL offer no members.
+
 #### Scenario: Add a member to a set
 - **GIVEN** the set "Prusa MK4" with 2 members
-- **WHEN** the user opens the form of "Prusa MK4", adds the member "Prusa MK4 Back" and saves it
+- **WHEN** the user opens the form of "Prusa MK4" and adds the member "Prusa MK4 Back"
 - **THEN** "Prusa MK4" lists 3 members and has 3 instances
+
+#### Scenario: No member kind for a new resource
+- **WHEN** the user opens the form for a new resource
+- **THEN** the kind offers only "single resource" and "set"
 
 #### Scenario: Member form
 - **GIVEN** the member "Prusa MK4 Left" of the set "Prusa MK4"

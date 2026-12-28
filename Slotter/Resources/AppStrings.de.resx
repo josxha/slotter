@@ -6663,4 +6663,13 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Blocked_ResourceInstances" xml:space="preserve">
     <value>{0} ({1} von {2})</value>
   </data>
+  <data name="Res_Form_MemberName" xml:space="preserve">
+    <value>Name des neuen Mitglieds</value>
+  </data>
+  <data name="Res_Form_MemberDescription" xml:space="preserve">
+    <value>Beschreibung des neuen Mitglieds</value>
+  </data>
+  <data name="Res_Form_MemberAdded" xml:space="preserve">
+    <value>Mitglied „{0}“ hinzugefügt.</value>
+  </data>
 </root>

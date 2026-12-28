@@ -121,7 +121,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     public async Task SaveSlotLength(string minutes)
     {
         var page = await OpenEditAsync("Laser cutter");
-        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Res_Form_Name")), "Laser cutter XL");
+        await SlotterDriver.FillAsync(page.GetByTestId("name"), "Laser cutter XL");
         await SlotterDriver.FillAsync(SlotField(page), minutes);
         await SaveAsync(page);
     }
@@ -280,7 +280,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
         await Expect(SlotterDriver.FieldError(page, SlotField(page)))
             .ToHaveTextAsync(driver.Text("Res_Err_SlotLengthInvalid", DurationText(Resource.MinSlotMinutes), DurationText(Resource.MaxSlotMinutes)));
         await Expect(SlotField(page)).ToHaveValueAsync("25");
-        await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync("Laser cutter XL");
+        await Expect(page.GetByTestId("name")).ToHaveValueAsync("Laser cutter XL");
     }
 
     [Then(@"^""([^""]+)"" uses ""([^""]+)"" as required option$")]
@@ -309,7 +309,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
             await Expect(ListSteps.Row(page, name)).ToContainTextAsync(role);
             await ListSteps.Row(page, name).GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
             await Expect(page).ToHaveURLAsync(new Regex(@"/resources/\d+$"));
-            await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync(name);
+            await Expect(page.GetByTestId("name")).ToHaveValueAsync(name);
             await Expect(page.GetByLabel(driver.Text("Res_Form_Option"), new() { Exact = true })).ToHaveValueAsync(option);
         }
     }
@@ -429,7 +429,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
 
         var page = await driver.GotoAsync($"/resources/{driver.Resource(name)}");
         // The form renders the resource after loading it; input before that is overwritten.
-        await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync(name);
+        await Expect(page.GetByTestId("name")).ToHaveValueAsync(name);
         return page;
     }
 

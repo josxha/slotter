@@ -1032,6 +1032,7 @@ resource-management-ui: Validation error
 resource-management-ui: Without permission
 resource-management-ui: Choose between fields with the same label
 resource-management-ui: Member form
+resource-management-ui: No member kind for a new resource
 resource-management-ui: New group
 resource-management-ui: New resource shows group values
 resource-management-ui: Override the opening hours in the form

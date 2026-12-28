@@ -41,7 +41,8 @@ else if (resource is not null)
                         <MudSelect T="ResourceKind" @bind-Value="resource.Kind" Label="@L["Res_Form_Kind"]" ToStringFunc="KindName"
                                    HelperText="@L[$"Res_Kind_{resource.Kind}_Help"]" data-testid="kind"
                                    Error="@HasError(ResourceFields.Kind)" ErrorText="@ErrorText(ResourceFields.Kind)">
-                            @foreach (var kind in Enum.GetValues<ResourceKind>())
+                            @* New members are created only in the form of their set; an existing resource may join or leave a set. *@
+                            @foreach (var kind in Enum.GetValues<ResourceKind>().Where(k => k != ResourceKind.Member || savedKind is not null))
                             {
                                 <MudSelectItem T="ResourceKind" Value="kind">@KindName(kind)</MudSelectItem>
                             }
@@ -78,29 +79,34 @@ else if (resource is not null)
         @if (resource.Kind == ResourceKind.Set)
         {
             <MudPaper Class="pa-4" Outlined="true" data-testid="members">
-                <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
-                    <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Res_Form_Members"]</MudText>
-                    @* Members point to the stored set: adding them waits until the resource is saved as a set. *@
-                    @if (savedKind == ResourceKind.Set)
-                    {
-                        <MudButton StartIcon="@Icons.Material.Filled.Add" Href="@($"resources/new?set={resource.Id}")">@L["Res_Form_AddMember"]</MudButton>
-                    }
-                </MudStack>
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Res_Form_Members"]</MudText>
+                @* Members point to the stored set: adding them waits until the resource is saved as a set. *@
                 @if (savedKind != ResourceKind.Set)
                 {
                     <MudText>@L["Res_Form_MembersAfterSave"]</MudText>
                 }
-                else if (members.Count == 0)
-                {
-                    <MudText>@L["Res_Form_NoMembers"]</MudText>
-                }
                 else
                 {
-                    <MudStack Spacing="1">
-                        @foreach (var member in members)
-                        {
-                            <MudLink Href="@($"resources/{member.Id}")">@member.Name</MudLink>
-                        }
+                    @if (members.Count == 0)
+                    {
+                        <MudText>@L["Res_Form_NoMembers"]</MudText>
+                    }
+                    else
+                    {
+                        <MudStack Spacing="1">
+                            @foreach (var member in members)
+                            {
+                                <MudLink Href="@($"resources/{member.Id}")">@member.Name</MudLink>
+                            }
+                        </MudStack>
+                    }
+                    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Start" Class="mt-3" data-testid="new-member">
+                        <MudTextField @bind-Value="newMemberName" Label="@L["Res_Form_MemberName"]" MaxLength="Resource.NameMaxLength"
+                                      Error="@HasError(NewMemberPrefix + ResourceFields.Name)" ErrorText="@ErrorText(NewMemberPrefix + ResourceFields.Name)"
+                                      Class="flex-grow-1" Style="min-width: 12rem"/>
+                        <MudTextField @bind-Value="newMemberDescription" Label="@L["Res_Form_MemberDescription"]" MaxLength="Resource.DescriptionMaxLength"
+                                      Class="flex-grow-1" Style="min-width: 12rem"/>
+                        <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Outlined" OnClick="AddMemberAsync" Class="mt-3">@L["Res_Form_AddMember"]</MudButton>
                     </MudStack>
                 }
             </MudPaper>
@@ -228,7 +234,6 @@ else if (resource is not null)
     [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
 
     /// <summary>The set a new member is added to.</summary>
-    [SupplyParameterFromQuery(Name = "set")] public int? Set { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
@@ -250,6 +255,10 @@ else if (resource is not null)
     private bool saving;
     /// <summary>Kind as stored; null for a new resource.</summary>
     private ResourceKind? savedKind;
+    private string? newMemberName;
+    private string? newMemberDescription;
+    /// <summary>Prefix of the error fields of the new member, so they show at its fields and not at the set's.</summary>
+    private const string NewMemberPrefix = "NewMember.";
 
     private string Title => Id is null ? L["Res_Form_TitleNew"] : L["Res_Form_TitleEdit"];
 
@@ -277,10 +286,6 @@ else if (resource is not null)
             resource = source.CopyAsNew(CopyName.Of(source.Name, L["Common_CopyName"], Resource.NameMaxLength),
                 n => CopyName.Of(n, L["Common_CopyName"], Resource.NameMaxLength));
         }
-        else if (Set is { } setId && sets.Any(s => s.Id == setId))
-        {
-            resource = new Resource { Kind = ResourceKind.Member, SetId = setId };
-        }
         else
         {
             resource = new Resource { GroupId = groups.Count == 1 ? groups[0].Id : null };
@@ -295,6 +300,23 @@ else if (resource is not null)
         fields = FieldAssignmentRow.From(resource?.FieldAssignments ?? []);
         errors = [];
         language = FormLanguage.Start(App.Value.ContentLanguage);
+    }
+
+    /// <summary>Creates a member of the stored set from the name and description fields; the set's form stays as it is.</summary>
+    private async Task AddMemberAsync()
+    {
+        var member = new Resource { Name = newMemberName ?? "", Description = newMemberDescription ?? "", Kind = ResourceKind.Member, SetId = resource!.Id };
+        var result = await Service.SaveAsync((await AuthState).User, member);
+        errors.RemoveAll(e => e.Field.StartsWith(NewMemberPrefix, StringComparison.Ordinal));
+        if (!result.Succeeded)
+        {
+            errors.AddRange(result.Errors.Select(e => e with { Field = NewMemberPrefix + ResourceFields.Name }));
+            return;
+        }
+
+        (newMemberName, newMemberDescription) = (null, null);
+        members = await Service.GetMembersAsync(resource.Id);
+        Status.Show(StatusMessages.FormArea, StatusMessage.Success(L["Res_Form_MemberAdded", member.Name]));
     }
 
     private async Task SaveAsync()
@@ -347,8 +369,7 @@ else if (resource is not null)
             }
 
             Status.ShowOnNextPage(StatusMessage.Success(L["Res_Form_Saved"]));
-            // A member added from its set returns to the set.
-            Navigation.NavigateTo(Id is null && Set is not null && IsMember ? $"resources/{resource.SetId}" : "resources");
+            Navigation.NavigateTo("resources");
         }
         finally
         {

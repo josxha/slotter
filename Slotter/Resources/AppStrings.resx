@@ -6663,4 +6663,13 @@ the organizers removed you from the waiting list for this event.
   <data name="Blocked_ResourceInstances" xml:space="preserve">
     <value>{0} ({1} of {2})</value>
   </data>
+  <data name="Res_Form_MemberName" xml:space="preserve">
+    <value>Name of the new member</value>
+  </data>
+  <data name="Res_Form_MemberDescription" xml:space="preserve">
+    <value>Description of the new member</value>
+  </data>
+  <data name="Res_Form_MemberAdded" xml:space="preserve">
+    <value>Member "{0}" added.</value>
+  </data>
 </root>

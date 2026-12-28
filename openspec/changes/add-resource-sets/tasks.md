@@ -30,3 +30,8 @@
 - [x] 6.2 Block form: sets and single resources only; per set with more than one member "all members", "number of members" or "selected members"; block list shows counts per resource (verify: bUnit block pages)
 - [x] 6.3 Bind the new and changed block scenarios (verify: local run of these scenarios)
 - [x] 6.4 Blocks feature page (verify: Zensical strict build)
+
+## 7. Members in the set form
+
+- [x] 7.1 Kind "member" only for existing resources; a saved set adds new members from name and description; members offered only once the set is saved; a new set stays open after saving (verify: `ResourceEditPageTests`)
+- [x] 7.2 Bind "No member kind for a new resource" and the changed "Add a member to a set" (verify: local run of the resource UI scenarios)
