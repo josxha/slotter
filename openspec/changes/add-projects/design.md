@@ -26,7 +26,7 @@
 - `Project`: Id, Title, Content, PlainText, Visibility (`Public`, `SignedIn`), OriginalId (nullable, foreign key to `Project` with `ON DELETE SET NULL`), Revision, CreatedAt, UpdatedAt.
 - `ProjectMember`: ProjectId (cascade), UserId (cascade on account delete), AddedAt; key (ProjectId, UserId).
 - `ProjectItem` (bill of materials): Id, ProjectId (cascade), Position, Name, Description, Count, Url. Saving replaces the items of the project.
-- `ProjectVersion`: Id, ProjectId (cascade), Number, Title, Content, Items (jsonb snapshot of the items), AuthorId (nullable, `ON DELETE SET NULL`), CreatedAt; as `WikiPageVersion`. The history shows the author's current name, "deleted user" after deletion. A member who leaves stays visible as author of their versions.
+- `ProjectVersion`: Id, ProjectId (cascade), Number, Title, Content, Items (jsonb snapshot of the items), AuthorId (nullable, `ON DELETE SET NULL`), CreatedAt; as `WikiPageVersion`. The history shows the author's current name, "anonymous" when `AuthorId` is null. Removing the last member sets `AuthorId` of all versions to null in the same transaction (not reversible); while members remain, a member who leaves stays visible as author.
 - Addresses use the numeric id (`/projects/{id}`); titles are not unique, so no slug.
 
 ### Rights

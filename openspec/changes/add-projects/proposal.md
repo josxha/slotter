@@ -7,7 +7,7 @@ Users build projects with the shared machines, but how they did it is lost or sc
 ## What Changes
 
 - New project pages: title, formatted content with the same editor and formatting rules as the wiki, a visibility ("Public" or "All signed-in users") and a bill of materials (items with name, description, count and web link). No images or file uploads.
-- The creator becomes the first member and adds other users as members. All members have the same rights: edit, add and remove members, delete. A page may have no members: when the last member leaves or their account is deleted, the page stays without members (anonymized).
+- The creator becomes the first member and adds other users as members. All members have the same rights: edit, add and remove members, delete. A page may have no members: when the last member leaves or their account is deleted, the page stays without members and the authors in its history are removed (anonymized).
 - "Rebuild": a user creates a project page based on another one. The rebuild starts with a copy of the original's title, content and bill of materials, has its own members and links to the original; the original lists its rebuilds. Rebuilds of rebuilds are allowed. Deleting an original keeps its rebuilds without the link.
 - A list of all readable project pages with search by title and content, a filter for the user's own projects, and a mark on rebuilds.
 - New permissions "Create projects" (create and rebuild) and "Moderate projects" (edit, delete and change members of every project page). Reading needs no permission.

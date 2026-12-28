@@ -62,12 +62,18 @@ The user who creates a project page SHALL become its first member. Members SHALL
 - **THEN** the change is rejected
 
 ### Requirement: Projects without members
-Removing the last member, also by leaving, SHALL keep the project page without members. A project page without members SHALL show no author and SHALL be changed only by holders of "Moderate projects".
+Removing the last member, also by leaving, SHALL keep the project page without members. When a project page loses its last member, the authors of all its versions SHALL be removed; versions without author SHALL show "anonymous". A project page without members SHALL be changed only by holders of "Moderate projects".
 
 #### Scenario: Last member leaves
 - **GIVEN** the project "Laser-cut box" with the only member "jdoe"
 - **WHEN** "jdoe" leaves "Laser-cut box"
 - **THEN** "Laser-cut box" exists without members
+- **AND** its versions show the author "anonymous"
+
+#### Scenario: Names kept while members remain
+- **GIVEN** the project "Laser-cut box" with members "jdoe" and "anna" and a version by "jdoe"
+- **WHEN** "jdoe" leaves "Laser-cut box"
+- **THEN** the version shows the author "jdoe"
 
 ### Requirement: Rebuild a project
 A user holding "Create projects" who may read a project page SHALL be able to create a rebuild of it. A rebuild SHALL be a project page of its own whose creator is its first member; it SHALL start with the title, content and bill of materials of the original and link to the original. A rebuild MAY itself be rebuilt.
@@ -145,7 +151,7 @@ Deleting a project page SHALL delete its memberships and versions. Its rebuilds 
 - **THEN** the rebuild by "anna" still exists and is no rebuild
 
 ### Requirement: Projects of deleted accounts
-When an account is deleted, its memberships SHALL be removed. Its project pages SHALL stay, also when no member remains. Its versions SHALL stay and show "deleted user" as author.
+When an account is deleted, its memberships SHALL be removed. Its project pages SHALL stay, also when no member remains. Its versions SHALL stay and show "anonymous" as author.
 
 #### Scenario: Shared project kept
 - **GIVEN** the project "Laser-cut box" with members "jdoe" and "anna"
@@ -156,7 +162,7 @@ When an account is deleted, its memberships SHALL be removed. Its project pages 
 - **GIVEN** the project "Printed enclosure" with the only member "anna"
 - **WHEN** the account "anna" is deleted
 - **THEN** "Printed enclosure" exists without members
-- **AND** its versions show the author "deleted user"
+- **AND** its versions show the author "anonymous"
 
 ### Requirement: Log project changes
 Creating, rebuilding, changing, restoring and deleting a project page and adding and removing members SHALL be recorded in the event log with the title and, for member changes, the member.
