@@ -65,6 +65,14 @@ The form at `/projects/new`, `/projects/{id}/edit` and `/projects/{id}/rebuild` 
 - **WHEN** "anna" opens the rebuild form of "Laser-cut box"
 - **THEN** the content field contains "Cut from 3 mm plywood"
 
+### Requirement: Content template
+The form for a new project SHALL start with a content template in the user's language: the sections "Overview", "Machines and tools", "Steps" with a numbered list, and "Tips", each with a short hint what to write. Users SHALL be able to change or replace it. A rebuild form SHALL start with the original's content instead.
+
+#### Scenario: Template for a new project
+- **GIVEN** "jdoe" holds "Create projects"
+- **WHEN** "jdoe" opens `/projects/new`
+- **THEN** the content field contains "Steps"
+
 ### Requirement: Manage members
 The project form SHALL show the members and let members and holders of "Moderate projects" add members with a user field and remove them; member changes SHALL be saved with the form. A new project SHALL always have its creator as member. Saving a form that removes the user's own membership or the last member SHALL ask for confirmation.
 

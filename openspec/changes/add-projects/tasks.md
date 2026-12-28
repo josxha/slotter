@@ -39,6 +39,11 @@
 - [x] 7.4 Move member management into the project form (chips, user field, confirmation when removing yourself or the last member); verified by `ProjectPagesTests`
 - [x] 7.5 Update acceptance steps, docs and screenshots; verified by the changed scenarios and the strict docs build
 
+## 8. Feedback: content template
+
+- [x] 8.1 Prefill the content of a new project with a template in the user's language (resx `Project_ContentTemplate`, en and de); verified by `ProjectPagesTests`
+- [x] 8.2 Bind the scenario "Template for a new project" and update the docs
+
 ## Workflow follow-up
 
 - Draft PR with screenshots, AI review, the person tries it, archive, ready.

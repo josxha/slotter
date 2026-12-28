@@ -186,6 +186,26 @@ public sealed class ProjectPagesTests : PageTestContext
         Assert.False(await DbAsync(db => db.Projects.AnyAsync()));
     }
 
+    [Theory]
+    [InlineData("en", "<h2>Steps</h2><ol>")]
+    [InlineData("de", "<h2>Schritte</h2><ol>")]
+    public void New_project_starts_with_a_template_in_the_users_language(string culture, string steps)
+    {
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+        var page = RenderPage<ProjectEdit>();
+        page.WaitForElement("[data-testid='project-title-field']");
+        Assert.Contains(steps, page.FindComponent<RadzenHtmlEditor>().Instance.Value);
+    }
+
+    [Fact]
+    public async Task Rebuild_starts_with_the_original_content_instead_of_the_template()
+    {
+        var box = await CreateAsync(_jdoe, "Laser-cut box");
+        var page = RenderPage<ProjectEdit>(p => p.Add(x => x.RebuildOf, box));
+        page.WaitForElement("[data-testid='project-title-field']");
+        Assert.DoesNotContain("<h2>Steps</h2>", page.FindComponent<RadzenHtmlEditor>().Instance.Value);
+    }
+
     [Fact]
     public async Task New_project_is_saved_with_items()
     {

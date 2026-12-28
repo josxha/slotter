@@ -1007,6 +1007,7 @@ projects-ui: Rebuilds listed
 projects-ui: Bill of materials shown
 projects-ui: Not a member
 projects-ui: Save
+projects-ui: Template for a new project
 projects-ui: Rebuild form prefilled
 projects-ui: Add member
 projects-ui: Member filter

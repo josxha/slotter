@@ -15,7 +15,7 @@ Each project decides who may read it: the public including visitors who are not 
 ## Write a project
 
 1. Choose **New project**.
-2. Enter the title and the description. The editor offers headings for your own sections, bold, italic, lists, quotes, tables and links.
+2. Enter the title and the description. The description starts with a template in your language (overview, machines and tools, numbered steps, tips) that you can fill in, change or replace. The editor offers headings for your own sections, bold, italic, lists, quotes, tables and links.
 3. Add the items of the bill of materials: name, description, count and web link, for example to a shop.
 4. Add members if others worked on the project with you.
 5. Choose who may read the project and save.

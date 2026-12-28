@@ -6939,4 +6939,7 @@ the organizers removed you from the waiting list for this event.
   <data name="Res_Form_MemberAdded" xml:space="preserve">
     <value>Member "{0}" added.</value>
   </data>
+  <data name="Project_ContentTemplate" xml:space="preserve">
+    <value>&lt;h2&gt;Overview&lt;/h2&gt;&lt;p&gt;&lt;em&gt;What did you build, and what is it for?&lt;/em&gt;&lt;/p&gt;&lt;h2&gt;Machines and tools&lt;/h2&gt;&lt;p&gt;&lt;em&gt;Which machines, settings and tools did you use?&lt;/em&gt;&lt;/p&gt;&lt;h2&gt;Steps&lt;/h2&gt;&lt;ol&gt;&lt;li&gt;...&lt;/li&gt;&lt;li&gt;...&lt;/li&gt;&lt;li&gt;...&lt;/li&gt;&lt;/ol&gt;&lt;h2&gt;Tips&lt;/h2&gt;&lt;p&gt;&lt;em&gt;What would you do differently next time?&lt;/em&gt;&lt;/p&gt;</value>
+  </data>
 </root>

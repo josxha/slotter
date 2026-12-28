@@ -6939,4 +6939,7 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Res_Form_MemberAdded" xml:space="preserve">
     <value>Mitglied „{0}“ hinzugefügt.</value>
   </data>
+  <data name="Project_ContentTemplate" xml:space="preserve">
+    <value>&lt;h2&gt;Übersicht&lt;/h2&gt;&lt;p&gt;&lt;em&gt;Was hast du gebaut und wofür ist es gedacht?&lt;/em&gt;&lt;/p&gt;&lt;h2&gt;Maschinen und Werkzeuge&lt;/h2&gt;&lt;p&gt;&lt;em&gt;Welche Maschinen, Einstellungen und Werkzeuge hast du genutzt?&lt;/em&gt;&lt;/p&gt;&lt;h2&gt;Schritte&lt;/h2&gt;&lt;ol&gt;&lt;li&gt;...&lt;/li&gt;&lt;li&gt;...&lt;/li&gt;&lt;li&gt;...&lt;/li&gt;&lt;/ol&gt;&lt;h2&gt;Tipps&lt;/h2&gt;&lt;p&gt;&lt;em&gt;Was würdest du beim nächsten Mal anders machen?&lt;/em&gt;&lt;/p&gt;</value>
+  </data>
 </root>

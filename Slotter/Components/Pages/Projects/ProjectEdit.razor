@@ -167,7 +167,7 @@ else if (model is not null)
         }
         else
         {
-            model = await Service.MayCreateAsync(user) ? new Project() : null;
+            model = await Service.MayCreateAsync(user) ? new Project { Content = L["Project_ContentTemplate"] } : null;
         }
 
         notFound = model is null;

@@ -38,6 +38,10 @@ Projects use `WikiContentEditor` and `WikiHtml` of the wiki as they are. Alterna
 ### Projects without members and account deletion
 Members are only rows in `ProjectMember`; a project without rows shows no members. `ProjectDeletionParticipant` removes the memberships of a deleted account (the foreign key clears its authorship of versions) and removes all version authors of projects left without members. The event log keeps the user names it recorded, as for other features. Deleting a project sets `OriginalId` of its rebuilds to null through the foreign key.
 
+### Content template
+
+The template is HTML in the resx key `Project_ContentTemplate` (en, de), read in the UI culture of the creator when the new-project form opens. It is ordinary content: nothing marks it as template, and an unchanged template is saved like any other text.
+
 ### Search and list
 Case-insensitive `ILIKE` over title and `PlainText`, filtered by readability, ordered by `UpdatedAt` descending, optionally limited to the projects of one member. The list shows a card per project in a `MudGrid` (room for an image later). The list loads all matching projects without paging; enough for a few hundred projects.
 
