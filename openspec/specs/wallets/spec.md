@@ -83,14 +83,6 @@ When a booking or registration with payments from the wallet is cancelled, remov
 - **WHEN** the booking is cancelled
 - **THEN** the wallet of "jdoe" gets a refund of 8.00
 
-### Requirement: Waiting list with the wallet balance
-Joining a waiting list with the wallet balance SHALL pay the fee from the wallet at once, like a registration. Getting a place SHALL keep the payment. Leaving the list, being removed or waiting in vain SHALL refund it.
-
-#### Scenario: Waiting in vain
-- **GIVEN** "jdoe" waits for a workshop with fee 20.00 paid from the wallet
-- **WHEN** the workshop starts and "jdoe" got no place
-- **THEN** the fee is refunded to the wallet of "jdoe"
-
 ### Requirement: Changing a paid booking
 When a booking changes and its payments exceed the new total, the excess SHALL be refunded to the wallet of the booking's user, also if it was paid manually. A higher total SHALL leave the difference open; with "Use wallet balance" on, the wallet SHALL pay it as far as its balance allows. Turning off "Use wallet balance" SHALL refund the payments from the wallet; choosing a budget SHALL refund all payments, manual ones included, to the wallet.
 

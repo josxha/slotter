@@ -114,7 +114,7 @@ A charge SHALL ask for a purpose (at most 200 characters) as the budget's purpos
 - **THEN** the booking is charged to "Drone prototype" without purpose
 
 ### Requirement: Remaining amount
-The used amount of a budget SHALL be the sum of the charges of bookings that are not cancelled and of registrations that are registered. The reserved amount SHALL be the sum of the fees of waiting-list entries reserved on the budget (see "Waiting-list reservations"). The income SHALL be the sum of the paid fees of registered participants of events on the budget (see "Events on a budget"). The remaining amount SHALL be the amount plus the income minus the used and the reserved amount.
+The used amount of a budget SHALL be the sum of the charges of bookings that are not cancelled and of registrations that are registered. The income SHALL be the sum of the paid fees of registered participants of events on the budget (see "Events on a budget"). The remaining amount SHALL be the amount plus the income minus the used amount.
 
 #### Scenario: Cancelled booking releases its charge
 - **GIVEN** "Drone prototype" with amount 500.00 has charges of 100.00 and 50.00
@@ -123,8 +123,8 @@ The used amount of a budget SHALL be the sum of the charges of bookings that are
 
 #### Scenario: Reserved by a waiting-list entry
 - **GIVEN** "Drone prototype" with amount 500.00 has charges of 100.00
-- **WHEN** "jdoe" joins the waiting list of a workshop with fee 20.00 on "Drone prototype"
-- **THEN** "Drone prototype" shows used 100.00, reserved 20.00 and remaining 380.00
+- **WHEN** "jdoe" joins the waiting list of a workshop with fee 20.00
+- **THEN** "Drone prototype" shows used 100.00 and remaining 400.00
 
 #### Scenario: Income of an event
 - **GIVEN** "Drone prototype" with amount 500.00 has charges of 100.00 and the event "Drone workshop" on it
@@ -132,7 +132,7 @@ The used amount of a budget SHALL be the sum of the charges of bookings that are
 - **THEN** "Drone prototype" shows income 30.00 and remaining 430.00
 
 ### Requirement: Budget limit
-A charge or reservation SHALL be rejected with "<budget>: budget exceeded (remaining <amount>)" if the remaining amount after it would be below 0, unless the budget may be overdrawn; then there SHALL be no lower limit. The check SHALL also hold for concurrent charges.
+A charge SHALL be rejected with "<budget>: budget exceeded (remaining <amount>)" if the remaining amount after it would be below 0, unless the budget may be overdrawn; then there SHALL be no lower limit. The check SHALL also hold for concurrent charges.
 
 #### Scenario: Budget exceeded
 - **GIVEN** "Drone prototype" has 10.00 remaining and may not be overdrawn
@@ -143,19 +143,6 @@ A charge or reservation SHALL be rejected with "<budget>: budget exceeded (remai
 - **GIVEN** "Drone prototype" has 10.00 remaining and may be overdrawn
 - **WHEN** "jdoe" books with total 12.00 and charges it to "Drone prototype"
 - **THEN** the booking is saved and "Drone prototype" shows remaining -2.00
-
-### Requirement: Waiting-list reservations
-Joining a waiting list on a budget SHALL reserve the fee, checked like a charge. When the entry gets a place, the reservation SHALL become a charge without a new budget check. When the entry ends without a place, is removed or cancelled, the reservation SHALL be released.
-
-#### Scenario: Promoted from the waiting list
-- **GIVEN** "jdoe" waits for a workshop with fee 20.00 reserved on "Drone prototype"
-- **WHEN** a place becomes free and "jdoe" gets it
-- **THEN** the registration of "jdoe" is "paid via Drone prototype" and "Drone prototype" shows 20.00 more used and 20.00 less reserved
-
-#### Scenario: Waiting in vain
-- **GIVEN** "jdoe" waits for a workshop with fee 20.00 reserved on "Drone prototype"
-- **WHEN** the workshop starts and "jdoe" got no place
-- **THEN** "Drone prototype" no longer reserves the 20.00
 
 ### Requirement: Changing a charged booking
 When a charged booking is changed, its amount SHALL follow the recomputed total and the change SHALL be checked against the budget without the booking's previous amount. Holders of "Book for others" SHALL also change the budget and the purpose or remove the charge, which makes the booking "not paid"; such changes SHALL be kept in the booking history.
