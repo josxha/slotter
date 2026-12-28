@@ -148,6 +148,9 @@ public sealed record EventPageInfo(
 
     /// <summary>The current user holds "Manage wallets" ("Refund to wallet" in the participant list).</summary>
     public bool CanManageWallets { get; init; }
+
+    /// <summary>The quiz the event requires with the current user's pass; null if none.</summary>
+    public Quizzes.QuizRequirement? RequiredQuiz { get; init; }
 }
 
 /// <summary>A registration on the bookings page.</summary>
@@ -319,6 +322,10 @@ public sealed class EventRegistrationService(
 
         var now = clock.Now;
         var automaticReason = ev.CancelledAutomatically ? EventFormat.CancellationReason(null, true, localizer) : null;
+        var quiz = ev.RequiredQuizId is { } quizId ? await Quizzes.QuizService.RequirementAsync(db, quizId, userId, clock.UtcNow, ct) : null;
+        // Without a valid pass the page offers the quiz where it would offer to register or to join the waiting list.
+        RegistrationProblemCode? QuizGate(RegistrationProblemCode? problem) =>
+            problem is null && quiz is { Pass: null } ? RegistrationProblemCode.QuizNotPassed : problem;
         var participants = user.CanManageEvents ? await ParticipantsAsync(db, ev, automaticReason, ct) : [];
         var waiting = await db.EventRegistrations.CountAsync(r => r.EventId == id && r.Status == EventRegistrationStatus.Waiting, ct);
         // Shown until the deadline; afterwards the event is either cancelled or takes place.
@@ -336,18 +343,19 @@ public sealed class EventRegistrationService(
                 Payment = own.Fee is > 0 ? await PaymentLedger.StateAsync(db, PaymentSubject.Registration(own.Id), own.Fee.Value, ct) : PaymentState.None,
                 Refunded = await RefundedAsync(db, own, ct),
             },
-            EventRegistrationRules.RegisterProblem(state, user, now),
+            QuizGate(EventRegistrationRules.RegisterProblem(state, user, now)),
             EventRegistrationRules.CancelOwnProblem(state, own?.Status, now) is null,
             user.CanManageEvents, participants)
         {
             Waiting = waiting,
             Position = (await PositionsAsync(db, userId, [id], ct)).TryGetValue(id, out var position) ? position : null,
-            JoinProblem = EventRegistrationRules.JoinWaitingListProblem(state, user, now),
+            JoinProblem = QuizGate(EventRegistrationRules.JoinWaitingListProblem(state, user, now)),
             CanLeaveWaitingList = EventRegistrationRules.LeaveWaitingListProblem(state, own?.Status, now) is null,
             MinimumParticipants = minimumShown ? ev.MinimumParticipants : null,
             MinimumDeadline = minimumShown ? EventMinimum.Deadline(ev.Start, ev.MinimumLead!, clock.Zone) : null,
             WalletBalance = await WalletLedger.BalanceAsync(db, userId, ct),
             CanManageWallets = await permissions.HasPermissionAsync(userId, Permissions.ManageWallets, ct),
+            RequiredQuiz = quiz,
         };
     }
 
@@ -461,6 +469,12 @@ public sealed class EventRegistrationService(
             if (problem is { } code)
             {
                 return RegistrationResult.Fail(code);
+            }
+
+            if (loaded.RequiredQuizId is { } quizId
+                && await Quizzes.QuizService.RequirementAsync(db, quizId, userId, clock.UtcNow, ct) is { Pass: null })
+            {
+                return RegistrationResult.Fail(RegistrationProblemCode.QuizNotPassed);
             }
 
             var definitions = EventQuestions.Definitions(loaded.Questions);

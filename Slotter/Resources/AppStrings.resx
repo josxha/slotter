@@ -7149,4 +7149,511 @@ the organizers removed you from the waiting list for this event.
   <data name="Project_ContentTemplate" xml:space="preserve">
     <value>&lt;h2&gt;Overview&lt;/h2&gt;&lt;p&gt;&lt;em&gt;What did you build, and what is it for?&lt;/em&gt;&lt;/p&gt;&lt;h2&gt;Machines and tools&lt;/h2&gt;&lt;p&gt;&lt;em&gt;Which machines, settings and tools did you use?&lt;/em&gt;&lt;/p&gt;&lt;h2&gt;Steps&lt;/h2&gt;&lt;ol&gt;&lt;li&gt;...&lt;/li&gt;&lt;li&gt;...&lt;/li&gt;&lt;li&gt;...&lt;/li&gt;&lt;/ol&gt;&lt;h2&gt;Tips&lt;/h2&gt;&lt;p&gt;&lt;em&gt;What would you do differently next time?&lt;/em&gt;&lt;/p&gt;</value>
   </data>
+  <data name="Nav_Quizzes" xml:space="preserve">
+    <value>Quizzes</value>
+  </data>
+  <data name="PermissionCategory_Quizzes" xml:space="preserve">
+    <value>Quizzes</value>
+  </data>
+  <data name="EventCategory_Quizzes" xml:space="preserve">
+    <value>Quizzes</value>
+  </data>
+  <data name="Permission_ManageQuizzes" xml:space="preserve">
+    <value>Manage quizzes</value>
+  </data>
+  <data name="Permission_ManageQuizzes_Description" xml:space="preserve">
+    <value>Create and change question pools, questions and quizzes.</value>
+  </data>
+  <data name="Permission_ViewQuizResults" xml:space="preserve">
+    <value>View quiz results</value>
+  </data>
+  <data name="Permission_ViewQuizResults_Description" xml:space="preserve">
+    <value>See the attempts of all users with the correct answers and delete attempts.</value>
+  </data>
+  <data name="Event_Quizzes_PoolCreated" xml:space="preserve">
+    <value>{Actor} created question pool {Subject}.</value>
+  </data>
+  <data name="Event_Quizzes_PoolChanged" xml:space="preserve">
+    <value>{Actor} changed question pool {Subject}.</value>
+  </data>
+  <data name="Event_Quizzes_PoolDeleted" xml:space="preserve">
+    <value>{Actor} deleted question pool {Subject}.</value>
+  </data>
+  <data name="Event_Quizzes_QuestionCreated" xml:space="preserve">
+    <value>{Actor} created question {Subject}.</value>
+  </data>
+  <data name="Event_Quizzes_QuestionChanged" xml:space="preserve">
+    <value>{Actor} changed question {Subject}.</value>
+  </data>
+  <data name="Event_Quizzes_QuestionDeleted" xml:space="preserve">
+    <value>{Actor} deleted question {Subject}.</value>
+  </data>
+  <data name="Event_Quizzes_Created" xml:space="preserve">
+    <value>{Actor} created quiz {Subject}.</value>
+  </data>
+  <data name="Event_Quizzes_Changed" xml:space="preserve">
+    <value>{Actor} changed quiz {Subject}.</value>
+  </data>
+  <data name="Event_Quizzes_Deleted" xml:space="preserve">
+    <value>{Actor} deleted quiz {Subject}.</value>
+  </data>
+  <data name="Event_Quizzes_AttemptDeleted" xml:space="preserve">
+    <value>{Actor} deleted an attempt of {UserName} at quiz {Subject}.</value>
+  </data>
+  <data name="Backups_Section_Quizzes" xml:space="preserve">
+    <value>Quizzes</value>
+  </data>
+  <data name="Event_Field_RequiredQuiz" xml:space="preserve">
+    <value>Required quiz</value>
+  </data>
+  <data name="Event_RequiredQuizHelp" xml:space="preserve">
+    <value>Participants must have passed this quiz to register or join the waiting list.</value>
+  </data>
+  <data name="Event_RequiredQuiz_None" xml:space="preserve">
+    <value>No quiz</value>
+  </data>
+  <data name="Event_Problem_QuizNotFound" xml:space="preserve">
+    <value>The quiz no longer exists.</value>
+  </data>
+  <data name="Registration_Problem_QuizNotPassed" xml:space="preserve">
+    <value>Pass the required quiz first.</value>
+  </data>
+  <data name="Quiz_List_Title" xml:space="preserve">
+    <value>Quizzes</value>
+  </data>
+  <data name="Quiz_List_New" xml:space="preserve">
+    <value>New quiz</value>
+  </data>
+  <data name="Quiz_List_Help" xml:space="preserve">
+    <value>A quiz draws questions from question pools. Events can require a passed quiz for registration.</value>
+  </data>
+  <data name="Quiz_List_Empty" xml:space="preserve">
+    <value>No quizzes yet.</value>
+  </data>
+  <data name="Quiz_Pools_Title" xml:space="preserve">
+    <value>Question pools</value>
+  </data>
+  <data name="Quiz_Pools_New" xml:space="preserve">
+    <value>New question pool</value>
+  </data>
+  <data name="Quiz_Pools_Help" xml:space="preserve">
+    <value>Question pools group questions. Quizzes draw a number of random questions from each pool.</value>
+  </data>
+  <data name="Quiz_Pools_Empty" xml:space="preserve">
+    <value>No question pools yet.</value>
+  </data>
+  <data name="Quiz_Field_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Quiz_Field_Questions" xml:space="preserve">
+    <value>Questions</value>
+  </data>
+  <data name="Quiz_Field_PassMark" xml:space="preserve">
+    <value>Pass mark</value>
+  </data>
+  <data name="Quiz_Field_ValidPasses" xml:space="preserve">
+    <value>Valid passes</value>
+  </data>
+  <data name="Quiz_Field_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Quiz_Field_Pools" xml:space="preserve">
+    <value>Question pools</value>
+  </data>
+  <data name="Quiz_Field_Pool" xml:space="preserve">
+    <value>Question pool</value>
+  </data>
+  <data name="Quiz_Field_QuestionCount" xml:space="preserve">
+    <value>Questions</value>
+  </data>
+  <data name="Quiz_Field_AttemptLimit" xml:space="preserve">
+    <value>Attempt limit</value>
+  </data>
+  <data name="Quiz_Field_WaitTime" xml:space="preserve">
+    <value>Wait after a failed attempt</value>
+  </data>
+  <data name="Quiz_Field_Validity" xml:space="preserve">
+    <value>Pass valid for</value>
+  </data>
+  <data name="Quiz_Field_Text" xml:space="preserve">
+    <value>Question</value>
+  </data>
+  <data name="Quiz_Field_Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Quiz_Field_Choices" xml:space="preserve">
+    <value>Choices</value>
+  </data>
+  <data name="Quiz_Field_Items" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="Quiz_Field_Options" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="Quiz_Field_YourPass" xml:space="preserve">
+    <value>Your pass</value>
+  </data>
+  <data name="Quiz_Field_AttemptsLeft" xml:space="preserve">
+    <value>Attempts left</value>
+  </data>
+  <data name="Quiz_Field_Started" xml:space="preserve">
+    <value>Started</value>
+  </data>
+  <data name="Quiz_Field_Submitted" xml:space="preserve">
+    <value>Submitted</value>
+  </data>
+  <data name="Quiz_Field_Score" xml:space="preserve">
+    <value>Score</value>
+  </data>
+  <data name="Quiz_Field_Result" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="Quiz_Results" xml:space="preserve">
+    <value>Results</value>
+  </data>
+  <data name="Quiz_Delete_Title" xml:space="preserve">
+    <value>Delete quiz</value>
+  </data>
+  <data name="Quiz_Delete_Confirm" xml:space="preserve">
+    <value>Delete the quiz "{0}" with all its attempts?</value>
+  </data>
+  <data name="Quiz_NotFound" xml:space="preserve">
+    <value>The quiz was not found.</value>
+  </data>
+  <data name="Quiz_AddPool" xml:space="preserve">
+    <value>Add question pool</value>
+  </data>
+  <data name="Quiz_PoolsHelp" xml:space="preserve">
+    <value>Each attempt draws the given number of random questions from each pool.</value>
+  </data>
+  <data name="Quiz_NoPools" xml:space="preserve">
+    <value>No question pools selected.</value>
+  </data>
+  <data name="Quiz_RemovePool" xml:space="preserve">
+    <value>Remove question pool</value>
+  </data>
+  <data name="Quiz_QuestionTotal" xml:space="preserve">
+    <value>{0} questions per attempt</value>
+  </data>
+  <data name="Quiz_PassMarkHelp" xml:space="preserve">
+    <value>Share of correct answers in percent needed to pass.</value>
+  </data>
+  <data name="Quiz_AttemptLimitHelp" xml:space="preserve">
+    <value>Attempts allowed until the quiz is passed. Empty: no limit.</value>
+  </data>
+  <data name="Quiz_WaitTimeHelp" xml:space="preserve">
+    <value>Time before the next attempt after a failed one. Empty: no wait.</value>
+  </data>
+  <data name="Quiz_ValidityHelp" xml:space="preserve">
+    <value>How long a pass counts. Empty: it never expires.</value>
+  </data>
+  <data name="Quiz_Form_TitleNew" xml:space="preserve">
+    <value>New quiz</value>
+  </data>
+  <data name="Quiz_Form_TitleEdit" xml:space="preserve">
+    <value>Edit quiz</value>
+  </data>
+  <data name="Quiz_Form_HasErrors" xml:space="preserve">
+    <value>Please correct the marked fields.</value>
+  </data>
+  <data name="Quiz_Form_Saved" xml:space="preserve">
+    <value>Quiz "{0}" saved.</value>
+  </data>
+  <data name="Quiz_PoolOption" xml:space="preserve">
+    <value>{0} ({1} questions)</value>
+  </data>
+  <data name="Quiz_Pool_UsedBy" xml:space="preserve">
+    <value>Used by</value>
+  </data>
+  <data name="Quiz_Pool_Delete_Title" xml:space="preserve">
+    <value>Delete question pool</value>
+  </data>
+  <data name="Quiz_Pool_Delete_Confirm" xml:space="preserve">
+    <value>Delete the question pool "{0}" with its {1} questions?</value>
+  </data>
+  <data name="Quiz_Pool_NotFound" xml:space="preserve">
+    <value>The question pool was not found.</value>
+  </data>
+  <data name="Quiz_Pool_Saved" xml:space="preserve">
+    <value>Question pool "{0}" saved.</value>
+  </data>
+  <data name="Quiz_Question_New" xml:space="preserve">
+    <value>New question</value>
+  </data>
+  <data name="Quiz_Question_Edit" xml:space="preserve">
+    <value>Edit question</value>
+  </data>
+  <data name="Quiz_Question_NotFound" xml:space="preserve">
+    <value>The question was not found.</value>
+  </data>
+  <data name="Quiz_Question_Saved" xml:space="preserve">
+    <value>Question saved.</value>
+  </data>
+  <data name="Quiz_Question_Deleted" xml:space="preserve">
+    <value>Question deleted.</value>
+  </data>
+  <data name="Quiz_Question_Delete_Title" xml:space="preserve">
+    <value>Delete question</value>
+  </data>
+  <data name="Quiz_Questions_Empty" xml:space="preserve">
+    <value>No questions yet.</value>
+  </data>
+  <data name="Quiz_Type_SingleChoice" xml:space="preserve">
+    <value>Single choice</value>
+  </data>
+  <data name="Quiz_Type_MultipleChoice" xml:space="preserve">
+    <value>Multiple choice</value>
+  </data>
+  <data name="Quiz_Type_Ordering" xml:space="preserve">
+    <value>Ordering</value>
+  </data>
+  <data name="Quiz_Type_Dropdown" xml:space="preserve">
+    <value>Dropdown</value>
+  </data>
+  <data name="Quiz_TypeHelp_SingleChoice" xml:space="preserve">
+    <value>Exactly one option is correct.</value>
+  </data>
+  <data name="Quiz_TypeHelp_MultipleChoice" xml:space="preserve">
+    <value>One or more options are correct. All correct options must be chosen.</value>
+  </data>
+  <data name="Quiz_TypeHelp_Ordering" xml:space="preserve">
+    <value>Items are shown shuffled and must be put in the order entered here.</value>
+  </data>
+  <data name="Quiz_TypeHelp_Dropdown" xml:space="preserve">
+    <value>Each item needs the correct choice from a shared list.</value>
+  </data>
+  <data name="Quiz_AddChoice" xml:space="preserve">
+    <value>Add choice</value>
+  </data>
+  <data name="Quiz_Choice" xml:space="preserve">
+    <value>Choice {0}</value>
+  </data>
+  <data name="Quiz_RemoveChoice" xml:space="preserve">
+    <value>Remove choice</value>
+  </data>
+  <data name="Quiz_AddItem" xml:space="preserve">
+    <value>Add item</value>
+  </data>
+  <data name="Quiz_AddOption" xml:space="preserve">
+    <value>Add option</value>
+  </data>
+  <data name="Quiz_OrderingHelp" xml:space="preserve">
+    <value>Enter the items in the correct order.</value>
+  </data>
+  <data name="Quiz_OrderingAnswerHelp" xml:space="preserve">
+    <value>Put the items in the correct order.</value>
+  </data>
+  <data name="Quiz_Correct" xml:space="preserve">
+    <value>Correct</value>
+  </data>
+  <data name="Quiz_Wrong" xml:space="preserve">
+    <value>Wrong</value>
+  </data>
+  <data name="Quiz_CorrectChoice" xml:space="preserve">
+    <value>Correct choice</value>
+  </data>
+  <data name="Quiz_Item" xml:space="preserve">
+    <value>Item {0}</value>
+  </data>
+  <data name="Quiz_Option" xml:space="preserve">
+    <value>Option {0}</value>
+  </data>
+  <data name="Quiz_RemovePart" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Quiz_MoveUp" xml:space="preserve">
+    <value>Move "{0}" up</value>
+  </data>
+  <data name="Quiz_MoveDown" xml:space="preserve">
+    <value>Move "{0}" down</value>
+  </data>
+  <data name="Quiz_Issue_NameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="Quiz_Issue_NameTooLong" xml:space="preserve">
+    <value>The name is too long.</value>
+  </data>
+  <data name="Quiz_Issue_NameTaken" xml:space="preserve">
+    <value>This name is already used.</value>
+  </data>
+  <data name="Quiz_Issue_DescriptionTooLong" xml:space="preserve">
+    <value>The description is too long.</value>
+  </data>
+  <data name="Quiz_Issue_TextRequired" xml:space="preserve">
+    <value>Enter a text.</value>
+  </data>
+  <data name="Quiz_Issue_TextTooLong" xml:space="preserve">
+    <value>The text is too long.</value>
+  </data>
+  <data name="Quiz_Issue_PartRequired" xml:space="preserve">
+    <value>Enter a text.</value>
+  </data>
+  <data name="Quiz_Issue_PartTooLong" xml:space="preserve">
+    <value>The text is too long.</value>
+  </data>
+  <data name="Quiz_Issue_PartCount" xml:space="preserve">
+    <value>Enter 2 to 10 options or items.</value>
+  </data>
+  <data name="Quiz_Issue_ItemCount" xml:space="preserve">
+    <value>Enter 1 to 10 items.</value>
+  </data>
+  <data name="Quiz_Issue_ChoiceCount" xml:space="preserve">
+    <value>Enter 2 to 10 choices.</value>
+  </data>
+  <data name="Quiz_Issue_OneCorrect" xml:space="preserve">
+    <value>Mark exactly one option as correct.</value>
+  </data>
+  <data name="Quiz_Issue_AnyCorrect" xml:space="preserve">
+    <value>Mark at least one option as correct.</value>
+  </data>
+  <data name="Quiz_Issue_ChoiceMissing" xml:space="preserve">
+    <value>Choose the correct choice.</value>
+  </data>
+  <data name="Quiz_Issue_PoolsRequired" xml:space="preserve">
+    <value>Add at least one question pool.</value>
+  </data>
+  <data name="Quiz_Issue_PoolTwice" xml:space="preserve">
+    <value>Each question pool can be added only once.</value>
+  </data>
+  <data name="Quiz_Issue_PoolNotFound" xml:space="preserve">
+    <value>The question pool no longer exists.</value>
+  </data>
+  <data name="Quiz_Issue_CountOutOfRange" xml:space="preserve">
+    <value>Enter a number from 1 to the number of questions in the pool.</value>
+  </data>
+  <data name="Quiz_Issue_TooManyQuestions" xml:space="preserve">
+    <value>A quiz can have at most 100 questions.</value>
+  </data>
+  <data name="Quiz_Issue_PassMarkOutOfRange" xml:space="preserve">
+    <value>Enter a pass mark from 1 to 100.</value>
+  </data>
+  <data name="Quiz_Issue_AttemptLimitOutOfRange" xml:space="preserve">
+    <value>Enter an attempt limit from 1 to 100.</value>
+  </data>
+  <data name="Quiz_Issue_WaitTimeOutOfRange" xml:space="preserve">
+    <value>Enter a wait time from 1 minute to 365 days.</value>
+  </data>
+  <data name="Quiz_Issue_ValidityOutOfRange" xml:space="preserve">
+    <value>Enter a validity from 1 minute to 3650 days.</value>
+  </data>
+  <data name="Quiz_Issue_PoolInUse" xml:space="preserve">
+    <value>The question pool is used by the quiz "{0}".</value>
+  </data>
+  <data name="Quiz_Issue_QuizInUse" xml:space="preserve">
+    <value>The quiz is required by the event "{0}".</value>
+  </data>
+  <data name="Quiz_Issue_NotFound" xml:space="preserve">
+    <value>Not found.</value>
+  </data>
+  <data name="Quiz_Issue_NotAllowed" xml:space="preserve">
+    <value>You are not allowed to do this.</value>
+  </data>
+  <data name="Quiz_StartProblem_NoAttemptsLeft" xml:space="preserve">
+    <value>No attempts left. Ask someone who can view quiz results to delete an attempt.</value>
+  </data>
+  <data name="Quiz_StartProblem_Wait" xml:space="preserve">
+    <value>Next attempt possible from {0}.</value>
+  </data>
+  <data name="Quiz_State_NotPassed" xml:space="preserve">
+    <value>Not passed</value>
+  </data>
+  <data name="Quiz_State_Passed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="Quiz_State_PassedUntil" xml:space="preserve">
+    <value>Passed, valid until {0}</value>
+  </data>
+  <data name="Quiz_Take" xml:space="preserve">
+    <value>Take quiz</value>
+  </data>
+  <data name="Quiz_Start" xml:space="preserve">
+    <value>Start quiz</value>
+  </data>
+  <data name="Quiz_Continue" xml:space="preserve">
+    <value>Continue quiz</value>
+  </data>
+  <data name="Quiz_YourAttempts" xml:space="preserve">
+    <value>Your attempts</value>
+  </data>
+  <data name="Quiz_Passed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="Quiz_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Quiz_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Quiz_BackToEvent" xml:space="preserve">
+    <value>Back to {0}</value>
+  </data>
+  <data name="Quiz_Attempt_NotFound" xml:space="preserve">
+    <value>The attempt was not found.</value>
+  </data>
+  <data name="Quiz_ScoreLine" xml:space="preserve">
+    <value>Score {0}, pass mark {1}</value>
+  </data>
+  <data name="Quiz_ValidUntil" xml:space="preserve">
+    <value>Valid until {0}</value>
+  </data>
+  <data name="Quiz_AttemptOf" xml:space="preserve">
+    <value>Attempt of {0}, submitted {1}</value>
+  </data>
+  <data name="Quiz_AttemptOpenOf" xml:space="preserve">
+    <value>Open attempt of {0}, started {1}</value>
+  </data>
+  <data name="Quiz_QuestionNumber" xml:space="preserve">
+    <value>Question {0} of {1}</value>
+  </data>
+  <data name="Quiz_NoChoice" xml:space="preserve">
+    <value>Choose</value>
+  </data>
+  <data name="Quiz_Solution" xml:space="preserve">
+    <value>Solution</value>
+  </data>
+  <data name="Quiz_Submit" xml:space="preserve">
+    <value>Submit</value>
+  </data>
+  <data name="Quiz_Submit_Confirm" xml:space="preserve">
+    <value>Submit your answers? They cannot be changed afterwards.</value>
+  </data>
+  <data name="Quiz_Submit_ConfirmUnanswered" xml:space="preserve">
+    <value>Unanswered questions: {0}. Submit anyway?</value>
+  </data>
+  <data name="Quiz_AnswerNotSaved" xml:space="preserve">
+    <value>The attempt can no longer be changed.</value>
+  </data>
+  <data name="Quiz_Results_Title" xml:space="preserve">
+    <value>Results: {0}</value>
+  </data>
+  <data name="Quiz_Results_User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Quiz_Results_Filter" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="Quiz_Results_Filter_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Quiz_Results_Filter_Passed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="Quiz_Results_Filter_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Quiz_Results_Filter_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Quiz_Results_Empty" xml:space="preserve">
+    <value>No attempts.</value>
+  </data>
+  <data name="Quiz_Attempt_Delete_Title" xml:space="preserve">
+    <value>Delete attempt</value>
+  </data>
+  <data name="Quiz_Attempt_Delete_Confirm" xml:space="preserve">
+    <value>Delete this attempt of {0}? It no longer counts for the attempt limit, the wait time or a pass.</value>
+  </data>
+  <data name="Quiz_Attempt_Deleted" xml:space="preserve">
+    <value>Attempt deleted.</value>
+  </data>
 </root>

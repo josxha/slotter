@@ -1,0 +1,173 @@
+@page "/quizzes/new"
+@page "/quizzes/{Id:int}/edit"
+@attribute [Authorize(Policy = Permissions.ManageQuizzes)]
+@using Slotter.Time
+@inject QuizService Service
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+
+<AppPageTitle Title="@Title"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="quizzes" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+</MudStack>
+<StatusArea/>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Quiz_NotFound"]</MudAlert>
+}
+else if (model is not null)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="model.Name" Label="@L["Quiz_Field_Name"]" Required="true" MaxLength="Quiz.NameMaxLength" data-testid="quiz-name"
+                              Error="@HasError(QuizFields.Name)" ErrorText="@ErrorText(QuizFields.Name)"/>
+                <MudTextField @bind-Value="model.Description" Label="@L["Quiz_Field_Description"]" Lines="3" Sizing="InputSizing.Auto" MaxLength="Quiz.DescriptionMaxLength"
+                              data-testid="quiz-description" Error="@HasError(QuizFields.Description)" ErrorText="@ErrorText(QuizFields.Description)"/>
+            </MudStack>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true" data-testid="quiz-pools">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Quiz_Field_Pools"]</MudText>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="AddRow" data-testid="add-pool">@L["Quiz_AddPool"]</MudButton>
+            </MudStack>
+            <MudText Typo="Typo.body2" Class="mb-2">@L["Quiz_PoolsHelp"]</MudText>
+            @if (pools.Count == 0)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">@L["Quiz_NoPools"] <MudLink Href="quizzes/pools">@L["Quiz_Pools_Title"]</MudLink></MudAlert>
+            }
+            @for (var i = 0; i < rows.Count; i++)
+            {
+                var index = i;
+                var row = rows[index];
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Start" Wrap="Wrap.Wrap" data-testid="pool-row">
+                    <MudSelect T="int?" @bind-Value="row.PoolId" Label="@L["Quiz_Field_Pool"]" Style="min-width: 16rem" Class="flex-grow-1"
+                               ToStringFunc="PoolText" data-testid="pool-select">
+                        @foreach (var pool in pools)
+                        {
+                            <MudSelectItem T="int?" Value="pool.Id">@PoolText(pool.Id)</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudNumericField T="int?" @bind-Value="row.Count" Label="@L["Quiz_Field_QuestionCount"]" Min="1" Max="Quiz.MaxQuestions" Style="max-width: 12rem"
+                                     Error="@HasError(QuizFields.PoolCount(index))" ErrorText="@ErrorText(QuizFields.PoolCount(index))" data-testid="pool-count"/>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" OnClick="() => rows.RemoveAt(index)" aria-label="@L["Quiz_RemovePool"]"
+                                   title="@L["Quiz_RemovePool"]" Class="mt-2"/>
+                </MudStack>
+            }
+            @foreach (var message in Messages(QuizFields.Pools))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
+            }
+            <MudText Typo="Typo.body2" Class="mt-2" data-testid="question-total">@L["Quiz_QuestionTotal", rows.Sum(r => r.Count ?? 0)]</MudText>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="3">
+                <MudNumericField T="int" @bind-Value="model.PassMark" Label="@L["Quiz_Field_PassMark"]" HelperText="@L["Quiz_PassMarkHelp"]" Min="1" Max="100"
+                                 Adornment="Adornment.End" AdornmentText="%" Style="max-width: 14rem" data-testid="pass-mark"
+                                 Error="@HasError(QuizFields.PassMark)" ErrorText="@ErrorText(QuizFields.PassMark)"/>
+                <MudNumericField T="int?" @bind-Value="model.AttemptLimit" Label="@L["Quiz_Field_AttemptLimit"]" HelperText="@L["Quiz_AttemptLimitHelp"]"
+                                 Min="1" Max="Quiz.MaxAttemptLimit" Clearable="true" Style="max-width: 20rem" data-testid="attempt-limit"
+                                 Error="@HasError(QuizFields.AttemptLimit)" ErrorText="@ErrorText(QuizFields.AttemptLimit)"/>
+                <div style="max-width: 20rem" data-testid="wait-time">
+                    <DurationField @bind-Minutes="model.WaitMinutes" Label="@L["Quiz_Field_WaitTime"]" HelperText="@L["Quiz_WaitTimeHelp"]" Clearable="true"
+                                   Error="@HasError(QuizFields.WaitTime)" ErrorText="@ErrorText(QuizFields.WaitTime)"/>
+                </div>
+                <div style="max-width: 20rem" data-testid="validity">
+                    <DurationField @bind-Minutes="model.ValidityMinutes" EmptyUnit="TimeUnit.Days" Label="@L["Quiz_Field_Validity"]" HelperText="@L["Quiz_ValidityHelp"]"
+                                   Clearable="true" Error="@HasError(QuizFields.Validity)" ErrorText="@ErrorText(QuizFields.Validity)"/>
+                </div>
+            </MudStack>
+        </MudPaper>
+
+        @foreach (var message in Messages(QuizFields.General))
+        {
+            <MudAlert Severity="Severity.Error">@message</MudAlert>
+        }
+
+        <StatusArea Name="@StatusMessages.FormArea"/>
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving" data-testid="save">@L["Res_Form_Save"]</MudButton>
+            <MudButton Href="quizzes">@L["Res_Form_Back"]</MudButton>
+        </MudStack>
+    </MudStack>
+}
+
+@code {
+    private sealed class PoolRow
+    {
+        public int? PoolId { get; set; }
+
+        public int? Count { get; set; }
+    }
+
+    [Parameter] public int? Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private Quiz? model;
+    private List<PoolRow> rows = [];
+    private List<PoolSummary> pools = [];
+    private List<QuizIssue> errors = [];
+    private bool notFound;
+    private bool saving;
+
+    private string Title => Id is null ? L["Quiz_Form_TitleNew"] : L["Quiz_Form_TitleEdit"];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        pools = await Service.PoolOptionsAsync(user);
+        errors = [];
+        if (Id is { } id)
+        {
+            model = await Service.GetForEditAsync(user, id);
+            notFound = model is null;
+            rows = model?.Pools.Select(p => new PoolRow { PoolId = p.PoolId, Count = p.QuestionCount }).ToList() ?? [];
+        }
+        else
+        {
+            model = new Quiz();
+            rows = [new PoolRow { PoolId = pools.Count == 1 ? pools[0].Id : null }];
+        }
+    }
+
+    private string PoolText(int? id) =>
+        pools.FirstOrDefault(p => p.Id == id) is { } pool ? L["Quiz_PoolOption", pool.Name, pool.Questions] : "";
+
+    private void AddRow() => rows.Add(new PoolRow());
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var selection = rows.Where(r => r.PoolId is not null || r.Count is not null)
+                .Select(r => new QuizPoolInput(r.PoolId ?? 0, r.Count ?? 0)).ToList();
+            var result = await Service.SaveAsync((await AuthState).User, model!, selection);
+            errors = result.Errors.ToList();
+            if (!result.Succeeded)
+            {
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["Quiz_Form_HasErrors"]));
+                return;
+            }
+
+            Status.ShowOnNextPage(StatusMessage.Success(L["Quiz_Form_Saved", model!.Name.Trim()]));
+            Navigation.NavigateTo("quizzes");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private bool HasError(string field) => errors.Any(e => e.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(field));
+
+    private IEnumerable<string> Messages(string field) => errors.Where(e => e.Field == field).Select(e => QuizText.Issue(e, L));
+}

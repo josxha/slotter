@@ -12,6 +12,8 @@ An event, such as an introduction or a workshop, takes resources for a period. R
 2. Answer the event's questions, if any.
 3. Select **Register**.
 
+An event can require a passed [quiz](quizzes.md): until you passed it, the event page shows **Take quiz** instead of **Register** and leads back to the event after the quiz. A pass that expires later does not cancel your registration.
+
 Registration closes when the event starts or is full. You can cancel your registration until the start. Your registrations are listed under [Bookings](bookings.md#your-bookings). A fee is shown at registration; payment happens outside Slotter, or the fee is charged to a [budget](budgets.md) you belong to.
 
 ### Waiting list
@@ -30,8 +32,9 @@ When an event with limited places is full, **Join waiting list** takes the place
 4. Select the responsible user.
 5. Select the resources the event uses and those it blocks, with all or some members of a set. A resource can be both, e.g. one printer used and a second one kept free. Members of a set can be blocked, but not used.
 6. Choose who may register: nobody, all signed-in users, or holders of selected roles, e.g. a basic introduction as prerequisite for an advanced one. Optionally add questions and roles that participants get on completion; you and the responsible user must hold these roles.
-7. Optionally set a minimum number of participants and a deadline before the start, e.g. 4 participants 2 days before.
-8. Save.
+7. Optionally choose a [quiz](quizzes.md) that participants must have passed.
+8. Optionally set a minimum number of participants and a deadline before the start, e.g. 4 participants 2 days before.
+9. Save.
 
 ![Registration settings of an event](../images/screenshots/event-registration.png){ .screenshot }
 

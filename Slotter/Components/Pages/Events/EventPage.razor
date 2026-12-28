@@ -99,6 +99,18 @@ else
                         </tr>
                     }
                 }
+                @if (info.RequiredQuiz is { } quiz)
+                {
+                    <tr>
+                        <th>@L["Event_Field_RequiredQuiz"]</th>
+                        <td data-testid="required-quiz">
+                            <MudLink Href="@QuizLink(quiz.QuizId)">@quiz.Name</MudLink>:
+                            @(quiz.Pass is null ? L["Quiz_State_NotPassed"]
+                                : quiz.Pass.Until is { } until ? L["Quiz_State_PassedUntil", Clock.ToLocal(until).ToString("g", CultureInfo.CurrentCulture)]
+                                : L["Quiz_State_Passed"])
+                        </td>
+                    </tr>
+                }
                 <tr>
                     <th>@L["Event_Field_Fee"]</th>
                     <td>@(info.Fee is { } fee && fee > 0 ? CurrencyFormat.Format(fee, App.Value.Currency) : L["Event_Free"])</td>
@@ -269,6 +281,15 @@ else
                         </div>
                     </MudStack>
                 }
+                else if (info is { RequiredQuiz: { } required } && (info.RegisterProblem == RegistrationProblemCode.QuizNotPassed || info.JoinProblem == RegistrationProblemCode.QuizNotPassed))
+                {
+                    <MudStack Spacing="2">
+                        <MudText data-testid="register-problem">@L["Registration_Problem_QuizNotPassed"]</MudText>
+                        <div>
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="@QuizLink(required.QuizId)" data-testid="take-quiz">@L["Quiz_Take"]</MudButton>
+                        </div>
+                    </MudStack>
+                }
                 else
                 {
                     <MudText data-testid="register-problem">@L[$"Registration_Problem_{info.RegisterProblem}"]</MudText>
@@ -290,6 +311,9 @@ else
 }
 
 @code {
+    /// <summary>The quiz page, which offers the way back to this event.</summary>
+    private string QuizLink(int quizId) => $"quizzes/{quizId}?event={Id}";
+
     [Parameter] public int Id { get; set; }
 
     [SupplyParameterFromQuery(Name = ReturnLink.Parameter)] public string? ReturnUrl { get; set; }

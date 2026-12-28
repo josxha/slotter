@@ -1,0 +1,129 @@
+@page "/quizzes/{Id:int}/results"
+@attribute [Authorize(Policy = Permissions.ViewQuizResults)]
+@inject QuizService Service
+@inject IDialogService Dialogs
+@inject StatusMessages Status
+@inject LocalClock Clock
+
+<AppPageTitle Title="@L["Quiz_Results_Title", name ?? ""]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="@($"quizzes/{Id}")" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@L["Quiz_Results_Title", name ?? ""]</MudText>
+</MudStack>
+<StatusArea/>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Quiz_NotFound"]</MudAlert>
+}
+else if (rows is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else
+{
+    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" AlignItems="AlignItems.End" Class="mb-3">
+        <MudAutocomplete T="BookingPerson" Value="user" ValueChanged="UserChanged" Label="@L["Quiz_Results_User"]"
+                         SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength"
+                         DebounceInterval="300" Clearable="true" ResetValueOnEmptyText="true" Adornment="Adornment.None"
+                         Placeholder="@L["UserSearch_Placeholder"]" Style="max-width: 24rem" data-testid="results-user"/>
+        <MudSelect T="AttemptFilter" Value="filter" ValueChanged="FilterChanged" Label="@L["Quiz_Results_Filter"]" Style="max-width: 14rem"
+                   data-testid="results-filter">
+            @foreach (var option in Enum.GetValues<AttemptFilter>())
+            {
+                <MudSelectItem T="AttemptFilter" Value="option">@L[$"Quiz_Results_Filter_{option}"]</MudSelectItem>
+            }
+        </MudSelect>
+    </MudStack>
+    @if (rows.Count == 0)
+    {
+        <MudText>@L["Quiz_Results_Empty"]</MudText>
+    }
+    else
+    {
+        <MudDataGrid T="AttemptRow" Items="rows" SortMode="SortMode.None" Hover="true" Dense="true" data-testid="results">
+            <Columns>
+                <TemplateColumn Title="@L["Quiz_Results_User"]">
+                    <CellTemplate><MudLink Href="@($"quizzes/{Id}/attempts/{context.Item.Id}")">@BookingPerson.Describe(context.Item.User)</MudLink></CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@L["Quiz_Field_Started"]">
+                    <CellTemplate>@Local(context.Item.StartedAt)</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@L["Quiz_Field_Submitted"]">
+                    <CellTemplate>@(context.Item.SubmittedAt is { } s ? Local(s) : "")</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@L["Quiz_Field_Score"]">
+                    <CellTemplate>@(context.Item.Score is { } score ? QuizText.Percent(score) : "")</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@L["Quiz_Field_Result"]">
+                    <CellTemplate>
+                        @(context.Item.SubmittedAt is null ? L["Quiz_Open"] : context.Item.Passed ? L["Quiz_Passed"] : L["Quiz_Failed"])
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn CellStyle="text-align: right">
+                    <CellTemplate>
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="@L["Res_Delete"]" title="@L["Res_Delete"]"
+                                       OnClick="() => DeleteAsync(context.Item)" data-testid="delete-attempt"/>
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+        </MudDataGrid>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private string? name;
+    private List<AttemptRow>? rows;
+    private BookingPerson? user;
+    private AttemptFilter filter;
+    private bool notFound;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        name = await Service.GetNameForResultsAsync((await AuthState).User, Id);
+        notFound = name is null;
+        if (!notFound)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync() => rows = await Service.GetResultsAsync((await AuthState).User, Id, user?.Id, filter);
+
+    private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? value, CancellationToken ct) => await Service.SearchUsersAsync(value, ct);
+
+    private async Task UserChanged(BookingPerson? value)
+    {
+        user = value;
+        await LoadAsync();
+    }
+
+    private async Task FilterChanged(AttemptFilter value)
+    {
+        filter = value;
+        await LoadAsync();
+    }
+
+    private string Local(DateTime utc) => Clock.ToLocal(utc).ToString("g", CultureInfo.CurrentCulture);
+
+    private async Task DeleteAsync(AttemptRow row)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["Quiz_Attempt_Delete_Title"], L["Quiz_Attempt_Delete_Confirm", BookingPerson.Describe(row.User)],
+            yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAttemptAsync((await AuthState).User, row.Id);
+        Status.Show(StatusMessages.PageArea, result.Succeeded
+            ? StatusMessage.Success(L["Quiz_Attempt_Deleted"])
+            : StatusMessage.Error(string.Join(" ", result.Errors.Select(e => QuizText.Issue(e, L)))));
+        await LoadAsync();
+    }
+}

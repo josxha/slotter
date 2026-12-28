@@ -190,6 +190,8 @@ backups: Wrong password on restore
 backups: Wallets section
 backups: Projects section
 backups: Wiki section
+backups: Quizzes section
+backups: Events pull in quizzes
 block-management-ui: Block a member
 block-management-ui: Block of an event
 block-management-ui: Block of an event (2)
@@ -664,6 +666,9 @@ event-registration-ui: Search an introduction
 event-registration-ui: Set a minimum
 event-registration-ui: Upcoming registration
 event-registration-ui: Waiting-list entry in my bookings
+event-registration-ui: Quiz before registering
+event-registration-ui: Register after passing
+event-registration-ui: Choose a quiz
 event-registration: Already started
 event-registration: Before the start
 event-registration: Cancel and register again
@@ -700,6 +705,10 @@ event-registration: Role with more permissions than the organizer
 event-registration: Role without permissions the organizer does not hold
 event-registration: Several completion roles
 event-registration: Several completion roles granted
+event-registration: Event with a required quiz
+event-registration: Quiz not passed
+event-registration: Quiz passed
+event-registration: Pass expires after registering
 event-template-management-ui: Choose a template
 event-template-management-ui: Copy a template
 event-template-management-ui: German page
@@ -1018,6 +1027,47 @@ projects-ui: Add member
 projects-ui: Member filter
 projects-ui: History listed
 projects-ui: German
+quiz-management-ui: Entry for result viewers
+quiz-management-ui: Without permission
+quiz-management-ui: List quizzes
+quiz-management-ui: Result viewer cannot edit
+quiz-management-ui: Save a quiz
+quiz-management-ui: Pool with quizzes
+quiz-management-ui: Questions of a pool
+quiz-management-ui: Add a single choice question
+quiz-management-ui: Delete an attempt
+quiz-management-ui: German quiz list
+quiz-ui: No attempts left
+quiz-ui: Visitor
+quiz-ui: Submit with an unanswered question
+quiz-ui: Answers survive a reload
+quiz-ui: Passed and back to the event
+quiz-ui: German quiz page
+quizzes: Results without managing
+quizzes: Duplicate pool name
+quizzes: Pool used by a quiz
+quizzes: Empty question text
+quizzes: Two correct options
+quizzes: One correct option missing
+quizzes: Correct order
+quizzes: One item wrong
+quizzes: More questions than the pool has
+quizzes: Quiz with two pools
+quizzes: Limit reached
+quizzes: Wait time
+quizzes: New attempts after a pass expired
+quizzes: Questions from each pool
+quizzes: Continue after leaving
+quizzes: Question changed later
+quizzes: Pass mark reached
+quizzes: Unanswered question
+quizzes: Wrong answer shown without solution
+quizzes: Pass expired
+quizzes: Results of a user
+quizzes: Another try after the limit
+quizzes: Quiz required by an upcoming event
+quizzes: Participant deleted
+quizzes: Attempt deleted
 resource-groups: Assign a group
 resource-groups: Create a group
 resource-groups: Delete unused group

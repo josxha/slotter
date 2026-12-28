@@ -1,3 +1,4 @@
+@using Slotter.Quizzes
 @using Slotter.Time
 @* Fields of the event form and the event template form; the page renders the period between description and places. *@
 @implements IHandleEvent
@@ -121,6 +122,12 @@
                 }
             </MudSelect>
 
+            <MudAutocomplete T="QuizOption" Value="SelectedQuiz" ValueChanged="QuizChanged" SearchFunc="SearchQuizzesAsync"
+                             ToStringFunc="@(q => q?.Name)" Label="@L["Event_Field_RequiredQuiz"]" HelperText="@L["Event_RequiredQuizHelp"]"
+                             Placeholder="@L["Event_RequiredQuiz_None"]" Clearable="true" ResetValueOnEmptyText="true" MaxItems="null"
+                             Disabled="Locked" Style="max-width: 32rem" data-testid="required-quiz"
+                             Error="@HasError(EventFields.RequiredQuiz)" ErrorText="@ErrorText(EventFields.RequiredQuiz)"/>
+
             <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Start" data-testid="minimum">
                 <MudNumericField T="int?" @bind-Value="Model.MinimumParticipants" Label="@L["Event_Field_Minimum"]" Min="1" Max="Math.Max(1, EventMinimum.Max(Model.Places))"
                                  Clearable="true" HelperText="@(EventMinimum.Max(Model.Places) < 1 ? L["Event_Problem_MinimumNeedsPlaces"] : L["Event_MinimumHelp"])"
@@ -155,6 +162,21 @@
 
 @code {
     [Parameter, EditorRequired] public EventFormModel Model { get; set; } = null!;
+
+    [Inject] private Slotter.Quizzes.QuizService Quizzes { get; set; } = null!;
+
+    private List<QuizOption> quizzes = [];
+
+    private QuizOption? SelectedQuiz => quizzes.FirstOrDefault(q => q.Id == Model.RequiredQuizId);
+
+    protected override async Task OnInitializedAsync() => quizzes = await Quizzes.OptionsAsync();
+
+    private void QuizChanged(QuizOption? quiz) => Model.RequiredQuizId = quiz?.Id;
+
+    private Task<IEnumerable<QuizOption>> SearchQuizzesAsync(string? term, CancellationToken ct) =>
+        Task.FromResult(string.IsNullOrWhiteSpace(term)
+            ? quizzes.AsEnumerable()
+            : quizzes.Where(q => q.Name.Contains(term.Trim(), StringComparison.CurrentCultureIgnoreCase)));
 
     [Parameter] public bool Locked { get; set; }
 

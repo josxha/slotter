@@ -21,6 +21,7 @@ public enum EventCategory
     Wiki,
     Wallets,
     Projects,
+    Quizzes,
 }
 
 /// <summary>Type of the object an event is about. Stored as text.</summary>
@@ -43,6 +44,9 @@ public static class SubjectTypes
     public const string Budget = "Budget";
     public const string WikiPage = "WikiPage";
     public const string Project = "Project";
+    public const string QuestionPool = "QuestionPool";
+    public const string QuizQuestion = "QuizQuestion";
+    public const string Quiz = "Quiz";
 }
 
 /// <summary>

@@ -19,6 +19,7 @@ Slotter describes what can be booked, when, and by whom, with a few concepts. Th
 | [Announcements](announcements.md) | Short notes on the home page. | "Resin sold out" for members until Friday. |
 | [Wiki](wiki.md) | Instructions and rules as pages, with an overview page per resource. | "Laser cutter safety" for members, below the overview page of "Laser cutter 60 W". |
 | [Projects](projects.md) | Users document what they built; others rebuild it. | "Laser-cut box" with its bill of materials and a rebuild "Laser-cut box v2". |
+| [Quizzes](quizzes.md) | Questions drawn from pools, with a pass mark; events can require a pass. | "Laser safety" draws 5 questions from "Laser basics"; the laser cutter introduction requires it. |
 
 More pages:
 
@@ -37,7 +38,7 @@ More pages:
 
 ## Who sees what
 
-Users get permissions through their [roles](roles.md). The navigation shows only the pages a user may open. Pages for daily work come first; management pages follow under **Resources**, **Budgets**, **Wallets**, **Users and roles** and **System**.
+Users get permissions through their [roles](roles.md). The navigation shows only the pages a user may open. Pages for daily work come first; management pages follow under **Resources**, **Budgets**, **Wallets**, **Quizzes**, **Users and roles** and **System**.
 
 | Page | Permission |
 |---|---|
@@ -54,6 +55,7 @@ Users get permissions through their [roles](roles.md). The navigation shows only
 | [Announcements](announcements.md) | Manage announcements |
 | [Wiki](wiki.md) | None to read pages for everyone, signed-in users or your roles; "Manage wiki" to write |
 | [Projects](projects.md) | None to read; "Create projects" to create and rebuild; members change their projects; "Moderate projects" for all projects |
+| [Quizzes](quizzes.md) | None to take a quiz; "Manage quizzes" for pools and quizzes; "View quiz results" for the attempts of all users |
 | [Email templates](email-templates.md) | Manage email templates |
 | [Event log](event-log.md) | View event log |
 | [Data cleanup](data-cleanup.md) | Clean up data |

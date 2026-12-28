@@ -51,6 +51,8 @@ public sealed record EventTemplateSummary(
 
     public EventLead? MinimumLead { get; init; }
 
+    public int? RequiredQuizId { get; init; }
+
     /// <summary>
     /// Values of a new event from this template starting at <paramref name="start"/>: end after the duration, <paramref name="creatorId"/>
     /// responsible. The caller may change any value; <see cref="EventService"/> checks them like any new event.
@@ -60,7 +62,7 @@ public sealed record EventTemplateSummary(
             Resources.Select(r => new EventResourceInput(r.ResourceId, r.Mode, r.Instances)).ToList(),
             new EventRegistrationInput(RegistrationEnabled, RegistrationAccess, RegistrationRoleIds, CompletionRoleIds,
                 Questions.Select(q => new EventQuestionInput(q.Label, q.Type, q.Required, q.MaxLength, q.Choices, q.Url)).ToList(),
-                MinimumParticipants, MinimumLead))
+                MinimumParticipants, MinimumLead, RequiredQuizId))
         {
             Translations = Localization.Localized.Copy(Translations),
         };
@@ -144,6 +146,11 @@ public sealed class EventTemplateService(
             if (accessRoleIds.Count > 0 && await db.Roles.CountAsync(r => accessRoleIds.Contains(r.Id), ct) != accessRoleIds.Count)
             {
                 problems.Add(new EventProblem(EventProblemCode.RoleNotFound, EventFields.RegistrationAccess));
+            }
+
+            if (await EventService.QuizProblemAsync(db, registration, ct) is { } quizProblem)
+            {
+                problems.Add(quizProblem);
             }
 
             if (id is { } existingId)
@@ -262,6 +269,7 @@ public sealed class EventTemplateService(
         template.RegistrationAccess = registration.Enabled ? registration.Access : EventRegistrationAccess.AllUsers;
         var (minimum, lead) = EventService.Minimum(registration);
         (template.MinimumParticipants, template.MinimumLeadAmount, template.MinimumLeadUnit) = (minimum, lead?.Amount, lead?.Unit);
+        template.RequiredQuizId = EventService.RequiredQuizId(registration);
         var completionRoleIds = EventService.CompletionRoleIds(registration);
         template.CompletionRoles.RemoveAll(r => !completionRoleIds.Contains(r.RoleId));
         foreach (var roleId in completionRoleIds.Where(id => template.CompletionRoles.All(r => r.RoleId != id)))
@@ -312,6 +320,7 @@ public sealed class EventTemplateService(
         MinimumParticipants = t.MinimumParticipants,
         MinimumLeadAmount = t.MinimumLeadAmount,
         MinimumLeadUnit = t.MinimumLeadUnit,
+        RequiredQuizId = t.RequiredQuizId,
         RegistrationRoles = t.RegistrationRoles.Select(r => new EventRegistrationRole { RoleId = r.RoleId }).ToList(),
         CompletionRoles = t.CompletionRoles.Select(r => new EventCompletionRole { RoleId = r.RoleId }).ToList(),
         Questions = t.Questions.Select(ToEventQuestion).ToList(),
@@ -356,6 +365,7 @@ public sealed class EventTemplateService(
                 Questions = t.Questions.OrderBy(q => q.Position).Select(ToEventQuestion).ToList(),
                 MinimumParticipants = t.MinimumParticipants,
                 MinimumLead = t.MinimumLead,
+                RequiredQuizId = t.RequiredQuizId,
             })
             .ToList();
     }

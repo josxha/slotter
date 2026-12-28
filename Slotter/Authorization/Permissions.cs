@@ -67,6 +67,15 @@ public static class Permissions
     /// <summary>Edit, delete, restore and change the members of every project page. Checked by the project service.</summary>
     public const string ModerateProjects = "ModerateProjects";
 
+    /// <summary>Create, change and delete question pools, questions and quizzes. Checked by the quiz service and the quiz management pages.</summary>
+    public const string ManageQuizzes = "ManageQuizzes";
+
+    /// <summary>View and delete the quiz attempts of all users. Checked by the quiz service and the results page.</summary>
+    public const string ViewQuizResults = "ViewQuizResults";
+
+    /// <summary>Policy for the quiz list: <see cref="ManageQuizzes"/> or <see cref="ViewQuizResults"/>.</summary>
+    public const string ManageOrViewQuizzes = "ManageOrViewQuizzes";
+
     /// <summary>Change and reset email templates. Guards <c>/email-templates</c>; checked by the email template service.</summary>
     public const string ManageEmailTemplates = "ManageEmailTemplates";
 
@@ -112,7 +121,7 @@ public static class Permissions
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, IgnoreBookingHorizon, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageWiki, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics, CreateBudgets, ManageBudgets, AllowBudgetOverdrafts, ManageWallets, ViewAsRoles, ViewAsUsers, CreateProjects, ModerateProjects];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, IgnoreBookingHorizon, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageWiki, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics, CreateBudgets, ManageBudgets, AllowBudgetOverdrafts, ManageWallets, ViewAsRoles, ViewAsUsers, CreateProjects, ModerateProjects, ManageQuizzes, ViewQuizResults];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -129,6 +138,7 @@ public static class Permissions
         ("Budgets", [CreateBudgets, ManageBudgets, AllowBudgetOverdrafts]),
         ("Wallets", [ManageWallets]),
         ("Projects", [CreateProjects, ModerateProjects]),
+        ("Quizzes", [ManageQuizzes, ViewQuizResults]),
         ("UsersAndRoles", [ManageUsers, ManageRoles, ManageRoleMembers, ViewAsRoles, ViewAsUsers]),
         ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageWiki, ManageEmailTemplates, ManageBackups, RestoreBackups]),
     ];
@@ -147,6 +157,8 @@ public static class Permissions
             policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(CreateBudgets, ManageBudgets)));
         builder.AddPolicy(ManageRolesOrMembers,
             policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageRoles, ManageRoleMembers)));
+        builder.AddPolicy(ManageOrViewQuizzes,
+            policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ManageQuizzes, ViewQuizResults)));
         builder.AddPolicy(ViewAsRolesOrUsers,
             policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ViewAsRoles, ViewAsUsers)));
         return builder;

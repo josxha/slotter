@@ -120,6 +120,14 @@ hide:
 
     [Projects](features/projects.md)
 
+-   **Quizzes**
+
+    ---
+
+    Check knowledge with questions drawn from pools; events can require a passed quiz before registration.
+
+    [Quizzes](features/quizzes.md)
+
 -   **Translations**
 
     ---

@@ -1,6 +1,6 @@
 ## Context
 
-Events already have registration rules (`EventRegistrationRules`, `EventRegistrationService`, `WaitingListService`) and templates that copy the registration settings. Backups are table lists per section (`BackupCatalog`), format version 15. Reordering with pointer and keyboard exists in `ResourceOptionEdit.razor` (`MudDropContainer` plus move buttons).
+Events already have registration rules (`EventRegistrationRules`, `EventRegistrationService`, `WaitingListService`) and templates that copy the registration settings. Backups are table lists per section (`BackupCatalog`), format version 20. Reordering with pointer and keyboard exists in `ResourceOptionEdit.razor` (`MudDropContainer` plus move buttons).
 
 ## Goals / Non-Goals
 
@@ -15,11 +15,11 @@ Events already have registration rules (`EventRegistrationRules`, `EventRegistra
 
 ## Decisions
 
-1. **Data model.** `QuestionPools`, `QuizQuestions` (pool, type, text, `Content` as JSON), `Quizzes`, `QuizPools` (quiz, pool, count), `QuizAttempts` (quiz, user, started, submitted, score, passed, pass mark, `Content` as JSON). `Events.RequiredQuizId` and `EventTemplates.RequiredQuizId` (nullable, `SET NULL` on delete).
+1. **Data model.** `QuestionPools`, `QuizQuestions` (pool, type, text, `Parts` and `Choices` as JSON), `Quizzes`, `QuizPools` (quiz, pool, position, count), `QuizAttempts` (quiz, user, started, submitted, score, passed, pass mark, `Questions` as JSON). `Events.RequiredQuizId` and `EventTemplates.RequiredQuizId` (nullable, `SET NULL` on delete).
    - Question content as JSON (options with correct flags, ordered items, choices with items) instead of one table per type: the four types differ in shape, are always read and written whole and never queried by option. Alternative: tables per type; more joins and migrations for each new type.
    - Attempt content is a JSON snapshot of the drawn questions in shown order, with the shuffled options and the given answers. Keeps attempts independent of later edits (spec "Attempt content is kept") without copying rows.
 
-2. **Domain rules.** `QuizDraw` (seeded `Random` passed in; draws per pool without repetition, shuffles questions and options, reshuffles an ordering question until it differs from the correct order), `QuizScoring` (correct/wrong per type, score rounded down), `QuizAttemptRules` (attempt limit, wait time, valid pass from a list of attempts and a time). `QuizService` loads data, calls the rules and saves.
+2. **Domain rules.** `QuizRules` validates pools, questions and quizzes. `QuizAttemptRules` draws (seeded `Random` passed in; per pool without repetition, shuffles questions, options and choices, swaps two items of an ordering question that would show in the correct order), scores (correct/wrong per type, score rounded down) and decides attempt limit, wait time and valid pass from a list of attempts and a time. `QuizService` loads data, calls the rules and saves.
 
 3. **Concurrency.** Starting an attempt runs check and insert in one transaction under `WriteLock`, so two tabs cannot create two open attempts or exceed the limit. A partial unique index on (quiz, user) where `Submitted` is null backs this up. Registration and waiting-list join check the valid pass inside their existing transaction.
 
@@ -31,7 +31,7 @@ Events already have registration rules (`EventRegistrationRules`, `EventRegistra
 
 7. **Permissions.** `ManageQuizzes`, `ViewQuizResults` in a new category "Quizzes". `/quizzes` uses a combined policy `ManageOrViewQuizzes`, like `ManageOrRestoreBackups`.
 
-8. **Backups.** New section `Quizzes` with the four tables, depending on users; events depend on quizzes. Next free format version with an upgrade step that adds the empty section and the null columns.
+8. **Backups.** New section `Quizzes` with the five tables, depending on users; events depend on quizzes. Next free format version with an upgrade step that adds the empty section and the null columns.
 
 9. **Account deletion.** `QuizAttemptDeletionParticipant` deletes the attempts of the account.
 
