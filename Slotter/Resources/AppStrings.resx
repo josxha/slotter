@@ -6268,7 +6268,7 @@ the organizers removed you from the waiting list for this event.
     <value>Single resource</value>
   </data>
   <data name="Res_Kind_Set" xml:space="preserve">
-    <value>Set of interchangeable resources</value>
+    <value>Several interchangeable resources</value>
   </data>
   <data name="Res_Kind_Member" xml:space="preserve">
     <value>Member of a set</value>

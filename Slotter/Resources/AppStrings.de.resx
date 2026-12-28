@@ -6268,7 +6268,7 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
     <value>Einzelne Ressource</value>
   </data>
   <data name="Res_Kind_Set" xml:space="preserve">
-    <value>Set austauschbarer Ressourcen</value>
+    <value>Mehrere austauschbare Ressourcen</value>
   </data>
   <data name="Res_Kind_Member" xml:space="preserve">
     <value>Mitglied eines Sets</value>

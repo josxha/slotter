@@ -320,15 +320,31 @@ public sealed class ResourceEditPageTests : PageTestContext
     }
 
     [Fact]
-    public async Task Kind_set_saves_a_set_without_members()
+    public async Task New_set_stays_open_and_offers_members_only_once_saved()
     {
         var page = await NewPrinterAsync();
-        await SelectAsync(page, "Kind", "Set of interchangeable resources");
+        await SelectAsync(page, "Kind", "Several interchangeable resources");
         page.WaitForAssertion(() => Assert.Contains("Save the set to add members.", page.Markup));
+        Assert.DoesNotContain(page.FindAll("a, button"), b => b.TextContent.Trim() == "Add member");
         await ClickAsync(page, "Save");
 
-        page.WaitForAssertion(() => Assert.EndsWith("/resources", Navigation.Uri));
         var saved = await LoadAsync("3D printer");
         Assert.Equal((ResourceKind.Set, 0), (saved.Kind, saved.Instances));
+        page.WaitForAssertion(() => Assert.EndsWith($"/resources/{saved.Id}", Navigation.Uri));
+    }
+
+    [Fact]
+    public async Task Resource_changed_to_a_set_offers_members_only_after_saving()
+    {
+        var id = await ResourceAsync("Bambu X1");
+        var page = RenderPage<ResourceEdit>(p => p.Add(x => x.Id, id));
+        page.WaitForElement("input");
+        await SelectAsync(page, "Kind", "Several interchangeable resources");
+        page.WaitForAssertion(() => Assert.Contains("Save the set to add members.", page.Markup));
+        Assert.DoesNotContain(page.FindAll("a, button"), b => b.TextContent.Trim() == "Add member");
+
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains(page.FindAll("a, button"), b => b.TextContent.Trim() == "Add member"));
     }
 }

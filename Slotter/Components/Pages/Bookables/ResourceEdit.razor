@@ -80,12 +80,13 @@ else if (resource is not null)
             <MudPaper Class="pa-4" Outlined="true" data-testid="members">
                 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
                     <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Res_Form_Members"]</MudText>
-                    @if (resource.Id != 0)
+                    @* Members point to the stored set: adding them waits until the resource is saved as a set. *@
+                    @if (savedKind == ResourceKind.Set)
                     {
                         <MudButton StartIcon="@Icons.Material.Filled.Add" Href="@($"resources/new?set={resource.Id}")">@L["Res_Form_AddMember"]</MudButton>
                     }
                 </MudStack>
-                @if (resource.Id == 0)
+                @if (savedKind != ResourceKind.Set)
                 {
                     <MudText>@L["Res_Form_MembersAfterSave"]</MudText>
                 }
@@ -247,6 +248,8 @@ else if (resource is not null)
     private bool notFound;
     private FormLanguage language = FormLanguage.Start(LocalizationExtensions.DefaultCulture);
     private bool saving;
+    /// <summary>Kind as stored; null for a new resource.</summary>
+    private ResourceKind? savedKind;
 
     private string Title => Id is null ? L["Res_Form_TitleNew"] : L["Res_Form_TitleEdit"];
 
@@ -284,6 +287,7 @@ else if (resource is not null)
         }
 
         members = resource is { Kind: ResourceKind.Set, Id: > 0 } ? await Service.GetMembersAsync(resource.Id) : [];
+        savedKind = resource is { Id: > 0 } ? resource.Kind : null;
 
         group = resource?.GroupId is { } groupId ? await Service.GetGroupAsync(groupId) : null;
         settings = resource is null ? new() : SettingsModel.From(resource);
@@ -321,6 +325,24 @@ else if (resource is not null)
             if (!result.Succeeded)
             {
                 Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["Res_Form_HasErrors"]));
+                return;
+            }
+
+            var becameSet = resource.Kind == ResourceKind.Set && savedKind != ResourceKind.Set;
+            savedKind = resource.Kind;
+            if (becameSet)
+            {
+                // A new set stays open, so members can be added next.
+                if (Id is null)
+                {
+                    Status.ShowOnNextPage(StatusMessage.Success(L["Res_Form_Saved"]));
+                    Navigation.NavigateTo($"resources/{result.Id}");
+                }
+                else
+                {
+                    Status.Show(StatusMessages.FormArea, StatusMessage.Success(L["Res_Form_Saved"]));
+                }
+
                 return;
             }
 
