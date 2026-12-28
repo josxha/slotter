@@ -491,7 +491,7 @@ Format:
 - Decision: Wiki pages are edited with the Radzen HTML editor and stored as HTML, sanitized with an allowlist on every save and again when shown. A plain-text column holds the text without markup for the search (`ILIKE`). Each change of title or content adds a version row; an optimistic revision number rejects concurrent saves. Markdown export converts the stored HTML with ReverseMarkdown (MIT); PDF comes from the browser's print dialog with a print style sheet. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-28-add-wiki/design.md).
 - Consequences: No Markdown editor or renderer to maintain, and editors need no Markdown knowledge. Exported Markdown loses underline and cell merges. Images are not supported. Search is a substring match without ranking, sufficient for a few hundred pages.
 
-## 069 – Projects reuse the wiki editor, versions keep the bill of materials as JSON
+## 070 – Projects reuse the wiki editor, versions keep the bill of materials as JSON
 - Date: 2026-12-28
 - Status: Accepted
 - Context: Users document what they built and others rebuild it (issue #103). Project pages need formatted text, a bill of materials, members, rebuild links and a version history.
