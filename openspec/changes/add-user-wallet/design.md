@@ -22,49 +22,51 @@ Table `WalletTransactions` (entity `WalletTransaction`): `UserId` (cascade on ac
 - Alternative: compute the balance from bookings paid via wallet, as budgets do. Rejected: staff credits, debits and refunds of items paid by hand have no booking to derive from, and a later change of the booking total would silently change the balance.
 - Alternative: balance column on the user. Rejected: duplicates the ledger; one indexed sum per user is cheap.
 
-### Payments become amounts
-`Payment` rows change from status entries to amounts: `Source` (`Manual`, `Budget`, `Wallet`), `Amount` (signed; refunds and removals are negative), `Details` (max 200, manual only), `At`, `ById`, `BudgetId`. Paid amount = sum per booking or registration; status = paid (≥ total), otherwise not paid with open amount = total − paid. `PaymentStatus` stays as a computed value (`NotPaid`, `Paid`), plus "refunded to wallet" when a refund exists. "Mark as paid" writes a `Manual` row of the open amount; "Mark as not paid" writes a negative `Manual` row of the manual sum. Migration: the newest status row per item becomes one row (`Paid` → amount = total or fee, source `Budget` if `BudgetId` set, else `Manual`; `NotPaid` → no row); old rows are dropped.
-- Alternative: keep status rows and add a separate wallet amount column. Rejected: partial payments from several sources need amounts per source, and a provider (#65) would be one more source.
+### Payment rows stay status snapshots
+`Payment` rows keep their meaning (one row per change, the newest counts) and get two columns: `ManualAmount` (`numeric(12,2)`, null on old rows) and `Details` (max 200). The wallet part of a booking or registration is not stored on the payment row but derived from its `WalletTransactions` (payments minus refunds). `PaymentRules.State(total, wallet, manual)` (domain, no EF) returns status, wallet part, manual part and open amount: paid when wallet + manual ≥ total, otherwise not paid with the open amount. `PaymentLedger.SyncAsync` writes a new row only when status, manual amount or details change, so history and event log show each change once. "Mark as paid" sets the manual amount to manual + open; "Mark as not paid" sets it to 0. Old rows need no migration: a `Paid` row without `ManualAmount` counts as paid in full by hand.
+- Alternative: payment rows as signed amounts per source (`Manual`, `Budget`, `Wallet`), status computed from their sum. Rejected during apply: every reader of the status (filters, statistics, budgets, backups, history) would change, and the data migration of existing rows would have to guess amounts for old `Paid` rows whose total changed later. Snapshots plus the wallet ledger give the same amounts with fewer changes.
 
 ### Wallet payments in the saving transaction
-`WalletRules.Pay(balance, open)` (domain, no EF) returns min(balance, open), or "balance too low" at balance 0. `WalletService.PayAsync`/`RefundAsync` take the open context and are called by `BookingService`, `EventRegistrationService` (register, cancel, remove, waiting list leave/vain), event cancellation and booking change inside their transaction after `WriteLock`, so concurrent payments cannot overdraw. Each writes a `WalletTransaction` and the matching `Payment` row.
+`WalletRules.PayAmount(balance, open)` returns min(balance, open); balance 0 is rejected with "balance too low". `WalletLedger` (balance, pay, refund) works on the caller's `DbContext`, so `BookingService` and `EventRegistrationService` pay inside the transaction that saves the booking or registration, after `WriteLock`; concurrent payments cannot overdraw. Each payment writes a `WalletTransaction` and a payment snapshot.
+
+### Refunds on cancellation in one place
+Bookings and registrations are cancelled on many paths (own cancellation, staff, event cancelled, minimum participants, removal, waiting in vain, account deletion of the booker). `WalletRefundInterceptor`, an EF `SaveChangesInterceptor` next to the `WriteLock` interceptor, finds bookings whose `CancelledAt` is set and registrations that change to cancelled or waiting ended, and adds the refund transaction, a payment snapshot and the event log entry in the same save. The options are registered for both `AddDbContext` and `AddDbContextFactory`, so the interceptor can run twice per save; it skips items that already have an added refund.
+- Alternative: call a refund method on each path. Rejected: a new path (e.g. a later background job) would silently keep the money.
 
 ### Changing a paid booking
-After recomputing the total, an excess of payments over the total is refunded to the wallet (one `Refund` transaction, negative `Payment` row of the source, wallet part first, then manual). A higher total leaves the rest open. Turning off "Use wallet balance" refunds the wallet part; choosing a budget refunds all payments to the wallet and charges the budget.
+After recomputing the total, an excess of payments over the total is refunded to the wallet (one `Refund` transaction; the wallet part is reduced first, then the manual amount). A higher total leaves the rest open. Turning off "Use wallet balance" refunds the wallet part; choosing a budget refunds all payments to the wallet and charges the budget.
 
 ### Waiting list
 The wallet part of the fee is paid when joining; promotion keeps it. Leaving, removal and waiting in vain refund it. Unlike budgets there is no "reserved" state, because the money leaves the wallet at once and the user sees it in the ledger.
 
 ### Refund of manual payments
-Allowed once, for cancelled bookings or registrations with a manual sum above 0 and no earlier manual refund. Writes a `Refund` transaction and a negative `Manual` payment row with reason "refunded to wallet".
+Allowed once, for cancelled bookings or registrations with a manual amount above 0. Writes a `Refund` transaction marked `OfManualPayment` and a snapshot with manual amount 0, so it cannot be refunded again.
 
 ### Payment choice: source plus wallet switch
 "Payment" chooses the source (`Manual` or a budget); "Use wallet balance" is a separate switch that only applies to `Manual`. A budget pays the whole amount, so the switch is hidden and combining a budget with the wallet is not supported (rare case, and it would need a split rule between someone else's money and the user's own). Without budgets the source field is hidden and only the switch shows. The switch is off by default so the balance is never used by accident. A later provider (#65) becomes a further way to pay the manual rest.
 - Alternative: "Wallet" as one more entry in the source list. Rejected: wallet and manual are paid together, which a single choice cannot express.
 
 ### "Manual"
-The choice "Pay yourself" is renamed "Manual" (resx `Payment_PayYourself` → `Payment_Manual`). The spec scenario keeps its title "Pay yourself" because OpenSpec cannot rename a scenario in a MODIFIED block.
+The choice "Pay yourself" is renamed "Manual" (resx `Payment_Self`). The spec scenario keeps its title "Pay yourself" because OpenSpec cannot rename a scenario in a MODIFIED block.
 
 ### Permission and pages
 Permission `ManageWallets` in the new category `Wallets`. `/wallet` needs sign-in; `/wallets` and `/wallets/{userId}` need `ManageWallets`. The nav entry "Wallet" depends on data (`WalletService.HasTransactionsAsync`), like the budgets entry.
 
 ### Deleted accounts
-`WalletDeletionParticipant` deletes the transactions (cascade covers it; the participant exists for the delete dialog's balance query). Payment rows of remaining bookings stay.
+`WalletDeletionParticipant` deletes the account's transactions and clears `ById` where the account acted. Payment rows of remaining bookings stay.
 
 ### Backups
-New section `wallets` (transactions) depending on `users`, `bookings` and `events`. Backup format 16 → next free number when this pull request merges; older backups restore with an empty section.
+New section `wallets` (transactions) depending on `users`, `bookings` and `events`. Backup format 18 (next free number when this pull request merges); older backups restore with an empty section.
 
 ### Event log
-Event types `WalletCredited`, `WalletDebited`, `WalletPayment`, `WalletRefund`, resx `Event_Wallet_*`.
+Category `Wallets` with types `Credited`, `Debited`, `Payment`, `Refund`, resx `Event_Wallets_*`, detail `Amount`. Bookings and registrations also record a payment change when the wallet pays.
 
 ## Risks / Trade-offs
 
 - [Balance lost on account deletion] → The delete dialog shows the balance; staff can debit it as payout first.
 - [Many paths cancel registrations] → One `WalletService.RefundAsync` called from each path; tests per path (cancel, remove, event cancelled, minimum participants, waiting in vain).
-- [Payment rows change meaning] → One migration converts the newest status row per item; budget, statistics and filters read the computed status through one query helper (`PaymentQueries`).
+- [Refunds hidden in an interceptor] → Covered by tests per cancellation path; the interceptor only reacts to the cancel state, not to deletes.
 
 ## Open Questions
 
-- One permission "Manage wallets" or split into "View wallets" and "Manage wallets"? Proposed: one.
-- Payment details required for manual payments? Proposed: optional.
-- Should users cancelling their own booking after the deadline be refunded? Proposed: refunds follow cancellations; there is no partial refund or cancellation fee.
+None. Decided: one permission "Manage wallets"; payment details optional; refunds follow every cancellation, without fee.

@@ -59,6 +59,9 @@
         BookingFields.Payment => L["Booking_Payment"],
         BookingFields.Budget => L["Payment_Source"],
         BookingFields.BudgetPurpose => L["Payment_Purpose"],
+        BookingFields.PaymentWallet => L["Payment_History_Wallet"],
+        BookingFields.PaymentManual => L["Payment_History_Manual"],
+        BookingFields.PaymentDetails => L["Payment_Details"],
         _ => field,
     };
 
@@ -68,6 +71,9 @@
         BookingFields.Interval when FieldHistory.ParseInterval(lines) is var (start, end) => [BookingFormat.Interval(start, end)],
         BookingFields.Reminder => lines.Select(l => (string)(l == "true" ? L["Booking_Value_Yes"] : L["Booking_Value_No"])).ToList(),
         BookingFields.Payment => lines.Select(l => (string)L[$"Booking_Payment_{l}"]).ToList(),
+        BookingFields.PaymentWallet or BookingFields.PaymentManual => lines
+            .Select(l => decimal.TryParse(l, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var amount)
+                ? amount.ToString("N2") : l).ToList(),
         _ => lines,
     };
 

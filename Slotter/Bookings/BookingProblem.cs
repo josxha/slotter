@@ -90,6 +90,21 @@ public enum BookingProblemCode
 
     /// <summary>The payment status of a charged booking follows its budget.</summary>
     ChargedToBudget,
+
+    /// <summary>The wallet is empty; <see cref="BookingProblem.Amount"/> is the balance.</summary>
+    WalletBalanceTooLow,
+
+    /// <summary>Paying from the wallet: the booking is already paid.</summary>
+    AlreadyPaid,
+
+    /// <summary>Refunding manual payments: only cancelled bookings.</summary>
+    NotCancelled,
+
+    /// <summary>Refunding manual payments: none left (none made, or already refunded).</summary>
+    NothingToRefund,
+
+    /// <summary>Payment details longer than <see cref="Payments.Payment.DetailsMaxLength"/>.</summary>
+    PaymentDetailsTooLong,
 }
 
 /// <summary>
@@ -125,6 +140,11 @@ public static class BookingFields
     /// <summary>The budget a booking is charged to (history: budget name), and the purpose of the charge.</summary>
     public const string Budget = "Budget";
     public const string BudgetPurpose = "BudgetPurpose";
+
+    /// <summary>History: amount paid from the wallet, amount paid manually (invariant, 2 decimals) and the payment details.</summary>
+    public const string PaymentWallet = "PaymentWallet";
+    public const string PaymentManual = "PaymentManual";
+    public const string PaymentDetails = "PaymentDetails";
     public const string AttributePrefix = "Attribute:";
 
     /// <summary>History field of feedback answers.</summary>

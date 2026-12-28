@@ -107,6 +107,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Slotter.Budgets.BudgetChange> BudgetChanges => Set<Slotter.Budgets.BudgetChange>();
 
+    public DbSet<Slotter.Wallets.WalletTransaction> WalletTransactions => Set<Slotter.Wallets.WalletTransaction>();
+
     /// <summary>
     /// <see cref="DateTime"/> values are local wall-clock or UTC times without offset (see each property).
     /// They are stored as <c>timestamp without time zone</c> and read back with kind Unspecified.
@@ -153,6 +155,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         ConfigureEventTemplates(builder);
         ConfigurePayments(builder);
         ConfigureBudgets(builder);
+        ConfigureWallets(builder);
         ConfigureBackups(builder);
         ConfigureTranslations(builder);
     }
@@ -411,8 +414,29 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(p => p.ById).OnDelete(DeleteBehavior.SetNull);
             e.Property(p => p.Status).HasConversion<string>().HasMaxLength(16);
             e.Property(p => p.Provider).HasMaxLength(Slotter.Payments.Payment.ProviderMaxLength);
+            e.Property(p => p.ManualAmount).HasPrecision(11, 2);
+            e.Property(p => p.Details).HasMaxLength(Slotter.Payments.Payment.DetailsMaxLength);
             e.HasIndex(p => new { p.BookingId, p.Id });
             e.HasIndex(p => new { p.EventRegistrationId, p.Id });
+        });
+    }
+
+    private static void ConfigureWallets(ModelBuilder builder)
+    {
+        builder.Entity<Slotter.Wallets.WalletTransaction>(e =>
+        {
+            e.ToTable("WalletTransactions", t => t.HasCheckConstraint("CK_WalletTransactions_Amount", "\"Amount\" > 0"));
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(w => w.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(w => w.ById).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Booking>().WithMany().HasForeignKey(w => w.BookingId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<EventRegistration>().WithMany().HasForeignKey(w => w.EventRegistrationId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(w => w.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(w => w.Amount).HasPrecision(11, 2);
+            e.Property(w => w.Reason).HasMaxLength(Slotter.Wallets.WalletTransaction.ReasonMaxLength);
+            e.HasIndex(w => new { w.UserId, w.Id });
+            e.HasIndex(w => w.BookingId);
+            e.HasIndex(w => w.EventRegistrationId);
+            e.HasIndex(w => w.ById);
         });
     }
 

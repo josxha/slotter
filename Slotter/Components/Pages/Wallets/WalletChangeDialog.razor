@@ -1,0 +1,71 @@
+@inject WalletService Service
+@inject IOptions<AppOptions> App
+
+@* "Credit" or "Debit" on the staff wallet page (spec wallets, "Credit and debit by staff"): amount and required reason. The dialog closes
+   only after the change succeeded, so problems show at the fields. *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudNumericField T="decimal" @bind-Value="amount" Label="@L["Wallet_Field_Amount"]" Min="0" Converter="DecimalConverter.Money"
+                             Adornment="Adornment.End" AdornmentText="@CurrencyFormat.Symbol(App.Value.Currency)" Style="max-width: 14rem"
+                             Error="@(problem is WalletProblemCode.AmountInvalid or WalletProblemCode.BalanceTooLow)" ErrorText="@ProblemText"
+                             data-testid="wallet-amount-input"/>
+            <MudTextField T="string" @bind-Value="reason" Label="@L["Wallet_Field_Reason"]" Required="true" MaxLength="WalletTransaction.ReasonMaxLength"
+                          Error="@(problem is WalletProblemCode.ReasonRequired or WalletProblemCode.ReasonTooLong)" ErrorText="@ProblemText"
+                          data-testid="wallet-reason-input"/>
+            @if (problem is WalletProblemCode.NotFound or WalletProblemCode.NotAllowed)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@ProblemText</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Res_Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="busy" data-testid="wallet-save">@L["Common_Save"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <summary>The signed-in user; dialogs get no cascading authentication state.</summary>
+    [Parameter] public System.Security.Claims.ClaimsPrincipal Actor { get; set; } = null!;
+
+    [Parameter] public string UserId { get; set; } = "";
+
+    /// <summary>True for a credit, false for a debit.</summary>
+    [Parameter] public bool Credit { get; set; }
+
+    private decimal amount;
+    private string? reason;
+    private WalletProblemCode? problem;
+    private decimal balance;
+    private bool busy;
+
+    private string? ProblemText => problem switch
+    {
+        null => null,
+        WalletProblemCode.BalanceTooLow => L["Wallet_Problem_BalanceTooLow", balance.ToString("N2")],
+        var code => L[$"Wallet_Problem_{code}"],
+    };
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        try
+        {
+            var result = Credit
+                ? await Service.CreditAsync(Actor, UserId, amount, reason)
+                : await Service.DebitAsync(Actor, UserId, amount, reason);
+            (problem, balance) = (result.Problem, result.Balance);
+            if (result.Succeeded)
+            {
+                MudDialog.Close(DialogResult.Ok(true));
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

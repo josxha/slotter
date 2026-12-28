@@ -5776,7 +5776,7 @@ the organizers removed you from the waiting list for this event.
     <value>Payment</value>
   </data>
   <data name="Payment_Self" xml:space="preserve">
-    <value>Pay yourself</value>
+    <value>Manual</value>
   </data>
   <data name="Payment_Purpose" xml:space="preserve">
     <value>Purpose</value>
@@ -6596,5 +6596,212 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="Book_Horizon" xml:space="preserve">
     <value>Bookings can start at most {0} ahead (latest start {1}).</value>
+  </data>
+  <data name="Permission_ManageWallets" xml:space="preserve">
+    <value>Manage wallets</value>
+  </data>
+  <data name="Permission_ManageWallets_Description" xml:space="preserve">
+    <value>View every wallet, credit and debit it, and refund manual payments of cancelled items to it.</value>
+  </data>
+  <data name="PermissionCategory_Wallets" xml:space="preserve">
+    <value>Wallets</value>
+  </data>
+  <data name="EventCategory_Wallets" xml:space="preserve">
+    <value>Wallets</value>
+  </data>
+  <data name="EventDetail_Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Event_Wallets_Credited" xml:space="preserve">
+    <value>{Actor} credited {Amount} to the wallet of {Subject}.</value>
+  </data>
+  <data name="Event_Wallets_Debited" xml:space="preserve">
+    <value>{Actor} debited {Amount} from the wallet of {Subject}.</value>
+  </data>
+  <data name="Event_Wallets_Payment" xml:space="preserve">
+    <value>{Actor} paid {Amount} from the wallet of {Subject}.</value>
+  </data>
+  <data name="Event_Wallets_Refund" xml:space="preserve">
+    <value>{Amount} was refunded to the wallet of {Subject}.</value>
+  </data>
+  <data name="Nav_Wallet" xml:space="preserve">
+    <value>Wallet</value>
+  </data>
+  <data name="Nav_Wallets" xml:space="preserve">
+    <value>Wallets</value>
+  </data>
+  <data name="Backups_Section_Wallets" xml:space="preserve">
+    <value>Wallets</value>
+  </data>
+  <data name="Wallet_Title" xml:space="preserve">
+    <value>Wallet</value>
+  </data>
+  <data name="Wallet_Of" xml:space="preserve">
+    <value>Wallet of {0}</value>
+  </data>
+  <data name="Wallet_Balance" xml:space="preserve">
+    <value>Balance: {0}</value>
+  </data>
+  <data name="Wallet_NoTransactions" xml:space="preserve">
+    <value>No transactions yet.</value>
+  </data>
+  <data name="Wallet_Field_At" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Wallet_Field_Kind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="Wallet_Field_Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Wallet_Field_Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Wallet_Field_By" xml:space="preserve">
+    <value>By</value>
+  </data>
+  <data name="Wallet_Field_User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Wallet_Field_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Wallet_Field_Balance" xml:space="preserve">
+    <value>Balance</value>
+  </data>
+  <data name="Wallet_Kind_Credit" xml:space="preserve">
+    <value>credit</value>
+  </data>
+  <data name="Wallet_Kind_Debit" xml:space="preserve">
+    <value>debit</value>
+  </data>
+  <data name="Wallet_Kind_Payment" xml:space="preserve">
+    <value>payment</value>
+  </data>
+  <data name="Wallet_Kind_Refund" xml:space="preserve">
+    <value>refund</value>
+  </data>
+  <data name="Wallet_Booking" xml:space="preserve">
+    <value>Booking {0}</value>
+  </data>
+  <data name="Wallet_List_Title" xml:space="preserve">
+    <value>Wallets</value>
+  </data>
+  <data name="Wallet_List_Help" xml:space="preserve">
+    <value>Lists users with a balance. Search to find any user.</value>
+  </data>
+  <data name="Wallet_List_Empty" xml:space="preserve">
+    <value>No wallets found.</value>
+  </data>
+  <data name="Wallet_Credit" xml:space="preserve">
+    <value>Credit</value>
+  </data>
+  <data name="Wallet_Debit" xml:space="preserve">
+    <value>Debit</value>
+  </data>
+  <data name="Wallet_Credited" xml:space="preserve">
+    <value>Amount credited.</value>
+  </data>
+  <data name="Wallet_Debited" xml:space="preserve">
+    <value>Amount debited.</value>
+  </data>
+  <data name="Wallet_Problem_NotFound" xml:space="preserve">
+    <value>Wallet not found.</value>
+  </data>
+  <data name="Wallet_Problem_NotAllowed" xml:space="preserve">
+    <value>You may not change this wallet.</value>
+  </data>
+  <data name="Wallet_Problem_AmountInvalid" xml:space="preserve">
+    <value>Enter an amount above 0 with at most 2 decimals.</value>
+  </data>
+  <data name="Wallet_Problem_ReasonRequired" xml:space="preserve">
+    <value>Enter a reason.</value>
+  </data>
+  <data name="Wallet_Problem_ReasonTooLong" xml:space="preserve">
+    <value>The reason may have at most 200 characters.</value>
+  </data>
+  <data name="Wallet_Problem_BalanceTooLow" xml:space="preserve">
+    <value>Wallet: balance too low (balance {0})</value>
+  </data>
+  <data name="Booking_Problem_WalletBalanceTooLow" xml:space="preserve">
+    <value>Wallet: balance too low (balance {Amount})</value>
+  </data>
+  <data name="Booking_Problem_AlreadyPaid" xml:space="preserve">
+    <value>This booking is already paid.</value>
+  </data>
+  <data name="Booking_Problem_NotCancelled" xml:space="preserve">
+    <value>Only cancelled bookings can be refunded.</value>
+  </data>
+  <data name="Booking_Problem_NothingToRefund" xml:space="preserve">
+    <value>There are no manual payments to refund.</value>
+  </data>
+  <data name="Booking_Problem_PaymentDetailsTooLong" xml:space="preserve">
+    <value>The payment details may have at most 200 characters.</value>
+  </data>
+  <data name="Registration_Problem_Wallet" xml:space="preserve">
+    <value>Wallet: balance too low.</value>
+  </data>
+  <data name="Registration_Problem_AlreadyPaid" xml:space="preserve">
+    <value>The fee is already paid.</value>
+  </data>
+  <data name="Registration_Problem_NotCancelled" xml:space="preserve">
+    <value>Only cancelled registrations can be refunded.</value>
+  </data>
+  <data name="Registration_Problem_NothingToRefund" xml:space="preserve">
+    <value>There are no manual payments to refund.</value>
+  </data>
+  <data name="Registration_Problem_PaymentDetailsTooLong" xml:space="preserve">
+    <value>The payment details may have at most 200 characters.</value>
+  </data>
+  <data name="Payment_UseWallet" xml:space="preserve">
+    <value>Use wallet balance ({0})</value>
+  </data>
+  <data name="Payment_WalletSplit" xml:space="preserve">
+    <value>{0} from wallet, {1} to pay</value>
+  </data>
+  <data name="Payment_WalletCovers" xml:space="preserve">
+    <value>{0} from wallet</value>
+  </data>
+  <data name="Payment_FromWallet" xml:space="preserve">
+    <value>{0} from wallet</value>
+  </data>
+  <data name="Payment_Manual" xml:space="preserve">
+    <value>{0} manual</value>
+  </data>
+  <data name="Payment_NotPaidOpen" xml:space="preserve">
+    <value>not paid, {0} open</value>
+  </data>
+  <data name="Payment_RefundedToWallet" xml:space="preserve">
+    <value>{0} refunded to wallet</value>
+  </data>
+  <data name="Payment_PayFromWallet" xml:space="preserve">
+    <value>Pay from wallet ({0})</value>
+  </data>
+  <data name="Payment_RefundToWallet" xml:space="preserve">
+    <value>Refund to wallet</value>
+  </data>
+  <data name="Payment_RefundToWallet_Confirm" xml:space="preserve">
+    <value>Refund the manual payments of {0} to the wallet? This can be done once.</value>
+  </data>
+  <data name="Payment_MarkPaid_Amount" xml:space="preserve">
+    <value>Records {0} as paid by a means the system does not track.</value>
+  </data>
+  <data name="Payment_Details" xml:space="preserve">
+    <value>Payment details</value>
+  </data>
+  <data name="Payment_Details_Help" xml:space="preserve">
+    <value>Optional, e.g. a receipt number or transaction ID.</value>
+  </data>
+  <data name="Payment_History_Wallet" xml:space="preserve">
+    <value>From wallet</value>
+  </data>
+  <data name="Payment_History_Manual" xml:space="preserve">
+    <value>Manual payment</value>
+  </data>
+  <data name="AllBookings_PaymentFromWallet" xml:space="preserve">
+    <value>paid from the wallet</value>
+  </data>
+  <data name="User_Delete_WalletBalance" xml:space="preserve">
+    <value>The wallet balance of {0} will be lost.</value>
   </data>
 </root>

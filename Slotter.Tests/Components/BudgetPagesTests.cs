@@ -166,7 +166,7 @@ public sealed class BudgetPagesTests : PageTestContext
 
         cut.Find(".mud-input-control").MouseDown();
         var items = Popovers!.FindAll(".mud-list-item").Select(i => i.TextContent.Trim()).ToList();
-        Assert.Equal(["Pay yourself", "Drone prototype (€400.00 left)", "Empty (no budget left)", "Small (only €3.00 left)"], items);
+        Assert.Equal(["Manual", "Drone prototype (€400.00 left)", "Empty (no budget left)", "Small (only €3.00 left)"], items);
         Popovers.FindAll(".mud-list-item")[1].Click();
         Assert.Equal(PaymentChoice.ValueOf(1), choice);
         Assert.Equal(1, PaymentChoice.BudgetIdOf(choice));

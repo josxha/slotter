@@ -554,6 +554,38 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
         _result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s => s.SetPaidAsync(driver.Principal(actor), participant.RegistrationId, true));
     }
 
+    private string? _details;
+
+    [Given(@"^""(\w+)"" registered for a workshop with fee (\d+\.\d\d) with (\d+\.\d\d) from the wallet$")]
+    public async Task RegisteredPartlyFromWallet(string userName, decimal fee, decimal wallet)
+    {
+        await EventAsync(await InputAsync("Workshop", fee: fee));
+        await UserAsync(userName);
+        await driver.CreditWalletAsync(userName, wallet);
+        _result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s => s.RegisterAsync(driver.Principal(userName), _event!.Value,
+            new Dictionary<string, string?>(), true, new RegistrationCharge(null, null, UseWallet: true)));
+        Assert.True(_result.Succeeded, string.Join(", ", _result.Problems.Select(p => p.Code)));
+    }
+
+    [When(@"^""(\w+)"" marks the fee as paid with payment details ""([^""]+)""$")]
+    public async Task MarksPaidWithDetails(string actor, string details)
+    {
+        await UserAsync(actor);
+        var participant = await ParticipantAsync("jdoe");
+        _details = details;
+        _result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s =>
+            s.SetPaidAsync(driver.Principal(actor), participant.RegistrationId, true, details: details));
+    }
+
+    [Then(@"^the participant list shows ""(\w+)"" as paid with (\d+\.\d\d) from the wallet and (\d+\.\d\d) manual$")]
+    public async Task ShownPaidWithParts(string userName, decimal wallet, decimal manual)
+    {
+        Assert.True(_result!.Succeeded, string.Join(", ", _result.Problems.Select(p => p.Code)));
+        var participant = await ParticipantAsync(userName);
+        Assert.Equal((Slotter.Payments.PaymentStatus.Paid, wallet, manual), (participant.Payment.Status, participant.Payment.Wallet, participant.Payment.Manual));
+        Assert.Equal(_details, participant.PaymentDetails);
+    }
+
     [Then(@"^the participant list shows ""(\w+)"" as paid$")]
     public async Task ShownPaid(string userName)
     {

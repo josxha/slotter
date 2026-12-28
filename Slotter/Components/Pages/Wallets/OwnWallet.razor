@@ -1,0 +1,27 @@
+@page "/wallet"
+@attribute [Authorize]
+@inject WalletService Service
+
+<AppPageTitle Title="@L["Wallet_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Wallet_Title"]</MudText>
+<StatusArea/>
+
+@if (wallet is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else
+{
+    <MudStack Spacing="4">
+        <WalletTransactionList Wallet="wallet"/>
+    </MudStack>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private WalletView? wallet;
+
+    protected override async Task OnInitializedAsync() => wallet = await Service.GetAsync((await AuthState).User);
+}

@@ -442,6 +442,7 @@ bookings: Outside the responsible user's opening hours
 bookings: Overlap is still rejected
 bookings: Own booking
 bookings: Paid at the desk
+bookings: Payment details
 bookings: Price changed later
 bookings: Price per day
 bookings: Price unit changed later
@@ -451,6 +452,7 @@ bookings: Resource already booked
 bookings: Resource deleted
 bookings: Responsible user opens an event booking
 bookings: Responsible user without access
+bookings: Rest after the wallet
 bookings: Running slot
 bookings: Second instance free
 bookings: Self-cancellation disabled
@@ -466,6 +468,7 @@ bookings: Upcoming booking
 bookings: Upcoming booking deleted
 bookings: Value deleted
 bookings: Viewer
+bookings: Wallet balance below the total
 bookings: Within the deadline
 bookings: Without permission
 bookings: Start beyond the horizon
@@ -677,6 +680,7 @@ event-registration: Reminder the day before
 event-registration: Required checkbox
 event-registration: Responsible user
 event-registration: Responsible user without the role
+event-registration: Rest of a fee after the wallet
 event-registration: Restricted without role
 event-registration: Role for signed-in users as completion role
 event-registration: Role with more permissions than the organizer
@@ -1278,6 +1282,26 @@ view-as: User with a role not held
 view-as: View as an administrator
 view-as: View as user recorded
 view-as: Without permission
+wallets: Account with balance deleted
+wallets: Balance below the amount
+wallets: Booking paid from wallet and manually cancelled
+wallets: Cancelled booking
+wallets: Credit logged
+wallets: Debit above the balance
+wallets: Empty wallet
+wallets: Event cancelled
+wallets: Longer booking
+wallets: New account
+wallets: Not cancelled
+wallets: Pay an unpaid booking later
+wallets: Payment linked to the booking
+wallets: Permission offered
+wallets: Refund a booking paid at the desk
+wallets: Shorter booking
+wallets: Someone else's wallet
+wallets: Top-up at the desk
+wallets: Waiting in vain
+wallets: Without permission
 event-management-ui: Default period shown
 event-management-ui: Events of a period
 event-management-ui: Past events

@@ -26,7 +26,7 @@ public sealed class BookingPaymentTests : BookingTestBase
         var (paid, free) = await BookPaidAndFreeAsync();
 
         var details = (await Bookings.GetAsync(P(Assistant), paid))!;
-        Assert.Equal(new BookingPayment(PaymentStatus.NotPaid, null, null), details.Payment);
+        Assert.Equal(new BookingPayment(PaymentStatus.NotPaid, null, null, Open: 12m), details.Payment);
         Assert.True(details.CanSetPayment);
         var freeDetails = (await Bookings.GetAsync(P(Assistant), free))!;
         Assert.Null(freeDetails.Payment);
@@ -46,8 +46,8 @@ public sealed class BookingPaymentTests : BookingTestBase
         Assert.Equal("assistant", details.Payment.By!.UserName);
         Assert.Equal(At(Monday, "09:15"), details.Payment.At); // UTC
         Assert.False(details.CanSetPayment);
-        var change = Assert.Single(details.History[0].Fields);
-        Assert.Equal(BookingFields.Payment, change.Field);
+        var change = Assert.Single(details.History[0].Fields, f => f.Field == BookingFields.Payment);
+        Assert.Contains(details.History[0].Fields, f => f.Field == BookingFields.PaymentManual && f.After.SequenceEqual(["12.00"]));
         Assert.Equal(["NotPaid"], change.Before);
         Assert.Equal(["Paid"], change.After);
         var entry = (await F.EventsAsync()).Single(e => e.Type == EventTypes.Bookings.PaymentChanged);

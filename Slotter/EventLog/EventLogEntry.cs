@@ -19,6 +19,7 @@ public enum EventCategory
     Announcements,
     Budgets,
     Wiki,
+    Wallets,
 }
 
 /// <summary>Type of the object an event is about. Stored as text.</summary>

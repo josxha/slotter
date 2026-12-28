@@ -16,4 +16,11 @@ public static class PaymentText
     /// <summary>"paid via &lt;budget&gt;" or the payment status.</summary>
     public static string Status(Slotter.Payments.PaymentStatus status, string? budget, IStringLocalizer l) =>
         budget is not null && status == Slotter.Payments.PaymentStatus.Paid ? l["Payment_PaidVia", budget] : l[$"Booking_Payment_{status}"];
+
+    /// <summary>Status in lists: "paid via &lt;budget&gt;", "paid" or "not paid", with the open amount when part is paid.</summary>
+    public static string Summary(BookingSummary booking, string currency, IStringLocalizer l) =>
+        booking.Payment is not { } status ? ""
+        : status == Slotter.Payments.PaymentStatus.NotPaid && booking.Open > 0 && booking.Open < booking.Total
+            ? l["Payment_NotPaidOpen", Slotter.Configuration.CurrencyFormat.Format(booking.Open, currency)]
+            : Status(status, booking.PaidVia, l);
 }

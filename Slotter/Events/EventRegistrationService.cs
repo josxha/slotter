@@ -1,4 +1,5 @@
 using Slotter.Payments;
+using Slotter.Wallets;
 using Slotter.Budgets;
 using System.Globalization;
 using System.Security.Claims;
@@ -17,8 +18,10 @@ namespace Slotter.Events;
 /// <param name="Detail">For <see cref="RegistrationProblemCode.Answer"/>: the attribute problem.</param>
 public sealed record RegistrationProblem(RegistrationProblemCode Code, string Field = "", BookingProblem? Detail = null);
 
-/// <summary>Payment chosen when registering: a budget and the purpose; null budget = the user pays themselves.</summary>
-public sealed record RegistrationCharge(int? BudgetId, string? Purpose);
+/// <summary>
+/// Payment chosen when registering: a budget and the purpose; null budget = manual payment, optionally with the wallet balance first.
+/// </summary>
+public sealed record RegistrationCharge(int? BudgetId, string? Purpose, bool UseWallet = false);
 
 public sealed record RegistrationResult(IReadOnlyList<RegistrationProblem> Problems)
 {
@@ -61,6 +64,12 @@ public sealed record OwnRegistration(
     public string? Budget { get; init; }
 
     public string? Purpose { get; init; }
+
+    /// <summary>Payment state of the fee; <see cref="PaymentState.None"/> without fee.</summary>
+    public PaymentState Payment { get; init; } = PaymentState.None;
+
+    /// <summary>Refunded to the wallet.</summary>
+    public decimal Refunded { get; init; }
 }
 
 /// <summary>A registration in the participant list.</summary>
@@ -82,6 +91,15 @@ public sealed record Participant(
     public string? Budget { get; init; }
 
     public string? Purpose { get; init; }
+
+    /// <summary>Payment state of the fee; <see cref="PaymentState.None"/> without fee.</summary>
+    public PaymentState Payment { get; init; } = PaymentState.None;
+
+    /// <summary>Payment details of the manual payment.</summary>
+    public string? PaymentDetails { get; init; }
+
+    /// <summary>Refunded to the wallet.</summary>
+    public decimal Refunded { get; init; }
 }
 
 /// <summary>What the event page shows to the current user.</summary>
@@ -124,6 +142,12 @@ public sealed record EventPageInfo(
 
     /// <summary>Time after which the event is cancelled with fewer participants than <see cref="MinimumParticipants"/>.</summary>
     public DateTime? MinimumDeadline { get; init; }
+
+    /// <summary>Wallet balance of the current user, for "Use wallet balance" and "Pay from wallet".</summary>
+    public decimal WalletBalance { get; init; }
+
+    /// <summary>The current user holds "Manage wallets" ("Refund to wallet" in the participant list).</summary>
+    public bool CanManageWallets { get; init; }
 }
 
 /// <summary>A registration on the bookings page.</summary>
@@ -309,6 +333,8 @@ public sealed class EventRegistrationService(
             {
                 Budget = own.BudgetId is { } budgetId ? (await BudgetCharges.NamesAsync(db, [budgetId], ct)).GetValueOrDefault(budgetId) : null,
                 Purpose = own.BudgetPurpose,
+                Payment = own.Fee is > 0 ? await PaymentLedger.StateAsync(db, PaymentSubject.Registration(own.Id), own.Fee.Value, ct) : PaymentState.None,
+                Refunded = await RefundedAsync(db, own.Id, ct),
             },
             EventRegistrationRules.RegisterProblem(state, user, now),
             EventRegistrationRules.CancelOwnProblem(state, own?.Status, now) is null,
@@ -320,8 +346,13 @@ public sealed class EventRegistrationService(
             CanLeaveWaitingList = EventRegistrationRules.LeaveWaitingListProblem(state, own?.Status, now) is null,
             MinimumParticipants = minimumShown ? ev.MinimumParticipants : null,
             MinimumDeadline = minimumShown ? EventMinimum.Deadline(ev.Start, ev.MinimumLead!, clock.Zone) : null,
+            WalletBalance = await WalletLedger.BalanceAsync(db, userId, ct),
+            CanManageWallets = await permissions.HasPermissionAsync(userId, Permissions.ManageWallets, ct),
         };
     }
+
+    private static Task<decimal> RefundedAsync(ApplicationDbContext db, int registrationId, CancellationToken ct) =>
+        db.WalletTransactions.Where(t => t.EventRegistrationId == registrationId && t.Kind == WalletTransactionKind.Refund).SumAsync(t => t.Amount, ct);
 
     /// <summary>True if the user may open the event page (see <see cref="EventRegistrationRules.CanView"/>), for links.</summary>
     public async Task<IReadOnlySet<int>> ViewableAsync(string userId, IReadOnlyCollection<int> eventIds, CancellationToken ct = default)
@@ -394,6 +425,7 @@ public sealed class EventRegistrationService(
         Event ev;
         EventRegistration registration;
         var position = 0;
+        WalletMove? walletMove = null;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -438,6 +470,12 @@ public sealed class EventRegistrationService(
             }
 
             var chargeProblems = await ChargeProblemsAsync(db, loaded, userId, charge, existing?.Id, ct);
+            var useWallet = charge is { UseWallet: true, BudgetId: null } && loaded.Fee is > 0;
+            if (useWallet && await WalletProblemAsync(db, userId, ct) is { } walletProblem)
+            {
+                chargeProblems.Add(walletProblem);
+            }
+
             if (chargeProblems.Count > 0)
             {
                 return new RegistrationResult(chargeProblems);
@@ -463,10 +501,14 @@ public sealed class EventRegistrationService(
             {
                 db.EventRegistrations.Add(registration);
             }
-            else if ((await PaymentQueries.LatestOfRegistrationAsync(db, existing.Id, ct))?.Status == PaymentStatus.Paid)
+            else if (await PaymentQueries.LatestOfRegistrationAsync(db, existing.Id, ct) is { } old
+                     && (old.Status == PaymentStatus.Paid || old.ManualAmount > 0))
             {
                 // A new registration starts unpaid; the old payment stays in the record.
-                db.Payments.Add(new Payment { EventRegistrationId = existing.Id, Status = PaymentStatus.NotPaid, At = clock.UtcNow, ById = userId });
+                db.Payments.Add(new Payment
+                {
+                    EventRegistrationId = existing.Id, Status = PaymentStatus.NotPaid, At = clock.UtcNow, ById = userId, ManualAmount = 0m,
+                });
             }
 
             await db.SaveChangesAsync(ct);
@@ -476,6 +518,11 @@ public sealed class EventRegistrationService(
                     BudgetId = budgetId });
                 await db.SaveChangesAsync(ct);
             }
+            if (useWallet)
+            {
+                walletMove = await PayAsync(db, registration, userId, ct);
+            }
+
             if (waitingList)
             {
                 position = (await PositionsAsync(db, userId, [id], ct)).GetValueOrDefault(id);
@@ -483,6 +530,11 @@ public sealed class EventRegistrationService(
 
             await tx.CommitAsync(ct);
             ev = loaded;
+        }
+
+        if (walletMove is not null)
+        {
+            await WalletEvents.RecordAsync(events, dbFactory, EventActor.From(actor), [walletMove], ct);
         }
 
         if (waitingList)
@@ -765,9 +817,20 @@ public sealed class EventRegistrationService(
         });
     }
 
-    /// <summary>Sets or removes the payment mark of a registration with a fee above 0 ("manage events").</summary>
-    public Task<RegistrationResult> SetPaidAsync(ClaimsPrincipal actor, int registrationId, bool paid, CancellationToken ct = default) =>
-        ManageAsync(actor, registrationId, null, (registration, actorId) =>
+    /// <summary>
+    /// Sets or removes the payment mark of a registration with a fee above 0 ("manage events"). Setting it records the open amount as paid
+    /// manually with optional <paramref name="details"/>; removing it removes the manual payments.
+    /// </summary>
+    public Task<RegistrationResult> SetPaidAsync(ClaimsPrincipal actor, int registrationId, bool paid, CancellationToken ct = default,
+        string? details = null)
+    {
+        details = string.IsNullOrWhiteSpace(details) ? null : details.Trim();
+        if (details?.Length > Payment.DetailsMaxLength)
+        {
+            return Task.FromResult(RegistrationResult.Fail(RegistrationProblemCode.PaymentDetailsTooLong));
+        }
+
+        return ManageAsync(actor, registrationId, null, (registration, actorId) =>
         {
             if (registration.Status is EventRegistrationStatus.Waiting or EventRegistrationStatus.WaitingEnded)
             {
@@ -782,14 +845,135 @@ public sealed class EventRegistrationService(
             return registration.Fee is > 0 ? null : RegistrationProblemCode.NoFee;
         }, null, null, ct, async (db, registration, actorId) =>
         {
-            var status = paid ? PaymentStatus.Paid : PaymentStatus.NotPaid;
-            if (((await PaymentQueries.LatestOfRegistrationAsync(db, registration.Id, ct))?.Status ?? PaymentStatus.NotPaid) != status)
+            var subject = PaymentSubject.Registration(registration.Id);
+            var fee = registration.Fee!.Value;
+            var current = await PaymentLedger.StateAsync(db, subject, fee, ct);
+            if (paid ? current.Open > 0 : current.Manual > 0)
             {
-                db.Payments.Add(new Payment { EventRegistrationId = registration.Id, Status = status, At = clock.UtcNow, ById = actorId });
+                await PaymentLedger.SyncAsync(db, subject, fee, actorId, clock.UtcNow, ct, manual: paid ? current.Manual + current.Open : 0m,
+                    details: paid ? details : null, setDetails: true, before: current);
             }
 
             return null;
         });
+    }
+
+    /// <summary>
+    /// The current user pays the open fee of their registration or waiting-list entry for event <paramref name="eventId"/> from the wallet.
+    /// </summary>
+    public async Task<RegistrationResult> PayFromWalletAsync(ClaimsPrincipal actor, int eventId, CancellationToken ct = default)
+    {
+        if (UserIdOf(actor) is not { } userId)
+        {
+            return RegistrationResult.Fail(RegistrationProblemCode.NotAllowed);
+        }
+
+        WalletMove? move;
+        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var registration = await db.EventRegistrations.FirstOrDefaultAsync(r => r.EventId == eventId && r.UserId == userId, ct);
+            if (registration is null || registration.Status is EventRegistrationStatus.Cancelled or EventRegistrationStatus.WaitingEnded)
+            {
+                return RegistrationResult.Fail(RegistrationProblemCode.NotFound);
+            }
+
+            if (registration.BudgetId is not null)
+            {
+                return RegistrationResult.Fail(RegistrationProblemCode.ChargedToBudget);
+            }
+
+            if (registration.Fee is not > 0)
+            {
+                return RegistrationResult.Fail(RegistrationProblemCode.NoFee);
+            }
+
+            if ((await PaymentLedger.StateAsync(db, PaymentSubject.Registration(registration.Id), registration.Fee.Value, ct)).Open == 0)
+            {
+                return RegistrationResult.Fail(RegistrationProblemCode.AlreadyPaid);
+            }
+
+            if (await WalletProblemAsync(db, userId, ct) is { } problem)
+            {
+                return new RegistrationResult([problem]);
+            }
+
+            move = await PayAsync(db, registration, userId, ct);
+            await tx.CommitAsync(ct);
+        }
+
+        if (move is not null)
+        {
+            await WalletEvents.RecordAsync(events, dbFactory, EventActor.From(actor), [move], ct);
+        }
+
+        return RegistrationResult.Ok;
+    }
+
+    /// <summary>
+    /// Refunds the manual payments of a cancelled registration or ended waiting-list entry to the wallet of its user ("Manage wallets").
+    /// </summary>
+    public async Task<RegistrationResult> RefundToWalletAsync(ClaimsPrincipal actor, int registrationId, CancellationToken ct = default)
+    {
+        if (UserIdOf(actor) is not { } actorId || !await permissions.HasPermissionAsync(actorId, Permissions.ManageWallets, ct))
+        {
+            return RegistrationResult.Fail(RegistrationProblemCode.NotAllowed);
+        }
+
+        WalletMove move;
+        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var registration = await db.EventRegistrations.FirstOrDefaultAsync(r => r.Id == registrationId, ct);
+            if (registration?.UserId is not { } userId)
+            {
+                return RegistrationResult.Fail(RegistrationProblemCode.NotFound);
+            }
+
+            if (registration.Status is not (EventRegistrationStatus.Cancelled or EventRegistrationStatus.WaitingEnded))
+            {
+                return RegistrationResult.Fail(RegistrationProblemCode.NotCancelled);
+            }
+
+            var subject = PaymentSubject.Registration(registration.Id);
+            var fee = registration.Fee ?? 0m;
+            var current = await PaymentLedger.StateAsync(db, subject, fee, ct);
+            if (current.Manual <= 0 || registration.BudgetId is not null)
+            {
+                return RegistrationResult.Fail(RegistrationProblemCode.NothingToRefund);
+            }
+
+            await WalletLedger.RefundAsync(db, userId, subject, current.Manual, actorId, clock.UtcNow, ofManualPayment: true, ct);
+            var latest = await PaymentLedger.LatestAsync(db, subject, ct);
+            await PaymentLedger.SyncAsync(db, subject, fee, actorId, clock.UtcNow, ct, manual: 0m, details: latest?.Details, setDetails: true,
+                before: current);
+            await tx.CommitAsync(ct);
+            move = new WalletMove(userId, WalletTransactionKind.Refund, current.Manual);
+        }
+
+        await WalletEvents.RecordAsync(events, dbFactory, EventActor.From(actor), [move], ct);
+        return RegistrationResult.Ok;
+    }
+
+    /// <summary>Pays the open fee of <paramref name="registration"/> from its user's wallet in the caller's transaction; saves.</summary>
+    private async Task<WalletMove?> PayAsync(ApplicationDbContext db, EventRegistration registration, string actorId, CancellationToken ct)
+    {
+        var subject = PaymentSubject.Registration(registration.Id);
+        var fee = registration.Fee ?? 0m;
+        var before = await PaymentLedger.StateAsync(db, subject, fee, ct);
+        var paid = await WalletLedger.PayAsync(db, registration.UserId!, subject, before.Open, actorId, clock.UtcNow, ct);
+        await PaymentLedger.SyncAsync(db, subject, fee, actorId, clock.UtcNow, ct, before: before);
+        return paid > 0 ? new WalletMove(registration.UserId!, WalletTransactionKind.Payment, paid) : null;
+    }
+
+    private static async Task<RegistrationProblem?> WalletProblemAsync(ApplicationDbContext db, string userId, CancellationToken ct)
+    {
+        var balance = await WalletLedger.BalanceAsync(db, userId, ct);
+        return balance > 0
+            ? null
+            : new RegistrationProblem(RegistrationProblemCode.Wallet, BookingFields.Payment,
+                new BookingProblem(BookingProblemCode.WalletBalanceTooLow, Field: BookingFields.Payment, Amount: balance));
+    }
 
     /// <summary>
     /// Sets or removes the completion mark after the start ("manage events"). Setting it adds the event's completion roles the
@@ -1025,7 +1209,18 @@ public sealed class EventRegistrationService(
     private static async Task<List<Participant>> ParticipantsAsync(ApplicationDbContext db, Event ev, string? automaticReason, CancellationToken ct)
     {
         var list = await db.EventRegistrations.AsNoTracking().Where(r => r.EventId == ev.Id).OrderBy(r => r.RegisteredAt).ToListAsync(ct);
-        var paid = await PaymentQueries.PaidRegistrationsAsync(db, list.Select(r => r.Id).ToList(), ct);
+        var registrationIds = list.Select(r => r.Id).ToList();
+        var paid = await PaymentQueries.PaidRegistrationsAsync(db, registrationIds, ct);
+        var latest = await db.Payments.AsNoTracking()
+            .Where(p => p.EventRegistrationId != null && registrationIds.Contains(p.EventRegistrationId.Value))
+            .GroupBy(p => p.EventRegistrationId!.Value)
+            .Select(g => g.OrderByDescending(p => p.Id).First())
+            .ToDictionaryAsync(p => p.EventRegistrationId!.Value, ct);
+        var wallet = await WalletLedger.PaidForRegistrationsAsync(db, registrationIds, ct);
+        var refunded = await db.WalletTransactions.AsNoTracking()
+            .Where(t => t.EventRegistrationId != null && registrationIds.Contains(t.EventRegistrationId.Value) && t.Kind == WalletTransactionKind.Refund)
+            .GroupBy(t => t.EventRegistrationId!.Value)
+            .ToDictionaryAsync(g => g.Key, g => g.Sum(t => t.Amount), ct);
         var budgets = await BudgetCharges.NamesAsync(db, list.Select(r => r.BudgetId), ct);
         var ids = list.SelectMany(r => new[] { r.UserId, r.CancelledById }).OfType<string>().Distinct().ToList();
         var users = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
@@ -1039,6 +1234,9 @@ public sealed class EventRegistrationService(
                 {
                     Budget = r.BudgetId is { } budgetId ? budgets.GetValueOrDefault(budgetId) : null,
                     Purpose = r.BudgetPurpose,
+                    Payment = r.Fee is > 0 ? PaymentRules.State(r.Fee.Value, wallet.GetValueOrDefault(r.Id), latest.GetValueOrDefault(r.Id)) : PaymentState.None,
+                    PaymentDetails = latest.GetValueOrDefault(r.Id)?.Details,
+                    Refunded = refunded.GetValueOrDefault(r.Id),
                 };
             })
             .ToList();
