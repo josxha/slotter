@@ -96,6 +96,8 @@ h1:focus {
 /* Formatted text of legal documents, wiki pages and the wiki editor: MudBlazor resets the browser styles of headings, lists and
    tables. */
 .legal-document, .wiki-content { max-width: 860px; }
+/* Project pages show the content as wide as the bill of materials below it. */
+.wiki-content.project-content { max-width: none; }
 :is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) { line-height: 1.6; }
 :is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) > :first-child { margin-top: 0; }
 :is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) :is(h1, h2, h3, h4) { margin: 1.5em 0 0.5em; line-height: 1.25; }

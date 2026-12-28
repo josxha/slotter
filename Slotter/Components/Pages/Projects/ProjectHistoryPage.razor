@@ -36,7 +36,7 @@ else if (Number is { } number)
             @L["Project_History_VersionBy", version.Number, WikiText.Time(Clock.ToLocal(version.CreatedAt)), ProjectText.Author(version.AuthorName, L)]
         </MudText>
         <MudText Typo="Typo.h5" Class="mb-2 break-words">@version.Title</MudText>
-        <MudPaper Outlined="true" Class="pa-6 wiki-content" data-testid="project-version-content">
+        <MudPaper Outlined="true" Class="pa-6 wiki-content project-content" data-testid="project-version-content">
             @((MarkupString)WikiHtml.ForDisplay(version.Content))
         </MudPaper>
         @if (version.Items.Count > 0)

@@ -66,7 +66,7 @@ else if (view is not null)
     <MudText Typo="Typo.caption" Class="d-block mt-2" data-testid="project-updated">@L["Project_LastChanged", WikiText.Time(Clock.ToLocal(project.UpdatedAt))]</MudText>
 
     <MudStack Spacing="4" Class="mt-4">
-        <MudPaper Outlined="true" Class="pa-6 wiki-content" data-testid="project-content">
+        <MudPaper Outlined="true" Class="pa-6 wiki-content project-content" data-testid="project-content">
             @((MarkupString)WikiHtml.ForDisplay(project.Content))
         </MudPaper>
 
