@@ -15,7 +15,7 @@
 - [x] 2.2 Add `WikiContentEditor` (Radzen editor with table tools); verify with the wiki page tests.
 - [x] 2.3 Pages `/wiki` (sections, search, "New page"), `/wiki/{address}` (view, delete), `/wiki/new`, `/wiki/{address}/edit`, `/wiki/{address}/history` (list, view version, restore); verify with `WikiPagesTests`.
 - [x] 2.4 Navigation entry "Wiki" among daily entries for readers and editors, also visitors; verify with `WikiServiceTests` and the acceptance tests.
-- [x] 2.5 Linked pages on the booking page (selected resource, "any" of a group); verify with `WikiServiceTests` and the acceptance tests.
+- [x] 2.5 Linked pages on the booking page (selected resource, "any" of a group); verify with `WikiServiceTests` and the acceptance tests. Removed again in 8.2.
 - [x] 2.6 All texts in `AppStrings.resx` and `AppStrings.de.resx`; verify with the resx completeness test.
 
 ## 3. Export
@@ -43,6 +43,12 @@
 - [x] 7.2 Allow changing the address when editing; verify with `WikiServiceTests` and `WikiPagesTests`.
 - [x] 7.3 Start page with a card per top-level page (`WikiService.GetSectionsAsync`, `WikiRules.Preview`); page menu with the tree on the page view; verify with `WikiServiceTests`, `WikiRulesTests` and `WikiPagesTests`.
 - [x] 7.4 Bind the changed scenarios, update `covered-scenarios.txt`, screenshots in docs and pull request.
+
+## 8. Wiki integrated with resources
+
+- [ ] 8.1 Replace `WikiPageResource` with `WikiPage.ResourceId` (regenerate the migration, backup format fixture); reserve `resources`; readability needs sign-in for resource pages; deleting a resource makes its pages top-level.
+- [ ] 8.2 Resource overview page `/wiki/resources/{id}`, "Resources" card and menu entry, parent select with resources, no wiki links on the booking page; verify with `WikiServiceTests`, `WikiPagesTests`, `BookingWizardTests`.
+- [ ] 8.3 Bind the new scenarios, remove the booking page scenario from `covered-scenarios.txt`, docs and screenshots.
 
 ## Workflow follow-up
 
