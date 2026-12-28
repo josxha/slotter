@@ -1,0 +1,227 @@
+@page "/projects/{Id:int}"
+@inject ProjectService Service
+@inject LocalClock Clock
+@inject IDialogService DialogService
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+
+@if (state == ProjectState.SignInRequired)
+{
+    <Slotter.Components.Account.Shared.RedirectToLogin/>
+}
+else if (state == ProjectState.NotFound)
+{
+    <AppPageTitle Title="@L["Project_Title"]"/>
+    <MudAlert Severity="Severity.Info" data-testid="project-not-found">@L["Project_NotFound"]</MudAlert>
+    <MudButton Href="projects" Class="mt-4" StartIcon="@Icons.Material.Filled.ArrowBack">@L["Project_BackToList"]</MudButton>
+}
+else if (view is not null)
+{
+    var project = view.Project;
+    <AppPageTitle Title="@project.Title"/>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-2">
+        <MudIconButton Href="projects" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Project_BackToList"]"/>
+        <MudText Typo="Typo.h4" Class="flex-grow-1 break-words" data-testid="project-title">@project.Title</MudText>
+        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" data-testid="project-actions">
+            @if (view.CanChange)
+            {
+                <MudButton Href="@($"{ProjectText.Href(Id)}/edit")" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit"
+                           data-testid="project-edit">@L["Project_Edit"]</MudButton>
+            }
+            <MudButton Href="@($"{ProjectText.Href(Id)}/history")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.History"
+                       data-testid="project-history">@L["Project_History"]</MudButton>
+            @if (view.CanRebuild)
+            {
+                <MudButton Href="@($"{ProjectText.Href(Id)}/rebuild")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ContentCopy"
+                           data-testid="project-rebuild">@L["Project_Rebuild"]</MudButton>
+            }
+            @if (view.CanChange)
+            {
+                <MudButton OnClick="DeleteAsync" Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete"
+                           data-testid="project-delete">@L["Common_Delete"]</MudButton>
+            }
+        </MudStack>
+    </MudStack>
+    <StatusArea/>
+    <MudText Typo="Typo.caption" Class="d-block" data-testid="project-updated">@L["Project_LastChanged", WikiText.Time(Clock.ToLocal(project.UpdatedAt))]</MudText>
+    @if (view.Original is { } original)
+    {
+        <MudText Typo="Typo.body2" Class="mt-1" data-testid="project-original">
+            @L["Project_RebuildOfPrefix"] <MudLink Href="@ProjectText.Href(original.Id)">@original.Title</MudLink>
+        </MudText>
+    }
+
+    <MudGrid Spacing="4" Class="mt-2">
+        <MudItem xs="12" md="8">
+            <MudStack Spacing="4">
+                <MudPaper Outlined="true" Class="pa-6 wiki-content" data-testid="project-content">
+                    @((MarkupString)WikiHtml.ForDisplay(project.Content))
+                </MudPaper>
+
+                <MudPaper Outlined="true" Class="pa-4">
+                    <MudText Typo="Typo.h6" Class="mb-2">@L["Project_Items"]</MudText>
+                    @if (project.Items.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" data-testid="project-items-empty">@L["Project_ItemsEmpty"]</MudText>
+                    }
+                    else
+                    {
+                        <ProjectItemTable Items="project.Items.Select(ProjectRules.Snapshot).ToList()"/>
+                    }
+                </MudPaper>
+            </MudStack>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudStack Spacing="4">
+                <MudPaper Outlined="true" Class="pa-4" data-testid="project-members">
+                    <MudText Typo="Typo.h6" Class="mb-2">@L["Project_Members"]</MudText>
+                    @if (view.Members.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" data-testid="project-no-members">@L["Project_NoMembers"]</MudText>
+                    }
+                    else
+                    {
+                        <MudStack Spacing="1">
+                            @foreach (var member in view.Members)
+                            {
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" data-testid="project-member">
+                                    <MudText Typo="Typo.body2" Class="flex-grow-1 break-words">@member.Display</MudText>
+                                    @if (view.CanChange && member.Id != userId)
+                                    {
+                                        <MudIconButton Icon="@Icons.Material.Filled.PersonRemove" Size="Size.Small" OnClick="() => RemoveAsync(member)"
+                                                       aria-label="@L["Project_RemoveMember", member.Display]"/>
+                                    }
+                                </MudStack>
+                            }
+                        </MudStack>
+                    }
+                    @if (view.CanChange)
+                    {
+                        <MudAutocomplete T="BookingPerson" @ref="memberSearch" Label="@L["Project_AddMember"]" Class="mt-2"
+                                         SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe" ValueChanged="AddAsync" Clearable="true"
+                                         MinCharacters="UserSearch.MinLength" DebounceInterval="300" ResetValueOnEmptyText="true"
+                                         Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]" data-testid="project-add-member"/>
+                    }
+                    @if (view.IsMember)
+                    {
+                        <MudButton OnClick="LeaveAsync" Variant="Variant.Text" Color="Color.Error" Class="mt-2" StartIcon="@Icons.Material.Filled.Logout"
+                                   data-testid="project-leave">@L["Project_Leave"]</MudButton>
+                    }
+                </MudPaper>
+
+                @if (view.Rebuilds.Count > 0)
+                {
+                    <MudPaper Outlined="true" Class="pa-4" data-testid="project-rebuilds">
+                        <MudText Typo="Typo.h6" Class="mb-2">@L["Project_Rebuilds"]</MudText>
+                        <MudStack Spacing="1">
+                            @foreach (var rebuild in view.Rebuilds)
+                            {
+                                <MudLink Href="@ProjectText.Href(rebuild.Id)" Class="break-words">@rebuild.Title</MudLink>
+                            }
+                        </MudStack>
+                    </MudPaper>
+                }
+            </MudStack>
+        </MudItem>
+    </MudGrid>
+}
+else
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private ProjectState? state;
+    private ProjectView? view;
+    private string? userId;
+    private MudAutocomplete<BookingPerson>? memberSearch;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var user = (await AuthState).User;
+        userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        (state, view) = await Service.GetViewAsync(user, Id);
+    }
+
+    private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        (await Service.SearchUsersAsync(term, ct)).Where(p => view?.Members.All(m => m.Id != p.Id) != false);
+
+    private async Task AddAsync(BookingPerson? person)
+    {
+        if (person is null)
+        {
+            return;
+        }
+
+        var result = await Service.AddMemberAsync((await AuthState).User, Id, person.Id);
+        await ShowAsync(result, L["Project_MemberAdded", person.Display]);
+        if (memberSearch is not null)
+        {
+            await memberSearch.ClearAsync();
+        }
+    }
+
+    private async Task RemoveAsync(BookingPerson member)
+    {
+        var lastMember = view!.Members.Count == 1;
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["Project_RemoveMemberTitle"],
+            lastMember ? L["Project_RemoveLastMemberConfirm", member.Display] : L["Project_RemoveMemberConfirm", member.Display],
+            yesText: L["Project_Remove"], cancelText: L["Project_Cancel"]);
+        if (confirmed == true)
+        {
+            await ShowAsync(await Service.RemoveMemberAsync((await AuthState).User, Id, member.Id), L["Project_MemberRemoved", member.Display]);
+        }
+    }
+
+    private async Task LeaveAsync()
+    {
+        var lastMember = view!.Members.Count == 1;
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["Project_Leave"],
+            lastMember ? L["Project_LeaveLastConfirm"] : L["Project_LeaveConfirm"], yesText: L["Project_Leave"], cancelText: L["Project_Cancel"]);
+        if (confirmed == true)
+        {
+            await ShowAsync(await Service.RemoveMemberAsync((await AuthState).User, Id, userId!), L["Project_Left"]);
+        }
+    }
+
+    private async Task ShowAsync(ProjectResult result, string success)
+    {
+        if (result.Succeeded)
+        {
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(success));
+        }
+        else
+        {
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(ProjectText.Issue(e, L))));
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync()
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["Project_Delete_Title"], L["Project_Delete_Confirm", view!.Project.Title], yesText: L["Common_Delete"], cancelText: L["Project_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, Id);
+        if (result.Succeeded)
+        {
+            Status.ShowOnNextPage(StatusMessage.Success(L["Project_Deleted", view.Project.Title]));
+            Navigation.NavigateTo("projects");
+        }
+        else
+        {
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(ProjectText.Issue(e, L))));
+        }
+    }
+}

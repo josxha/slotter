@@ -19,6 +19,7 @@ public enum EventCategory
     Announcements,
     Budgets,
     Wiki,
+    Projects,
 }
 
 /// <summary>Type of the object an event is about. Stored as text.</summary>
@@ -40,6 +41,7 @@ public static class SubjectTypes
     public const string EmailTemplate = "EmailTemplate";
     public const string Budget = "Budget";
     public const string WikiPage = "WikiPage";
+    public const string Project = "Project";
 }
 
 /// <summary>

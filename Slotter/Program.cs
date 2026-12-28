@@ -142,6 +142,7 @@ builder.Services.AddScoped<EventRegistrationService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementService>();
 builder.Services.AddScoped<Slotter.Wiki.WikiService>();
 builder.Services.AddScoped<Slotter.Wiki.WikiExport>();
+builder.Services.AddScoped<Slotter.Projects.ProjectService>();
 builder.Services.AddScoped<Slotter.Budgets.BudgetService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementEmailSender>();
 builder.Services.AddScoped<Slotter.Home.HomeService>();
@@ -153,6 +154,7 @@ builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.Registration
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.EventLog.EventLogDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistoryDeletionParticipant>();
 builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Budgets.BudgetDeletionParticipant>();
+builder.Services.AddScoped<IUserDeletionParticipant, Slotter.Projects.ProjectDeletionParticipant>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountActivity>();
 builder.Services.AddSingleton<Slotter.Email.AnonymousEmailLimiter>();

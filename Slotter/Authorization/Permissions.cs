@@ -61,6 +61,12 @@ public static class Permissions
     /// <summary>Create, change, restore and delete wiki pages; read all pages. Guards the wiki edit and history pages; the wiki service checks it for changes and for reading pages of other audiences.</summary>
     public const string ManageWiki = "ManageWiki";
 
+    /// <summary>Create project pages and rebuilds. Checked by the project service and the project pages.</summary>
+    public const string CreateProjects = "CreateProjects";
+
+    /// <summary>Edit, delete, restore and change the members of every project page. Checked by the project service.</summary>
+    public const string ModerateProjects = "ModerateProjects";
+
     /// <summary>Change and reset email templates. Guards <c>/email-templates</c>; checked by the email template service.</summary>
     public const string ManageEmailTemplates = "ManageEmailTemplates";
 
@@ -103,7 +109,7 @@ public static class Permissions
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, IgnoreBookingHorizon, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageWiki, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics, CreateBudgets, ManageBudgets, AllowBudgetOverdrafts, ViewAsRoles, ViewAsUsers];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, IgnoreBookingHorizon, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageWiki, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics, CreateBudgets, ManageBudgets, AllowBudgetOverdrafts, ViewAsRoles, ViewAsUsers, CreateProjects, ModerateProjects];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -118,6 +124,7 @@ public static class Permissions
         ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, IgnoreBookingHorizon]),
         ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageEventTemplates, ManageOpeningHours, ViewStatistics]),
         ("Budgets", [CreateBudgets, ManageBudgets, AllowBudgetOverdrafts]),
+        ("Projects", [CreateProjects, ModerateProjects]),
         ("UsersAndRoles", [ManageUsers, ManageRoles, ManageRoleMembers, ViewAsRoles, ViewAsUsers]),
         ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageWiki, ManageEmailTemplates, ManageBackups, RestoreBackups]),
     ];

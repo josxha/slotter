@@ -1,0 +1,89 @@
+@page "/projects"
+@inject ProjectService Service
+@inject LocalClock Clock
+
+<AppPageTitle Title="@L["Project_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Project_Title"]</MudText>
+    @if (mayCreate)
+    {
+        <MudButton Href="projects/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" data-testid="project-new">
+            @L["Project_New"]
+        </MudButton>
+    }
+</MudStack>
+<StatusArea/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudTextField T="string" Value="term" ValueChanged="SearchAsync" Label="@L["Project_Search"]" Immediate="true" DebounceInterval="300"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" Style="max-width: 32rem"
+                  data-testid="project-search"/>
+    @if (signedIn)
+    {
+        <MudCheckBox T="bool" Value="onlyMine" ValueChanged="OnlyMineChanged" Label="@L["Project_OnlyMine"]" Color="Color.Primary"
+                     data-testid="project-only-mine"/>
+    }
+</MudStack>
+
+@if (projects is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (projects.Count == 0)
+{
+    <MudText data-testid="project-empty">@L["Project_Empty"]</MudText>
+}
+else
+{
+    <MudTable Items="projects" Dense="true" Hover="true" Breakpoint="Breakpoint.Sm" data-testid="project-list">
+        <HeaderContent>
+            <MudTh>@L["Project_Field_Title"]</MudTh>
+            <MudTh>@L["Project_Members"]</MudTh>
+            <MudTh>@L["Project_LastChangedColumn"]</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Project_Field_Title"]" data-testid="project-row">
+                <MudLink Href="@ProjectText.Href(context.Id)" Class="break-words">@context.Title</MudLink>
+                @if (context.Original is { } original)
+                {
+                    <MudText Typo="Typo.caption" Class="d-block" data-testid="project-rebuild-of">@L["Project_RebuildOf", original.Title]</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["Project_Members"]">@ProjectText.Members(context.Members, L)</MudTd>
+            <MudTd DataLabel="@L["Project_LastChangedColumn"]">@WikiText.Time(Clock.ToLocal(context.UpdatedAt))</MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private IReadOnlyList<ProjectSummary>? projects;
+    private string? term;
+    private bool onlyMine;
+    private bool mayCreate;
+    private bool signedIn;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        signedIn = user.Identity?.IsAuthenticated == true;
+        mayCreate = await Service.MayCreateAsync(user);
+        await LoadAsync();
+    }
+
+    private async Task SearchAsync(string? value)
+    {
+        term = value;
+        await LoadAsync();
+    }
+
+    private async Task OnlyMineChanged(bool value)
+    {
+        onlyMine = value;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() => projects = await Service.SearchAsync((await AuthState).User, term, onlyMine);
+}

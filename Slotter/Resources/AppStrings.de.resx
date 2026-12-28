@@ -6582,4 +6582,295 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Book_Horizon" xml:space="preserve">
     <value>Buchungen können höchstens {0} im Voraus beginnen (spätester Beginn {1}).</value>
   </data>
+  <data name="Nav_Projects" xml:space="preserve">
+    <value>Projekte</value>
+  </data>
+  <data name="Permission_CreateProjects" xml:space="preserve">
+    <value>Projekte anlegen</value>
+  </data>
+  <data name="Permission_CreateProjects_Description" xml:space="preserve">
+    <value>Projektseiten und Nachbauten anderer Projekte anlegen.</value>
+  </data>
+  <data name="Permission_ModerateProjects" xml:space="preserve">
+    <value>Projekte moderieren</value>
+  </data>
+  <data name="Permission_ModerateProjects_Description" xml:space="preserve">
+    <value>Jede Projektseite bearbeiten, löschen und wiederherstellen und ihre Mitglieder ändern.</value>
+  </data>
+  <data name="PermissionCategory_Projects" xml:space="preserve">
+    <value>Projekte</value>
+  </data>
+  <data name="EventCategory_Projects" xml:space="preserve">
+    <value>Projekte</value>
+  </data>
+  <data name="Event_Projects_Created" xml:space="preserve">
+    <value>{Actor} hat das Projekt {Subject} angelegt.</value>
+  </data>
+  <data name="Event_Projects_Rebuilt" xml:space="preserve">
+    <value>{Actor} hat das Projekt {Subject} als Nachbau angelegt.</value>
+  </data>
+  <data name="Event_Projects_Changed" xml:space="preserve">
+    <value>{Actor} hat das Projekt {Subject} geändert.</value>
+  </data>
+  <data name="Event_Projects_Restored" xml:space="preserve">
+    <value>{Actor} hat eine ältere Version des Projekts {Subject} wiederhergestellt.</value>
+  </data>
+  <data name="Event_Projects_Deleted" xml:space="preserve">
+    <value>{Actor} hat das Projekt {Subject} gelöscht.</value>
+  </data>
+  <data name="Event_Projects_MemberAdded" xml:space="preserve">
+    <value>{Actor} hat {UserName} zum Projekt {Subject} hinzugefügt.</value>
+  </data>
+  <data name="Event_Projects_MemberRemoved" xml:space="preserve">
+    <value>{Actor} hat {UserName} aus dem Projekt {Subject} entfernt.</value>
+  </data>
+  <data name="Backups_Section_Projects" xml:space="preserve">
+    <value>Projekte</value>
+  </data>
+  <data name="Project_Title" xml:space="preserve">
+    <value>Projekte</value>
+  </data>
+  <data name="Project_New" xml:space="preserve">
+    <value>Neues Projekt</value>
+  </data>
+  <data name="Project_Search" xml:space="preserve">
+    <value>Projekte durchsuchen</value>
+  </data>
+  <data name="Project_OnlyMine" xml:space="preserve">
+    <value>Nur meine Projekte</value>
+  </data>
+  <data name="Project_Empty" xml:space="preserve">
+    <value>Keine Projekte gefunden.</value>
+  </data>
+  <data name="Project_Members" xml:space="preserve">
+    <value>Mitglieder</value>
+  </data>
+  <data name="Project_NoMembers" xml:space="preserve">
+    <value>Keine Mitglieder</value>
+  </data>
+  <data name="Project_LastChangedColumn" xml:space="preserve">
+    <value>Letzte Änderung</value>
+  </data>
+  <data name="Project_LastChanged" xml:space="preserve">
+    <value>Zuletzt geändert {0}</value>
+  </data>
+  <data name="Project_RebuildOf" xml:space="preserve">
+    <value>Nachbau von {0}</value>
+  </data>
+  <data name="Project_RebuildOfPrefix" xml:space="preserve">
+    <value>Nachbau von</value>
+  </data>
+  <data name="Project_Rebuilds" xml:space="preserve">
+    <value>Nachbauten</value>
+  </data>
+  <data name="Project_Rebuild" xml:space="preserve">
+    <value>Nachbauen</value>
+  </data>
+  <data name="Project_RebuildInfo" xml:space="preserve">
+    <value>Dieses Projekt beginnt als Kopie von „{0}“ und verlinkt darauf.</value>
+  </data>
+  <data name="Project_NotFound" xml:space="preserve">
+    <value>Projekt nicht gefunden.</value>
+  </data>
+  <data name="Project_BackToList" xml:space="preserve">
+    <value>Zurück zu den Projekten</value>
+  </data>
+  <data name="Project_Back" xml:space="preserve">
+    <value>Zurück</value>
+  </data>
+  <data name="Project_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Project_Edit" xml:space="preserve">
+    <value>Bearbeiten</value>
+  </data>
+  <data name="Project_History" xml:space="preserve">
+    <value>Verlauf</value>
+  </data>
+  <data name="Project_Items" xml:space="preserve">
+    <value>Stückliste</value>
+  </data>
+  <data name="Project_ItemsEmpty" xml:space="preserve">
+    <value>Keine Einträge.</value>
+  </data>
+  <data name="Project_Item_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Project_Item_Description" xml:space="preserve">
+    <value>Beschreibung</value>
+  </data>
+  <data name="Project_Item_Count" xml:space="preserve">
+    <value>Anzahl</value>
+  </data>
+  <data name="Project_Item_Url" xml:space="preserve">
+    <value>Weblink</value>
+  </data>
+  <data name="Project_Item_Add" xml:space="preserve">
+    <value>Eintrag hinzufügen</value>
+  </data>
+  <data name="Project_Item_MoveUp" xml:space="preserve">
+    <value>Nach oben</value>
+  </data>
+  <data name="Project_Item_MoveDown" xml:space="preserve">
+    <value>Nach unten</value>
+  </data>
+  <data name="Project_Item_Remove" xml:space="preserve">
+    <value>Eintrag entfernen</value>
+  </data>
+  <data name="Project_AddMember" xml:space="preserve">
+    <value>Mitglied hinzufügen</value>
+  </data>
+  <data name="Project_RemoveMember" xml:space="preserve">
+    <value>{0} entfernen</value>
+  </data>
+  <data name="Project_RemoveMemberTitle" xml:space="preserve">
+    <value>Mitglied entfernen</value>
+  </data>
+  <data name="Project_RemoveMemberConfirm" xml:space="preserve">
+    <value>{0} aus diesem Projekt entfernen?</value>
+  </data>
+  <data name="Project_RemoveLastMemberConfirm" xml:space="preserve">
+    <value>{0} entfernen? Das Projekt hat dann keine Mitglieder mehr und die Autoren im Verlauf werden entfernt.</value>
+  </data>
+  <data name="Project_Remove" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="Project_MemberAdded" xml:space="preserve">
+    <value>{0} wurde hinzugefügt.</value>
+  </data>
+  <data name="Project_MemberRemoved" xml:space="preserve">
+    <value>{0} wurde entfernt.</value>
+  </data>
+  <data name="Project_Leave" xml:space="preserve">
+    <value>Projekt verlassen</value>
+  </data>
+  <data name="Project_LeaveConfirm" xml:space="preserve">
+    <value>Dieses Projekt verlassen? Du kannst es dann nicht mehr ändern.</value>
+  </data>
+  <data name="Project_LeaveLastConfirm" xml:space="preserve">
+    <value>Du bist das letzte Mitglied. Dieses Projekt verlassen? Es hat dann keine Mitglieder mehr und die Autoren im Verlauf werden entfernt.</value>
+  </data>
+  <data name="Project_Left" xml:space="preserve">
+    <value>Du hast das Projekt verlassen.</value>
+  </data>
+  <data name="Project_Delete_Title" xml:space="preserve">
+    <value>Projekt löschen</value>
+  </data>
+  <data name="Project_Delete_Confirm" xml:space="preserve">
+    <value>„{0}“ mit seinem Verlauf löschen? Nachbauten bleiben erhalten.</value>
+  </data>
+  <data name="Project_Deleted" xml:space="preserve">
+    <value>„{0}“ wurde gelöscht.</value>
+  </data>
+  <data name="Project_Form_TitleNew" xml:space="preserve">
+    <value>Neues Projekt</value>
+  </data>
+  <data name="Project_Form_TitleEdit" xml:space="preserve">
+    <value>Projekt bearbeiten</value>
+  </data>
+  <data name="Project_Form_TitleRebuild" xml:space="preserve">
+    <value>Projekt nachbauen</value>
+  </data>
+  <data name="Project_Field_Title" xml:space="preserve">
+    <value>Titel</value>
+  </data>
+  <data name="Project_Field_Content" xml:space="preserve">
+    <value>Dokumentation</value>
+  </data>
+  <data name="Project_Field_ContentHelp" xml:space="preserve">
+    <value>Beschreibe, wie du das Projekt gebaut hast. Bilder und Dateien werden nicht unterstützt.</value>
+  </data>
+  <data name="Project_Visibility_SignedIn" xml:space="preserve">
+    <value>Alle angemeldeten Nutzer</value>
+  </data>
+  <data name="Project_Visibility_Public" xml:space="preserve">
+    <value>Öffentlich</value>
+  </data>
+  <data name="Project_Visibility_Public_Help" xml:space="preserve">
+    <value>auch nicht angemeldete Besucher</value>
+  </data>
+  <data name="Project_Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Project_Form_Saved" xml:space="preserve">
+    <value>Projekt gespeichert.</value>
+  </data>
+  <data name="Project_Form_HasErrors" xml:space="preserve">
+    <value>Bitte korrigiere die markierten Felder.</value>
+  </data>
+  <data name="Project_Anonymous" xml:space="preserve">
+    <value>anonym</value>
+  </data>
+  <data name="Project_History_Title" xml:space="preserve">
+    <value>Verlauf</value>
+  </data>
+  <data name="Project_History_TitleOf" xml:space="preserve">
+    <value>Verlauf von {0}</value>
+  </data>
+  <data name="Project_History_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Project_History_Time" xml:space="preserve">
+    <value>Zeit</value>
+  </data>
+  <data name="Project_History_Author" xml:space="preserve">
+    <value>Autor</value>
+  </data>
+  <data name="Project_History_Restore" xml:space="preserve">
+    <value>Wiederherstellen</value>
+  </data>
+  <data name="Project_History_RestoreConfirm" xml:space="preserve">
+    <value>Version {0} wiederherstellen? Sie wird als neue Version gespeichert.</value>
+  </data>
+  <data name="Project_History_Restored" xml:space="preserve">
+    <value>Version {0} wurde wiederhergestellt.</value>
+  </data>
+  <data name="Project_History_VersionBy" xml:space="preserve">
+    <value>Version {0}, {1}, von {2}</value>
+  </data>
+  <data name="Project_History_VersionNotFound" xml:space="preserve">
+    <value>Version nicht gefunden.</value>
+  </data>
+  <data name="Project_Issue_TitleRequired" xml:space="preserve">
+    <value>Der Titel ist erforderlich.</value>
+  </data>
+  <data name="Project_Issue_TitleTooLong" xml:space="preserve">
+    <value>Der Titel darf höchstens 200 Zeichen haben.</value>
+  </data>
+  <data name="Project_Issue_ContentTooLong" xml:space="preserve">
+    <value>Die Dokumentation ist zu lang.</value>
+  </data>
+  <data name="Project_Issue_ItemNameRequired" xml:space="preserve">
+    <value>Der Name ist erforderlich.</value>
+  </data>
+  <data name="Project_Issue_ItemNameTooLong" xml:space="preserve">
+    <value>Der Name darf höchstens 200 Zeichen haben.</value>
+  </data>
+  <data name="Project_Issue_ItemDescriptionTooLong" xml:space="preserve">
+    <value>Die Beschreibung darf höchstens 1.000 Zeichen haben.</value>
+  </data>
+  <data name="Project_Issue_ItemCountInvalid" xml:space="preserve">
+    <value>Gib eine ganze Zahl von 1 bis 100.000 ein.</value>
+  </data>
+  <data name="Project_Issue_ItemUrlInvalid" xml:space="preserve">
+    <value>Gib eine Webadresse ein, die mit http:// oder https:// beginnt.</value>
+  </data>
+  <data name="Project_Issue_ChangedMeanwhile" xml:space="preserve">
+    <value>Die Seite wurde in der Zwischenzeit geändert. Lade sie neu und gib deine Änderungen erneut ein.</value>
+  </data>
+  <data name="Project_Issue_AlreadyMember" xml:space="preserve">
+    <value>Dieser Nutzer ist bereits Mitglied.</value>
+  </data>
+  <data name="Project_Issue_NotMember" xml:space="preserve">
+    <value>Dieser Nutzer ist kein Mitglied.</value>
+  </data>
+  <data name="Project_Issue_UserNotFound" xml:space="preserve">
+    <value>Nutzer nicht gefunden.</value>
+  </data>
+  <data name="Project_Issue_NotFound" xml:space="preserve">
+    <value>Projekt nicht gefunden.</value>
+  </data>
+  <data name="Project_Issue_NotAllowed" xml:space="preserve">
+    <value>Du darfst dieses Projekt nicht ändern.</value>
+  </data>
 </root>

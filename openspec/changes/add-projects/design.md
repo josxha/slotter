@@ -20,7 +20,7 @@
 ## Decisions
 
 ### Shared formatted-text components
-`WikiContentEditor` and `WikiHtml` are renamed to `FormattedTextEditor` and `FormattedHtml` (in `Components/Shared` and `Slotter/Text`) and used by both features. Alternative: a copy per feature; rejected because the allowlist must stay identical (the spec refers to the wiki's formatting rules).
+Projects use `WikiContentEditor` and `WikiHtml` of the wiki as they are. Alternative: a copy per feature; rejected because the allowlist must stay identical (the spec refers to the wiki's formatting rules). Renaming them to neutral names is left for a later refactoring, so this change does not conflict with the open wiki change.
 
 ### Data model
 - `Project`: Id, Title, Content, PlainText, Visibility (`Public`, `SignedIn`), OriginalId (nullable, foreign key to `Project` with `ON DELETE SET NULL`), Revision, CreatedAt, UpdatedAt.
@@ -36,7 +36,7 @@
 `/projects/{id}/rebuild` opens the form with title, content and items of the original; saving creates a new project with `OriginalId` and the creator as member in one transaction. Rebuilds of rebuilds keep only the direct original.
 
 ### Projects without members and account deletion
-Members are only rows in `ProjectMember`; a project without rows shows no members. Account deletion removes memberships through the cascade on `UserId` and clears version authors through `SET NULL`, so no `IUserDeletionParticipant` is needed. The event log keeps the user names it recorded, as for other features. Deleting a project sets `OriginalId` of its rebuilds to null through the foreign key.
+Members are only rows in `ProjectMember`; a project without rows shows no members. `ProjectDeletionParticipant` removes the memberships and version authors of a deleted account and removes all version authors of projects left without members. The event log keeps the user names it recorded, as for other features. Deleting a project sets `OriginalId` of its rebuilds to null through the foreign key.
 
 ### Search and list
 Case-insensitive `ILIKE` over title and `PlainText`, filtered by readability, ordered by `UpdatedAt` descending, paged with MudTable server data.

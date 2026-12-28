@@ -97,6 +97,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Slotter.Wiki.WikiPageVersion> WikiPageVersions => Set<Slotter.Wiki.WikiPageVersion>();
 
+    public DbSet<Slotter.Projects.Project> Projects => Set<Slotter.Projects.Project>();
+
+    public DbSet<Slotter.Projects.ProjectMember> ProjectMembers => Set<Slotter.Projects.ProjectMember>();
+
+    public DbSet<Slotter.Projects.ProjectVersion> ProjectVersions => Set<Slotter.Projects.ProjectVersion>();
+
     public DbSet<Slotter.Payments.Payment> Payments => Set<Slotter.Payments.Payment>();
 
     public DbSet<Slotter.Email.EmailTemplate> EmailTemplates => Set<Slotter.Email.EmailTemplate>();
@@ -354,6 +360,49 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(v => v.Content).IsRequired();
             e.HasIndex(v => new { v.PageId, v.Number }).IsUnique();
             // The version stays when the account is deleted and shows "deleted user".
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.AuthorId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<Slotter.Projects.Project>(e =>
+        {
+            e.ToTable("Projects");
+            e.Property(p => p.Title).HasMaxLength(Slotter.Projects.Project.TitleMaxLength).IsRequired();
+            e.Property(p => p.Content).IsRequired();
+            e.Property(p => p.PlainText).IsRequired();
+            e.Property(p => p.Visibility).HasConversion<string>().HasMaxLength(16);
+            // Rebuilds stay when their original is deleted and lose the link.
+            e.HasOne<Slotter.Projects.Project>().WithMany().HasForeignKey(p => p.OriginalId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(p => p.Items).WithOne().HasForeignKey(i => i.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(p => p.Members).WithOne().HasForeignKey(m => m.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany<Slotter.Projects.ProjectVersion>().WithOne().HasForeignKey(v => v.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(p => p.UpdatedAt);
+        });
+
+        builder.Entity<Slotter.Projects.ProjectItem>(e =>
+        {
+            e.ToTable("ProjectItems");
+            e.Property(i => i.Name).HasMaxLength(Slotter.Projects.ProjectItem.NameMaxLength).IsRequired();
+            e.Property(i => i.Description).HasMaxLength(Slotter.Projects.ProjectItem.DescriptionMaxLength);
+            e.Property(i => i.Url).HasMaxLength(Slotter.Projects.ProjectItem.UrlMaxLength);
+            e.HasIndex(i => new { i.ProjectId, i.Position });
+        });
+
+        builder.Entity<Slotter.Projects.ProjectMember>(e =>
+        {
+            e.ToTable("ProjectMembers");
+            e.HasKey(m => new { m.ProjectId, m.UserId });
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Slotter.Projects.ProjectVersion>(e =>
+        {
+            e.ToTable("ProjectVersions");
+            e.Property(v => v.Title).HasMaxLength(Slotter.Projects.Project.TitleMaxLength).IsRequired();
+            e.Property(v => v.Content).IsRequired();
+            e.Property(v => v.Items).HasConversion(JsonListConverter<Slotter.Projects.ProjectItemSnapshot>(),
+                JsonListComparer<Slotter.Projects.ProjectItemSnapshot>()).HasColumnType("jsonb").IsRequired();
+            e.HasIndex(v => new { v.ProjectId, v.Number }).IsUnique();
+            // The version stays when the account is deleted and shows "anonymous".
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.AuthorId).OnDelete(DeleteBehavior.SetNull);
         });
 

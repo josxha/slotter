@@ -33,5 +33,5 @@ Out of scope: images and file uploads, comments, export and print, email to adde
 - New tables for project pages, bill of materials items, members and versions; one EF Core migration.
 - New permissions in a new category "Projects", navigation entry, event types, resx strings (en, de).
 - Backup format version increases.
-- Memberships removed by cascade on account deletion; data inventory in `docs/get-started/privacy.md`.
+- `IUserDeletionParticipant` for memberships and version authors; data inventory in `docs/get-started/privacy.md`.
 - New feature page `docs/features/projects.md`; README, `docs/index.md` and `docs/features/index.md` feature lists.
