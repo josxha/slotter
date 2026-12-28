@@ -7156,7 +7156,7 @@ für diese Veranstaltung ist ein Platz frei geworden. Du kannst dich auf der Ver
     <value>storniert, nicht rechtzeitig bezahlt</value>
   </data>
   <data name="Payment_Filter_Awaiting" xml:space="preserve">
-    <value>Zahlung ausstehend</value>
+    <value>wartet auf Zahlung</value>
   </data>
   <data name="Email_BookingConfirmed_Subject" xml:space="preserve">
     <value>Buchung bestätigt: {Interval}</value>

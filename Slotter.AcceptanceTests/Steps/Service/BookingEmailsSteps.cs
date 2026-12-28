@@ -41,7 +41,8 @@ public sealed class BookingEmailsSteps(SlotterDriver driver, ServiceSteps servic
     {
         await UserAsync(userName);
         await UserAsync(actor ?? userName);
-        var resourceId = await driver.CreateResourceAsync(resource);
+        // Free, so the booking is confirmed when saved and gets reminders (payment-confirmation).
+        var resourceId = await driver.CreateResourceAsync(resource, configure: r => r.Price = 0m);
         var request = new BookingRequest(driver.User(userName).Id, start, end, resourceId, values ?? [], SendReminder: reminder);
         _result = await driver.WithAsync<BookingService, BookingResult>(s => s.CreateAsync(driver.Principal(actor ?? userName), request));
         Assert.True(_result.Succeeded, string.Join(", ", _result.Problems));

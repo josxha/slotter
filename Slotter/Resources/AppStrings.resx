@@ -7156,7 +7156,7 @@ a place became free for this event. You can register on the event page.
     <value>cancelled, not paid in time</value>
   </data>
   <data name="Payment_Filter_Awaiting" xml:space="preserve">
-    <value>Awaiting payment</value>
+    <value>awaiting payment</value>
   </data>
   <data name="Email_BookingConfirmed_Subject" xml:space="preserve">
     <value>Booking confirmed: {Interval}</value>

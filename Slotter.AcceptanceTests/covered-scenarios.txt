@@ -374,6 +374,7 @@ booking-ui: Duration steps
 booking-ui: Event booking in all bookings
 booking-ui: Extend a running booking
 booking-ui: Filter by resource
+booking-ui: Filter awaiting payment
 booking-ui: Filter not paid
 booking-ui: Foreign booking
 booking-ui: Free interval

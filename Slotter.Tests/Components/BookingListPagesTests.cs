@@ -67,7 +67,7 @@ public sealed class BookingListPagesTests : PageTestContext
         await SelectAsync(page, "Payment", "not paid");
         page.WaitForAssertion(() => Assert.Equal([_unpaid], PaymentColumn(page).Keys));
 
-        await SelectAsync(page, "Payment", "Awaiting payment");
+        await SelectAsync(page, "Payment", "awaiting payment");
         page.WaitForAssertion(() => Assert.Equal([_unpaid], PaymentColumn(page).Keys));
 
         await SelectAsync(page, "Payment", "all");
