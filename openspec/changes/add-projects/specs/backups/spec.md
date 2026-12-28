@@ -28,9 +28,9 @@ A backup SHALL hold one or more of these sections: resources (with groups, optio
 - **THEN** "Laser cutter safety" exists there with both versions and the link to "Laser cutter"
 
 #### Scenario: Projects section
-- **GIVEN** the project "Laser-cut box" with members "jdoe" and "anna", two versions and its rebuild "Laser-cut box v2"
+- **GIVEN** the project "Laser-cut box" with members "jdoe" and "anna", one bill of materials item, two versions and its rebuild "Laser-cut box v2"
 - **WHEN** a backup of the section projects is restored on another system
-- **THEN** "Laser-cut box" exists there with both members, both versions and "Laser-cut box v2" is its rebuild
+- **THEN** "Laser-cut box" exists there with both members, the item, both versions and "Laser-cut box v2" is its rebuild
 
 ### Requirement: Section dependencies
 Selecting a section SHALL also select the sections its records refer to: resources need roles; users need roles; budgets need users; bookings need users, resources and budgets; blocks need resources; events need users, resources and budgets; announcements need roles; wiki needs roles, users and resources; projects need users. This SHALL apply when creating and when restoring.

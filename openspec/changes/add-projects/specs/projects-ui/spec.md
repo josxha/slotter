@@ -26,12 +26,17 @@ The page `/projects` SHALL list the project pages the viewer may read with title
 - **THEN** "New project" is not offered
 
 ### Requirement: Project page
-The page `/projects/{id}` SHALL show the title, the members (or that the project has no members), the content, the date of the last change, the original if it is a rebuild, and its rebuilds. A signed-in user who may not read the page SHALL get a "page not found" notice, as for an unknown id; a visitor who is not signed in SHALL get the sign-in page.
+The page `/projects/{id}` SHALL show the title, the members (or that the project has no members), the content, the bill of materials with name, description, count and web link, the date of the last change, the original if it is a rebuild, and its rebuilds. A signed-in user who may not read the page SHALL get a "page not found" notice, as for an unknown id; a visitor who is not signed in SHALL get the sign-in page.
 
 #### Scenario: Rebuilds listed
 - **GIVEN** the public project "Laser-cut box" and its public rebuild "Laser-cut box v2"
 - **WHEN** "jdoe" opens the project page "Laser-cut box"
 - **THEN** a link to "Laser-cut box v2" is shown
+
+#### Scenario: Bill of materials shown
+- **GIVEN** the public project "Laser-cut box" with the item "Plywood 3 mm", count 2 and web link `https://example.org/plywood`
+- **WHEN** "jdoe" opens the project page "Laser-cut box"
+- **THEN** "Plywood 3 mm" is shown with count 2 and a link to `https://example.org/plywood`
 
 ### Requirement: Project page actions
 Users who may change the project page SHALL be offered edit, members, history and delete; delete SHALL ask for confirmation. Holders of "Create projects" SHALL be offered "Rebuild".
@@ -42,7 +47,7 @@ Users who may change the project page SHALL be offered edit, members, history an
 - **THEN** no edit action is offered
 
 ### Requirement: Project form
-The form at `/projects/new`, `/projects/{id}/edit` and `/projects/{id}/rebuild` SHALL offer title, visibility and the content with the editor of wiki pages. A rebuild form SHALL start with the original's title and content and name the original. Errors SHALL be shown at the field and nothing SHALL be saved while errors exist. After saving, the project page SHALL open.
+The form at `/projects/new`, `/projects/{id}/edit` and `/projects/{id}/rebuild` SHALL offer title, visibility, the content with the editor of wiki pages and the bill of materials, where items can be added, changed, moved and removed. A rebuild form SHALL start with the original's title, content and bill of materials and name the original. Errors SHALL be shown at the field and nothing SHALL be saved while errors exist. After saving, the project page SHALL open.
 
 #### Scenario: Save
 - **GIVEN** "jdoe" holds "Create projects"
@@ -64,7 +69,7 @@ Members and holders of "Moderate projects" SHALL add members with a user field a
 - **THEN** "anna" is shown as member
 
 ### Requirement: Project history
-The page `/projects/{id}/history` SHALL list the versions newest first with time and author, for everyone who may read the project page. Opening a version SHALL show its title and content. Users who may change the page SHALL be offered "Restore" for each older version, which SHALL ask for confirmation.
+The page `/projects/{id}/history` SHALL list the versions newest first with time and author, for everyone who may read the project page. Opening a version SHALL show its title, content and bill of materials. Users who may change the page SHALL be offered "Restore" for each older version, which SHALL ask for confirmation.
 
 #### Scenario: History listed
 - **GIVEN** the public project "Laser-cut box" with versions by "jdoe" and "anna", "anna" last

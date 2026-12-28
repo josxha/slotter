@@ -4,7 +4,7 @@
 
 ## 2. Domain and data
 
-- [ ] 2.1 Add `Project`, `ProjectMember`, `ProjectVersion`, visibility enum and `ProjectRules` (read, edit, projects without members, validation); verified by `ProjectRulesTests`
+- [ ] 2.1 Add `Project`, `ProjectItem`, `ProjectMember`, `ProjectVersion`, visibility enum and `ProjectRules` (read, edit, projects without members, validation of project and items); verified by `ProjectRulesTests`
 - [ ] 2.2 Add DbContext mappings and the EF Core migration `AddProjects`; verified by a full `dotnet test Slotter.Tests` run
 - [ ] 2.3 Add permissions `CreateProjects`, `ModerateProjects` in category `Projects` with resx keys; verified by `RoleRulesTests` and the access-control fixture
 - [ ] 2.4 Add `ProjectService`: create, rebuild, update with revision check and versions, restore, delete, add/remove/leave member, search with "only mine", rebuilds and original; event recording; verified by `ProjectServiceTests`
@@ -13,8 +13,8 @@
 ## 3. UI
 
 - [ ] 3.1 Add `/projects` list with search, "Only my projects", rebuild mark and "New project"; verified by `ProjectPagesTests` (bUnit)
-- [ ] 3.2 Add `/projects/{id}` page with members, original, rebuilds, actions and delete confirmation; verified by `ProjectPagesTests`
-- [ ] 3.3 Add form for new, edit and rebuild with `FormattedTextEditor`; verified by `ProjectPagesTests`
+- [ ] 3.2 Add `/projects/{id}` page with members, bill of materials, original, rebuilds, actions and delete confirmation; verified by `ProjectPagesTests`
+- [ ] 3.3 Add form for new, edit and rebuild with `FormattedTextEditor` and the bill of materials (add, edit, move, remove items); verified by `ProjectPagesTests`
 - [ ] 3.4 Add `/projects/{id}/history` with version view and restore confirmation; verified by `ProjectPagesTests`
 - [ ] 3.5 Add member management (user field, remove with confirmation, leave); verified by `ProjectPagesTests`
 - [ ] 3.6 Add the navigation entry and resx strings (en, de); verified by `ProjectPagesTests` and the German-labels scenario

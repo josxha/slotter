@@ -9,7 +9,7 @@ The permission catalog SHALL contain "Create projects" and "Moderate projects" i
 - **THEN** the creation is rejected
 
 ### Requirement: Project data
-A project page SHALL have a title (required, at most 200 characters after trimming), formatted content (at most 200,000 characters), a visibility and zero or more members. Titles need not be unique. Content SHALL follow the content formatting rules of wiki pages; other markup SHALL be removed when a page is saved.
+A project page SHALL have a title (required, at most 200 characters after trimming), formatted content (at most 200,000 characters), a visibility, a bill of materials and zero or more members. Titles need not be unique. Content SHALL follow the content formatting rules of wiki pages; other markup SHALL be removed when a page is saved.
 
 #### Scenario: Missing title
 - **WHEN** a user saves a project page without title
@@ -18,6 +18,21 @@ A project page SHALL have a title (required, at most 200 characters after trimmi
 #### Scenario: Script removed
 - **WHEN** a project page whose content contains a script element and a bold "Sand the edges" is saved
 - **THEN** the stored content contains the bold "Sand the edges" and no script
+
+### Requirement: Bill of materials
+The bill of materials SHALL be an ordered list of items. Each item SHALL have a name (required, at most 200 characters after trimming), a description (optional, at most 1,000 characters), a count (whole number from 1 to 100,000, default 1) and a web link (optional, an absolute `http` or `https` URL, at most 2,000 characters). The order SHALL be kept as entered.
+
+#### Scenario: Item saved
+- **WHEN** "jdoe" saves the project "Laser-cut box" with the item "Plywood 3 mm", count 2 and web link `https://example.org/plywood`
+- **THEN** the bill of materials of "Laser-cut box" contains "Plywood 3 mm" with count 2 and web link `https://example.org/plywood`
+
+#### Scenario: Invalid web link
+- **WHEN** "jdoe" saves a project with an item whose web link is `javascript:alert(1)`
+- **THEN** the save is rejected with a message at the web link
+
+#### Scenario: Item without name
+- **WHEN** "jdoe" saves a project with an item without name
+- **THEN** the save is rejected with the message that the name is required
 
 ### Requirement: Project visibility
 The visibility SHALL be "Public" (also visitors who are not signed in) or "All signed-in users", default "All signed-in users". Members and holders of "Moderate projects" SHALL read every project page.
@@ -55,7 +70,7 @@ Removing the last member, also by leaving, SHALL keep the project page without m
 - **THEN** "Laser-cut box" exists without members
 
 ### Requirement: Rebuild a project
-A user holding "Create projects" who may read a project page SHALL be able to create a rebuild of it. A rebuild SHALL be a project page of its own whose creator is its first member; it SHALL start with the title and content of the original and link to the original. A rebuild MAY itself be rebuilt.
+A user holding "Create projects" who may read a project page SHALL be able to create a rebuild of it. A rebuild SHALL be a project page of its own whose creator is its first member; it SHALL start with the title, content and bill of materials of the original and link to the original. A rebuild MAY itself be rebuilt.
 
 #### Scenario: Rebuild
 - **GIVEN** the public project "Laser-cut box" with member "jdoe" and content "Cut from 3 mm plywood"
@@ -91,7 +106,7 @@ A search SHALL find the project pages the user may read whose title or text cont
 - **THEN** the result is "Printed enclosure"
 
 ### Requirement: Project versions
-Each save that creates a project page or changes its title or content SHALL keep a version with title, content, author and time. A rebuild SHALL start with one version by its creator. Versions SHALL be kept until the page is deleted.
+Each save that creates a project page or changes its title, content or bill of materials SHALL keep a version with title, content, bill of materials, author and time. A rebuild SHALL start with one version by its creator. Versions SHALL be kept until the page is deleted.
 
 #### Scenario: Version on change
 - **GIVEN** the project "Laser-cut box" with one version
@@ -104,7 +119,7 @@ Each save that creates a project page or changes its title or content SHALL keep
 - **THEN** the project has one version
 
 ### Requirement: Restore a project version
-Users who may change a project page SHALL restore an older version. Restoring SHALL set title and content to those of the version and keep this as a new version by the restoring user.
+Users who may change a project page SHALL restore an older version. Restoring SHALL set title, content and bill of materials to those of the version and keep this as a new version by the restoring user.
 
 #### Scenario: Restore
 - **GIVEN** the project "Laser-cut box" whose first version contains "plywood" and whose current content does not
