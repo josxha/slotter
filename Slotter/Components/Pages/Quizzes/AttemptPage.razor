@@ -1,0 +1,245 @@
+@page "/quizzes/{QuizId:int}/attempts/{Id:int}"
+@attribute [Authorize]
+@inject QuizService Service
+@inject Slotter.Events.EventRegistrationService Registrations
+@inject IDialogService Dialogs
+@inject StatusMessages Status
+@inject LocalClock Clock
+
+<AppPageTitle Title="@(attempt?.QuizName ?? L["Quiz_List_Title"])"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="@QuizLink" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@(attempt?.QuizName ?? L["Quiz_List_Title"])</MudText>
+</MudStack>
+<StatusArea/>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Quiz_Attempt_NotFound"]</MudAlert>
+}
+else if (attempt is not null)
+{
+    <MudStack Spacing="4">
+        @if (attempt.SubmittedAt is { } submitted)
+        {
+            <MudAlert Severity="@(attempt.Passed ? Severity.Success : Severity.Warning)" data-testid="attempt-result">
+                <MudText Typo="Typo.h6">@(attempt.Passed ? L["Quiz_Passed"] : L["Quiz_Failed"])</MudText>
+                <MudText>@L["Quiz_ScoreLine", QuizText.Percent(attempt.Score ?? 0), QuizText.Percent(attempt.PassMark)]</MudText>
+                @if (attempt.ValidUntil is { } until)
+                {
+                    <MudText>@L["Quiz_ValidUntil", Local(until)]</MudText>
+                }
+                @if (attempt.User is { } user)
+                {
+                    <MudText>@L["Quiz_AttemptOf", BookingPerson.Describe(user), Local(submitted)]</MudText>
+                }
+            </MudAlert>
+            @if (eventLink is { } link)
+            {
+                <div>
+                    <MudButton Href="@link.Href" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.ArrowBack" data-testid="back-to-event">
+                        @L["Quiz_BackToEvent", link.Name]
+                    </MudButton>
+                </div>
+            }
+        }
+        else if (attempt.User is { } openUser)
+        {
+            <MudAlert Severity="Severity.Info">@L["Quiz_AttemptOpenOf", BookingPerson.Describe(openUser), Local(attempt.StartedAt)]</MudAlert>
+        }
+
+        @for (var i = 0; i < attempt.Questions.Count; i++)
+        {
+            var index = i;
+            var question = attempt.Questions[index];
+            <MudPaper Class="pa-4" Outlined="true" data-testid="question">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-2">
+                    <MudText Typo="Typo.subtitle2" Class="flex-grow-1">@L["Quiz_QuestionNumber", index + 1, attempt.Questions.Count]</MudText>
+                    @if (question.Correct is { } correct)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="@(correct ? Color.Success : Color.Error)" data-testid="question-result">
+                            @(correct ? L["Quiz_Correct"] : L["Quiz_Wrong"])
+                        </MudChip>
+                    }
+                </MudStack>
+                <MudText Class="mb-2 break-words" Style="white-space: pre-line">@question.Text</MudText>
+                @switch (question.Type)
+                {
+                    case QuizQuestionType.SingleChoice:
+                        <MudRadioGroup T="int" Value="@(answers[index] is [var chosen] ? chosen : -1)" ValueChanged="@(v => AnswerAsync(index, [v]))"
+                                       Disabled="ReadOnly">
+                            <MudStack Spacing="0">
+                                @for (var p = 0; p < question.Parts.Count; p++)
+                                {
+                                    var part = p;
+                                    <MudRadio T="int" Value="part" Color="Color.Primary" data-testid="option">@question.Parts[part]</MudRadio>
+                                }
+                            </MudStack>
+                        </MudRadioGroup>
+                        break;
+                    case QuizQuestionType.MultipleChoice:
+                        <MudStack Spacing="0">
+                            @for (var p = 0; p < question.Parts.Count; p++)
+                            {
+                                var part = p;
+                                <MudCheckBox T="bool" Value="@(answers[index]?.Contains(part) == true)" ValueChanged="@(on => ToggleAsync(index, part, on))"
+                                             Label="@question.Parts[part]" Color="Color.Primary" Disabled="ReadOnly" data-testid="option"/>
+                            }
+                        </MudStack>
+                        break;
+                    case QuizQuestionType.Ordering:
+                        <MudText Typo="Typo.body2" Class="mb-2">@L["Quiz_OrderingAnswerHelp"]</MudText>
+                        <OrderList Order="orders[index]" Text="@(v => question.Parts[v])" Disabled="ReadOnly" TestId="order-item"
+                                   Changed="@(() => AnswerAsync(index, orders[index].ToList()))"/>
+                        break;
+                    case QuizQuestionType.Dropdown:
+                        <MudStack Spacing="2">
+                            @for (var p = 0; p < question.Parts.Count; p++)
+                            {
+                                var part = p;
+                                <MudSelect T="int" Value="@ChoiceOf(index, part)" ValueChanged="@(v => ChooseAsync(index, part, v))" Label="@question.Parts[part]"
+                                           Disabled="ReadOnly" Dense="true" data-testid="item-choice">
+                                    <MudSelectItem T="int" Value="-1">@L["Quiz_NoChoice"]</MudSelectItem>
+                                    @for (var c = 0; c < question.Choices.Count; c++)
+                                    {
+                                        var choice = c;
+                                        <MudSelectItem T="int" Value="choice">@question.Choices[choice]</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            }
+                        </MudStack>
+                        break;
+                }
+                @if (question.Solution is { } solution)
+                {
+                    <MudText Typo="Typo.body2" Class="mt-3" data-testid="solution"><b>@L["Quiz_Solution"]:</b> @SolutionText(question, solution)</MudText>
+                }
+            </MudPaper>
+        }
+
+        @if (!ReadOnly)
+        {
+            <div>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SubmitAsync" Disabled="busy" data-testid="submit-quiz">@L["Quiz_Submit"]</MudButton>
+            </div>
+        }
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int QuizId { get; set; }
+
+    [Parameter] public int Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "event")] public int? Event { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private AttemptView? attempt;
+    private List<List<int>?> answers = [];
+    private List<List<int>> orders = [];
+    private (string Href, string Name)? eventLink;
+    private bool notFound;
+    private bool busy;
+    private bool ownOpen;
+
+    /// <summary>Answers can only be changed by the taker while the attempt is open.</summary>
+    private bool ReadOnly => !ownOpen;
+
+    private string QuizLink => $"quizzes/{QuizId}" + (Event is { } e ? $"?event={e}" : "");
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var user = (await AuthState).User;
+        attempt = await Service.GetAttemptAsync(user, Id);
+        notFound = attempt is null || attempt.QuizId != QuizId;
+        if (notFound || attempt is null)
+        {
+            attempt = null;
+            return;
+        }
+
+        ownOpen = attempt.SubmittedAt is null && attempt.User is null;
+        answers = attempt.Questions.Select(q => q.Answer?.ToList()).ToList();
+        orders = attempt.Questions.Select(q => q.Answer?.ToList() ?? Enumerable.Range(0, q.Parts.Count).ToList()).ToList();
+        eventLink = await QuizPage.EventLinkAsync(Registrations, user, Event, QuizId);
+    }
+
+    private string Local(DateTime utc) => Clock.ToLocal(utc).ToString("g", CultureInfo.CurrentCulture);
+
+    private int ChoiceOf(int index, int part) => answers[index] is { } list && part < list.Count ? list[part] : -1;
+
+    private Task ToggleAsync(int index, int part, bool on)
+    {
+        var list = answers[index]?.Where(p => p != part).ToList() ?? [];
+        if (on)
+        {
+            list.Add(part);
+            list.Sort();
+        }
+
+        return AnswerAsync(index, list.Count == 0 ? null : list);
+    }
+
+    private Task ChooseAsync(int index, int part, int choice)
+    {
+        var list = answers[index] ?? Enumerable.Repeat(-1, attempt!.Questions[index].Parts.Count).ToList();
+        list = list.ToList();
+        list[part] = choice;
+        return AnswerAsync(index, list.All(c => c < 0) ? null : list);
+    }
+
+    private async Task AnswerAsync(int index, List<int>? answer)
+    {
+        if (ReadOnly)
+        {
+            return;
+        }
+
+        answers[index] = answer;
+        if (!await Service.SaveAnswerAsync((await AuthState).User, Id, index, answer))
+        {
+            Status.Show(StatusMessages.PageArea, StatusMessage.Error(L["Quiz_AnswerNotSaved"]));
+            await LoadAsync();
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        var unanswered = attempt!.Questions.Select((q, i) => (q, i))
+            .Where(x => !QuizAttemptRules.IsAnswered(x.q.Type, answers[x.i], x.q.Parts.Count)).Select(x => x.i + 1).ToList();
+        var message = unanswered.Count == 0
+            ? L["Quiz_Submit_Confirm"]
+            : L["Quiz_Submit_ConfirmUnanswered", string.Join(", ", unanswered)];
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["Quiz_Submit"], message, yesText: L["Quiz_Submit"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            if (!await Service.SubmitAsync((await AuthState).User, Id))
+            {
+                Status.Show(StatusMessages.PageArea, StatusMessage.Error(L["Quiz_AnswerNotSaved"]));
+            }
+
+            await LoadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private string SolutionText(AttemptQuestionView question, IReadOnlyList<int> solution) => question.Type switch
+    {
+        QuizQuestionType.Ordering => string.Join(" → ", solution.Select(i => question.Parts[i])),
+        QuizQuestionType.Dropdown => string.Join("; ", solution.Select((c, i) => $"{question.Parts[i]}: {(c >= 0 ? question.Choices[c] : "-")}")),
+        _ => string.Join(", ", solution.Select(i => question.Parts[i])),
+    };
+}

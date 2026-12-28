@@ -20,7 +20,7 @@ namespace Slotter.AcceptanceTests.Steps.Service;
 /// </summary>
 [Binding]
 [Scope(Feature = "event-registration")]
-public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps service)
+public sealed partial class EventRegistrationSteps(SlotterDriver driver, ServiceSteps service, QuizData quizzes)
 {
     private const string Introduction = "Laser cutter introduction";
     private int? _event;
@@ -259,6 +259,7 @@ public sealed class EventRegistrationSteps(SlotterDriver driver, ServiceSteps se
     {
         "not found" => RegistrationProblemCode.NotFound,
         "registration closed" => RegistrationProblemCode.Closed,
+        "quiz not passed" => RegistrationProblemCode.QuizNotPassed,
         _ => throw new ArgumentException(message),
     });
 

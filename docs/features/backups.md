@@ -6,7 +6,7 @@ Save the data of Slotter and restore all or part of it, for example after a mist
 
 ## Create and schedule
 
-- Choose the sections to back up: roles, users, resources, budgets, blocks, events, bookings, announcements, the wiki, projects, customized email templates and the event log. Sections that others depend on are included, e.g. bookings include users and resources.
+- Choose the sections to back up: roles, users, resources, budgets, blocks, events, bookings, announcements, the wiki, projects, quizzes, customized email templates and the event log. Sections that others depend on are included, e.g. bookings include users and resources.
 - Create a backup now, or set a schedule (every few hours, daily or weekly) and how many backups to keep.
 - Optionally leave out passwords, sign-in links and calendar subscription links.
 

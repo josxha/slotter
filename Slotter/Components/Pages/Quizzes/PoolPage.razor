@@ -1,0 +1,157 @@
+@page "/quizzes/pools/new"
+@page "/quizzes/pools/{Id:int}"
+@attribute [Authorize(Policy = Permissions.ManageQuizzes)]
+@inject QuizService Service
+@inject IDialogService Dialogs
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+
+<AppPageTitle Title="@(Id is null ? L["Quiz_Pools_New"] : savedName ?? L["Quiz_Pools_Title"])"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="quizzes/pools" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@(Id is null ? L["Quiz_Pools_New"] : savedName)</MudText>
+</MudStack>
+<StatusArea/>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Quiz_Pool_NotFound"]</MudAlert>
+}
+else
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Start" Wrap="Wrap.Wrap">
+                <MudTextField @bind-Value="name" Label="@L["Quiz_Field_Name"]" Required="true" MaxLength="QuestionPool.NameMaxLength" Class="flex-grow-1"
+                              Style="min-width: 16rem" data-testid="pool-name" Error="@(errors.Count > 0)" ErrorText="@string.Join(" ", errors.Select(e => QuizText.Issue(e, L)))"/>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving" Class="mt-3" data-testid="save-pool">
+                    @L["Res_Form_Save"]
+                </MudButton>
+            </MudStack>
+        </MudPaper>
+
+        @if (pool is not null)
+        {
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-2">
+                    <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Quiz_Field_Questions"]</MudText>
+                    <MudButton Href="@($"quizzes/pools/{pool.Id}/questions/new")" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                               data-testid="new-question">@L["Quiz_Question_New"]</MudButton>
+                </MudStack>
+                @if (pool.Questions.Count == 0)
+                {
+                    <MudText>@L["Quiz_Questions_Empty"]</MudText>
+                }
+                else
+                {
+                    <div class="mb-2"><ListSearchField @bind-Value="search"/></div>
+                    <MudDataGrid T="QuizQuestion" Items="pool.Questions" QuickFilter="Matches" SortMode="SortMode.None" Hover="true" Dense="true" data-testid="questions">
+                        <Columns>
+                            <TemplateColumn Title="@L["Quiz_Field_Text"]">
+                                <CellTemplate>
+                                    <MudLink Href="@($"quizzes/pools/{pool.Id}/questions/{context.Item.Id}/edit")" Class="break-words">@context.Item.Text</MudLink>
+                                </CellTemplate>
+                            </TemplateColumn>
+                            <TemplateColumn Title="@L["Quiz_Field_Type"]">
+                                <CellTemplate>@QuizText.Type(context.Item.Type, L)</CellTemplate>
+                            </TemplateColumn>
+                            <TemplateColumn CellStyle="text-align: right; white-space: nowrap">
+                                <CellTemplate>
+                                    <CopyButton Href="@($"quizzes/pools/{pool.Id}/questions/new?copy={context.Item.Id}")"/>
+                                    <MudIconButton Href="@($"quizzes/pools/{pool.Id}/questions/{context.Item.Id}/edit")" Icon="@Icons.Material.Filled.Edit"
+                                                   aria-label="@L["Res_Edit"]" title="@L["Res_Edit"]" Size="Size.Small"/>
+                                    <MudIconButton OnClick="() => DeleteAsync(context.Item)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                                   aria-label="@L["Res_Delete"]" title="@L["Res_Delete"]" Size="Size.Small"/>
+                                </CellTemplate>
+                            </TemplateColumn>
+                        </Columns>
+                        <NoRecordsContent><MudText>@L["List_NoMatches"]</MudText></NoRecordsContent>
+                    </MudDataGrid>
+                }
+            </MudPaper>
+        }
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private QuestionPool? pool;
+    private string name = "";
+    private string? savedName;
+    private string? search;
+    private List<QuizIssue> errors = [];
+    private bool notFound;
+    private bool saving;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        errors = [];
+        if (Id is { } id)
+        {
+            await LoadAsync(id);
+        }
+        else
+        {
+            pool = null;
+            name = "";
+        }
+    }
+
+    private async Task LoadAsync(int id)
+    {
+        pool = await Service.GetPoolAsync((await AuthState).User, id);
+        notFound = pool is null;
+        name = pool?.Name ?? "";
+        savedName = pool?.Name;
+    }
+
+    private bool Matches(QuizQuestion q) => ListSearch.Matches(search, q.Text);
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var result = await Service.SavePoolAsync((await AuthState).User, Id ?? 0, name);
+            errors = result.Errors.ToList();
+            if (!result.Succeeded)
+            {
+                return;
+            }
+
+            if (Id is null)
+            {
+                Status.ShowOnNextPage(StatusMessage.Success(L["Quiz_Pool_Saved", name.Trim()]));
+                Navigation.NavigateTo($"quizzes/pools/{result.Id}");
+                return;
+            }
+
+            await LoadAsync(result.Id);
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Quiz_Pool_Saved", name]));
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task DeleteAsync(QuizQuestion question)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["Quiz_Question_Delete_Title"], L["Res_Delete_Confirm", question.Text],
+            yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteQuestionAsync((await AuthState).User, question.Id);
+        Status.Show(StatusMessages.PageArea, result.Succeeded
+            ? [StatusMessage.Success(L["Quiz_Question_Deleted"])]
+            : result.Errors.Select(e => StatusMessage.Error(QuizText.Issue(e, L))));
+        await LoadAsync(pool!.Id);
+    }
+}

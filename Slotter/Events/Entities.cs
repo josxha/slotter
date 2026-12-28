@@ -108,6 +108,9 @@ public class Event : ITranslatable
     public List<EventCompletionRole> CompletionRoles { get; set; } = [];
 
     public List<EventQuestion> Questions { get; set; } = [];
+
+    /// <summary>Quiz users must hold a valid pass of to register or join the waiting list; null = none. Only with registration on.</summary>
+    public int? RequiredQuizId { get; set; }
 }
 
 public enum EventRegistrationAccess

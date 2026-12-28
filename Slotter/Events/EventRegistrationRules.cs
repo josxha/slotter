@@ -48,6 +48,9 @@ public enum RegistrationProblemCode
     /// <summary>Refunding manual payments: none left.</summary>
     NothingToRefund,
 
+    /// <summary>The event requires a quiz and the user holds no valid pass of it.</summary>
+    QuizNotPassed,
+
     /// <summary>Payment details longer than <see cref="Payments.Payment.DetailsMaxLength"/>.</summary>
     PaymentDetailsTooLong,
 }

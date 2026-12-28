@@ -1,0 +1,104 @@
+@page "/quizzes"
+@attribute [Authorize(Policy = Permissions.ManageOrViewQuizzes)]
+@inject QuizService Service
+@inject IDialogService Dialogs
+@inject StatusMessages Status
+
+<AppPageTitle Title="@L["Quiz_List_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Quiz_List_Title"]</MudText>
+    @if (canManage)
+    {
+        <MudButton Href="quizzes/pools" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Inventory" data-testid="question-pools">
+            @L["Quiz_Pools_Title"]
+        </MudButton>
+        <MudButton Href="quizzes/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" data-testid="new-quiz">
+            @L["Quiz_List_New"]
+        </MudButton>
+    }
+</MudStack>
+<StatusArea/>
+<MudText Class="mb-4">@L["Quiz_List_Help"]</MudText>
+
+@if (items is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (items.Count == 0)
+{
+    <MudText>@L["Quiz_List_Empty"]</MudText>
+}
+else
+{
+    <div class="mb-2"><ListSearchField @bind-Value="search"/></div>
+    <MudDataGrid T="QuizSummary" Items="items" QuickFilter="Matches" SortMode="SortMode.None" Hover="true" Dense="true" data-testid="quizzes">
+        <Columns>
+            <TemplateColumn Title="@L["Quiz_Field_Name"]">
+                <CellTemplate><MudLink Href="@($"quizzes/{context.Item.Id}")">@context.Item.Name</MudLink></CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@L["Quiz_Field_Questions"]">
+                <CellTemplate>@context.Item.Questions</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@L["Quiz_Field_PassMark"]">
+                <CellTemplate>@QuizText.Percent(context.Item.PassMark)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="@L["Quiz_Field_ValidPasses"]">
+                <CellTemplate>@context.Item.ValidPasses</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn CellStyle="text-align: right; white-space: nowrap">
+                <CellTemplate>
+                    @if (canViewResults)
+                    {
+                        <MudButton Href="@($"quizzes/{context.Item.Id}/results")" Size="Size.Small" StartIcon="@Icons.Material.Filled.Assessment">@L["Quiz_Results"]</MudButton>
+                    }
+                    @if (canManage)
+                    {
+                        <MudIconButton Href="@($"quizzes/{context.Item.Id}/edit")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]"
+                                       title="@L["Res_Edit"]" Size="Size.Small"/>
+                        <MudIconButton OnClick="() => DeleteAsync(context.Item)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                       aria-label="@L["Res_Delete"]" title="@L["Res_Delete"]" Size="Size.Small"/>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <NoRecordsContent><MudText>@L["List_NoMatches"]</MudText></NoRecordsContent>
+    </MudDataGrid>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<QuizSummary>? items;
+    private string? search;
+    private bool canManage;
+    private bool canViewResults;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        canManage = await Service.MayManageAsync(user);
+        canViewResults = await Service.MayViewResultsAsync(user);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() => items = await Service.ListAsync((await AuthState).User);
+
+    private bool Matches(QuizSummary q) => ListSearch.Matches(search, q.Name);
+
+    private async Task DeleteAsync(QuizSummary quiz)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["Quiz_Delete_Title"], L["Quiz_Delete_Confirm", quiz.Name],
+            yesText: L["Res_Delete"], cancelText: L["Res_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, quiz.Id);
+        Status.Show(StatusMessages.PageArea, result.Succeeded
+            ? [StatusMessage.Success(L["Res_Deleted", quiz.Name])]
+            : result.Errors.Select(e => StatusMessage.Error(QuizText.Issue(e, L))));
+        await LoadAsync();
+    }
+}

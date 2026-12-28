@@ -1,0 +1,267 @@
+@page "/quizzes/pools/{PoolId:int}/questions/new"
+@page "/quizzes/pools/{PoolId:int}/questions/{Id:int}/edit"
+@attribute [Authorize(Policy = Permissions.ManageQuizzes)]
+@inject QuizService Service
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+
+<AppPageTitle Title="@Title"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="@PoolLink" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Res_Form_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@Title</MudText>
+</MudStack>
+<StatusArea/>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Quiz_Question_NotFound"]</MudAlert>
+}
+else if (loaded)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="text" Label="@L["Quiz_Field_Text"]" Required="true" Lines="2" Sizing="InputSizing.Auto" MaxLength="QuizQuestion.TextMaxLength"
+                              data-testid="question-text" Error="@HasError(QuizFields.Text)" ErrorText="@ErrorText(QuizFields.Text)"/>
+                <MudRadioGroup T="QuizQuestionType" @bind-Value="type" data-testid="question-type">
+                    @foreach (var value in Enum.GetValues<QuizQuestionType>())
+                    {
+                        <MudRadio Value="value" Color="Color.Primary">@QuizText.Type(value, L)</MudRadio>
+                    }
+                </MudRadioGroup>
+                <MudText Typo="Typo.body2">@L[$"Quiz_TypeHelp_{type}"]</MudText>
+            </MudStack>
+        </MudPaper>
+
+        @if (type == QuizQuestionType.Dropdown)
+        {
+            <MudPaper Class="pa-4" Outlined="true" data-testid="choices">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                    <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Quiz_Field_Choices"]</MudText>
+                    <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="() => choices.Add(new TextRow())" Disabled="@(choices.Count >= QuizQuestion.MaxParts)"
+                               data-testid="add-choice">@L["Quiz_AddChoice"]</MudButton>
+                </MudStack>
+                @for (var i = 0; i < choices.Count; i++)
+                {
+                    var index = i;
+                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Start">
+                        <MudTextField @bind-Value="choices[index].Text" Label="@L["Quiz_Choice", index + 1]" MaxLength="QuizQuestion.PartMaxLength" Class="flex-grow-1"
+                                      data-testid="choice-text" Error="@HasError(QuizFields.Choice(index))" ErrorText="@ErrorText(QuizFields.Choice(index))"/>
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" OnClick="() => RemoveChoice(index)" aria-label="@L["Quiz_RemoveChoice"]"
+                                       title="@L["Quiz_RemoveChoice"]" Class="mt-2"/>
+                    </MudStack>
+                }
+                @foreach (var message in Messages(QuizFields.Choices))
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
+                }
+            </MudPaper>
+        }
+
+        <MudPaper Class="pa-4" Outlined="true" data-testid="parts">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                <MudText Typo="Typo.h6" Class="flex-grow-1">@L[type is QuizQuestionType.Ordering or QuizQuestionType.Dropdown ? "Quiz_Field_Items" : "Quiz_Field_Options"]</MudText>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="() => parts.Add(new PartRow())" Disabled="@(parts.Count >= QuizQuestion.MaxParts)"
+                           data-testid="add-part">@L[type is QuizQuestionType.Ordering or QuizQuestionType.Dropdown ? "Quiz_AddItem" : "Quiz_AddOption"]</MudButton>
+            </MudStack>
+            @if (type == QuizQuestionType.Ordering)
+            {
+                <MudText Typo="Typo.body2" Class="mb-2">@L["Quiz_OrderingHelp"]</MudText>
+            }
+            @for (var i = 0; i < parts.Count; i++)
+            {
+                var index = i;
+                var part = parts[index];
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Start" Wrap="Wrap.Wrap" data-testid="part-row">
+                    @if (type == QuizQuestionType.SingleChoice)
+                    {
+                        <MudCheckBox T="bool" Value="part.Correct" ValueChanged="@(_ => SetSingleCorrect(index))" Color="Color.Success" Class="mt-2"
+                                     CheckedIcon="@Icons.Material.Filled.RadioButtonChecked" UncheckedIcon="@Icons.Material.Filled.RadioButtonUnchecked"
+                                     Label="@L["Quiz_Correct"]" data-testid="part-correct"/>
+                    }
+                    else if (type == QuizQuestionType.MultipleChoice)
+                    {
+                        <MudCheckBox T="bool" @bind-Value="part.Correct" Color="Color.Success" Class="mt-2" Label="@L["Quiz_Correct"]" data-testid="part-correct"/>
+                    }
+                    else if (type == QuizQuestionType.Ordering)
+                    {
+                        <MudText Class="mt-4" Style="min-width: 2rem">@(index + 1).</MudText>
+                    }
+                    <MudTextField @bind-Value="part.Text" Label="@PartLabel(index)" MaxLength="QuizQuestion.PartMaxLength" Class="flex-grow-1" Style="min-width: 12rem"
+                                  data-testid="part-text" Error="@HasError(QuizFields.Part(index))" ErrorText="@ErrorText(QuizFields.Part(index))"/>
+                    @if (type == QuizQuestionType.Dropdown)
+                    {
+                        <MudSelect T="int?" @bind-Value="part.Choice" Label="@L["Quiz_CorrectChoice"]" Style="min-width: 12rem" data-testid="part-choice">
+                            @for (var c = 0; c < choices.Count; c++)
+                            {
+                                var choice = c;
+                                <MudSelectItem T="int?" Value="choice">@(string.IsNullOrWhiteSpace(choices[choice].Text) ? L["Quiz_Choice", choice + 1] : choices[choice].Text)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    }
+                    @if (type == QuizQuestionType.Ordering)
+                    {
+                        <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Disabled="@(index == 0)" OnClick="() => Move(index, index - 1)"
+                                       aria-label="@L["Quiz_MoveUp", part.Text]" title="@L["Quiz_MoveUp", part.Text]" Class="mt-2"/>
+                        <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" Disabled="@(index == parts.Count - 1)" OnClick="() => Move(index, index + 1)"
+                                       aria-label="@L["Quiz_MoveDown", part.Text]" title="@L["Quiz_MoveDown", part.Text]" Class="mt-2"/>
+                    }
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" OnClick="() => parts.RemoveAt(index)" aria-label="@L["Quiz_RemovePart"]"
+                                   title="@L["Quiz_RemovePart"]" Class="mt-2"/>
+                </MudStack>
+            }
+            @foreach (var message in Messages(QuizFields.Parts))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@message</MudAlert>
+            }
+        </MudPaper>
+
+        @foreach (var message in Messages(QuizFields.General))
+        {
+            <MudAlert Severity="Severity.Error">@message</MudAlert>
+        }
+
+        <StatusArea Name="@StatusMessages.FormArea"/>
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving" data-testid="save">@L["Res_Form_Save"]</MudButton>
+            <MudButton Href="@PoolLink">@L["Res_Form_Back"]</MudButton>
+        </MudStack>
+    </MudStack>
+}
+
+@code {
+    private sealed class PartRow
+    {
+        public string Text { get; set; } = "";
+
+        public bool Correct { get; set; }
+
+        public int? Choice { get; set; }
+    }
+
+    private sealed class TextRow
+    {
+        public string Text { get; set; } = "";
+    }
+
+    [Parameter] public int PoolId { get; set; }
+
+    [Parameter] public int? Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "copy")] public int? Copy { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private string text = "";
+    private QuizQuestionType type = QuizQuestionType.SingleChoice;
+    private List<PartRow> parts = [];
+    private List<TextRow> choices = [];
+    private List<QuizIssue> errors = [];
+    private bool loaded;
+    private bool notFound;
+    private bool saving;
+
+    private string Title => Id is null ? L["Quiz_Question_New"] : L["Quiz_Question_Edit"];
+
+    private string PoolLink => $"quizzes/pools/{PoolId}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        errors = [];
+        notFound = false;
+        var sourceId = Id ?? Copy;
+        if (sourceId is { } id)
+        {
+            var question = await Service.GetQuestionAsync(user, id);
+            if (question is null || question.PoolId != PoolId)
+            {
+                notFound = Id is not null;
+                question = null;
+            }
+
+            if (question is not null)
+            {
+                text = question.Text;
+                type = question.Type;
+                parts = question.Parts.Select(p => new PartRow { Text = p.Text, Correct = p.Correct, Choice = p.Choice }).ToList();
+                choices = question.Choices.Select(c => new TextRow { Text = c }).ToList();
+            }
+        }
+
+        if (sourceId is null || (!notFound && parts.Count == 0))
+        {
+            text = "";
+            type = QuizQuestionType.SingleChoice;
+            parts = [new PartRow { Correct = true }, new PartRow()];
+            choices = [new TextRow(), new TextRow()];
+        }
+
+        loaded = true;
+    }
+
+    private string PartLabel(int index) =>
+        L[type is QuizQuestionType.Ordering or QuizQuestionType.Dropdown ? "Quiz_Item" : "Quiz_Option", index + 1];
+
+    private void SetSingleCorrect(int index)
+    {
+        for (var i = 0; i < parts.Count; i++)
+        {
+            parts[i].Correct = i == index;
+        }
+    }
+
+    private void Move(int from, int to)
+    {
+        var part = parts[from];
+        parts.RemoveAt(from);
+        parts.Insert(to, part);
+    }
+
+    private void RemoveChoice(int index)
+    {
+        choices.RemoveAt(index);
+        foreach (var part in parts)
+        {
+            part.Choice = part.Choice == index ? null : part.Choice > index ? part.Choice - 1 : part.Choice;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var question = new QuizQuestion
+            {
+                Id = Id ?? 0,
+                PoolId = PoolId,
+                Type = type,
+                Text = text,
+                Parts = parts.Select(p => new QuizQuestionPart(p.Text, p.Correct, p.Choice)).ToList(),
+                Choices = choices.Select(c => c.Text).ToList(),
+            };
+            var result = await Service.SaveQuestionAsync((await AuthState).User, question);
+            errors = result.Errors.ToList();
+            if (!result.Succeeded)
+            {
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["Quiz_Form_HasErrors"]));
+                return;
+            }
+
+            Status.ShowOnNextPage(StatusMessage.Success(L["Quiz_Question_Saved"]));
+            Navigation.NavigateTo(PoolLink);
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private bool HasError(string field) => errors.Any(e => e.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(field));
+
+    private IEnumerable<string> Messages(string field) => errors.Where(e => e.Field == field).Select(e => QuizText.Issue(e, L));
+}

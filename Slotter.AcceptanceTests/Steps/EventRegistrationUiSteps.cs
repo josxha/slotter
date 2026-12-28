@@ -17,7 +17,7 @@ namespace Slotter.AcceptanceTests.Steps;
 /// </summary>
 [Binding]
 [Scope(Feature = "event-registration-ui")]
-public sealed class EventRegistrationUiSteps(SlotterDriver driver)
+public sealed partial class EventRegistrationUiSteps(SlotterDriver driver, QuizData quizzes)
 {
     private const string Manager = "manager";
     /// <summary>An event open to all, arranged next to a restricted one, so the overview is shown with at least one entry.</summary>

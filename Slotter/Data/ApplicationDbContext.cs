@@ -103,6 +103,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Slotter.Projects.ProjectVersion> ProjectVersions => Set<Slotter.Projects.ProjectVersion>();
 
+    public DbSet<Slotter.Quizzes.QuestionPool> QuestionPools => Set<Slotter.Quizzes.QuestionPool>();
+
+    public DbSet<Slotter.Quizzes.QuizQuestion> QuizQuestions => Set<Slotter.Quizzes.QuizQuestion>();
+
+    public DbSet<Slotter.Quizzes.Quiz> Quizzes => Set<Slotter.Quizzes.Quiz>();
+
+    public DbSet<Slotter.Quizzes.QuizPool> QuizPools => Set<Slotter.Quizzes.QuizPool>();
+
+    public DbSet<Slotter.Quizzes.QuizAttempt> QuizAttempts => Set<Slotter.Quizzes.QuizAttempt>();
+
     public DbSet<Slotter.Payments.Payment> Payments => Set<Slotter.Payments.Payment>();
 
     public DbSet<Slotter.Email.EmailTemplate> EmailTemplates => Set<Slotter.Email.EmailTemplate>();
@@ -218,6 +228,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasMany(v => v.RegistrationRoles).WithOne().HasForeignKey(r => r.TemplateId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(v => v.CompletionRoles).WithOne().HasForeignKey(r => r.TemplateId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(v => v.Questions).WithOne().HasForeignKey(q => q.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Slotter.Quizzes.Quiz>().WithMany().HasForeignKey(v => v.RequiredQuizId).OnDelete(DeleteBehavior.SetNull);
         });
 
         builder.Entity<EventTemplateResource>(e =>
@@ -298,6 +309,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasMany(v => v.CompletionRoles).WithOne().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(v => v.RegistrationRoles).WithOne().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(v => v.Questions).WithOne().HasForeignKey(q => q.EventId).OnDelete(DeleteBehavior.Cascade);
+            // Deleting a quiz is rejected while an upcoming event requires it; ended events lose the requirement.
+            e.HasOne<Slotter.Quizzes.Quiz>().WithMany().HasForeignKey(v => v.RequiredQuizId).OnDelete(DeleteBehavior.SetNull);
         });
 
         builder.Entity<EventRegistrationRole>(e =>
@@ -389,6 +402,54 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.ToTable("ProjectMembers");
             e.HasKey(m => new { m.ProjectId, m.UserId });
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Slotter.Quizzes.QuestionPool>(e =>
+        {
+            e.ToTable("QuestionPools");
+            e.Property(p => p.Name).HasMaxLength(Slotter.Quizzes.QuestionPool.NameMaxLength).IsRequired();
+            e.HasIndex(p => p.Name).IsUnique();
+            e.HasMany(p => p.Questions).WithOne().HasForeignKey(q => q.PoolId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Slotter.Quizzes.QuizQuestion>(e =>
+        {
+            e.ToTable("QuizQuestions");
+            e.Property(q => q.Type).HasConversion<string>().HasMaxLength(16);
+            e.Property(q => q.Text).HasMaxLength(Slotter.Quizzes.QuizQuestion.TextMaxLength).IsRequired();
+            e.Property(q => q.Parts).HasConversion(JsonListConverter<Slotter.Quizzes.QuizQuestionPart>(),
+                JsonListComparer<Slotter.Quizzes.QuizQuestionPart>()).HasColumnType("jsonb").IsRequired();
+            e.Property(q => q.Choices).HasConversion(JsonListConverter<string>(), JsonListComparer<string>()).HasColumnType("jsonb").IsRequired();
+        });
+
+        builder.Entity<Slotter.Quizzes.Quiz>(e =>
+        {
+            e.ToTable("Quizzes");
+            e.Property(q => q.Name).HasMaxLength(Slotter.Quizzes.Quiz.NameMaxLength).IsRequired();
+            e.Property(q => q.Description).HasMaxLength(Slotter.Quizzes.Quiz.DescriptionMaxLength);
+            e.HasIndex(q => q.Name).IsUnique();
+            e.HasMany(q => q.Pools).WithOne().HasForeignKey(p => p.QuizId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany<Slotter.Quizzes.QuizAttempt>().WithOne().HasForeignKey(a => a.QuizId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Slotter.Quizzes.QuizPool>(e =>
+        {
+            e.ToTable("QuizPools");
+            e.HasKey(p => new { p.QuizId, p.PoolId });
+            // A pool used by a quiz cannot be deleted (checked by the quiz service).
+            e.HasOne(p => p.Pool).WithMany().HasForeignKey(p => p.PoolId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Slotter.Quizzes.QuizAttempt>(e =>
+        {
+            e.ToTable("QuizAttempts");
+            e.Property(a => a.Questions).HasConversion(JsonListConverter<Slotter.Quizzes.AttemptQuestion>(),
+                JsonListComparer<Slotter.Quizzes.AttemptQuestion>()).HasColumnType("jsonb").IsRequired();
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(a => new { a.QuizId, a.UserId }, "IX_QuizAttempts_QuizId_UserId");
+            // At most one open attempt per quiz and user.
+            e.HasIndex(a => new { a.QuizId, a.UserId }, "IX_QuizAttempts_Open").HasFilter("\"SubmittedAt\" IS NULL").IsUnique();
+            e.HasIndex(a => a.UserId);
         });
 
         builder.Entity<Slotter.Projects.ProjectVersion>(e =>

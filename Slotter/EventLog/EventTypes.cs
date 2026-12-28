@@ -132,6 +132,20 @@ public static class EventTypes
         public const string MemberRemoved = "MemberRemoved";
     }
 
+    public static class Quizzes
+    {
+        public const string PoolCreated = "PoolCreated";
+        public const string PoolChanged = "PoolChanged";
+        public const string PoolDeleted = "PoolDeleted";
+        public const string QuestionCreated = "QuestionCreated";
+        public const string QuestionChanged = "QuestionChanged";
+        public const string QuestionDeleted = "QuestionDeleted";
+        public const string Created = "Created";
+        public const string Changed = "Changed";
+        public const string Deleted = "Deleted";
+        public const string AttemptDeleted = "AttemptDeleted";
+    }
+
     public static class Budgets
     {
         public const string Created = "Created";

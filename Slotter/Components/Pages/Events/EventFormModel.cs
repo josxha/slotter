@@ -47,6 +47,9 @@ public sealed class EventFormModel
 
     public TimeUnit MinimumLeadUnit { get; set; } = TimeUnit.Days;
 
+    /// <summary>Quiz participants must have passed; null = none.</summary>
+    public int? RequiredQuizId { get; set; }
+
     /// <summary>Budget of the event; templates have none.</summary>
     public int? BudgetId { get; set; }
 
@@ -55,6 +58,7 @@ public sealed class EventFormModel
         var model = From(ev.Name, ev.Description, ev.Translations, ev.Places, ev.Fee, ev.Responsible, ev.Resources, ev.RegistrationEnabled, ev.RegistrationAccess,
             ev.RegistrationRoleIds, ev.CompletionRoleIds, ev.Questions);
         model.BudgetId = ev.BudgetId;
+        model.RequiredQuizId = ev.RequiredQuizId;
         model.SetMinimum(ev.MinimumParticipants, ev.MinimumLead);
         return model;
     }
@@ -82,6 +86,7 @@ public sealed class EventFormModel
             AccessRoles = (registration.RoleIds ?? []).ToList(),
             CompletionRoles = (registration.CompletionRoleIds ?? []).ToList(),
             Questions = (registration.Questions ?? []).Select(FieldModel.From).ToList(),
+            RequiredQuizId = registration.RequiredQuizId,
         };
         model.SetMinimum(registration.MinimumParticipants, registration.MinimumLead);
         return model;
@@ -92,6 +97,7 @@ public sealed class EventFormModel
         var model = From(t.Name, t.Description, t.Translations, t.Places, t.Fee, null, t.Resources, t.RegistrationEnabled, t.RegistrationAccess,
             t.RegistrationRoleIds, t.CompletionRoleIds, t.Questions);
         model.SetMinimum(t.MinimumParticipants, t.MinimumLead);
+        model.RequiredQuizId = t.RequiredQuizId;
         return model;
     }
 
@@ -131,7 +137,8 @@ public sealed class EventFormModel
     public EventRegistrationInput RegistrationInput() =>
         new(RegistrationEnabled, Access, AccessRoles.ToList(), CompletionRoles.ToList(), Questions.Select(q => q.ToInput()).ToList(),
             RegistrationEnabled ? MinimumParticipants : null,
-            RegistrationEnabled && MinimumParticipants is not null && MinimumLeadAmount is { } amount ? new EventLead(amount, MinimumLeadUnit) : null);
+            RegistrationEnabled && MinimumParticipants is not null && MinimumLeadAmount is { } amount ? new EventLead(amount, MinimumLeadUnit) : null,
+            RegistrationEnabled ? RequiredQuizId : null);
 
     private int? InstancesOf(EventResourceMode mode, int id) => Instances.TryGetValue((mode, id), out var n) ? n : null;
 }

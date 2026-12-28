@@ -1,0 +1,149 @@
+@page "/quizzes/{Id:int}"
+@attribute [Authorize]
+@inject QuizService Service
+@inject Slotter.Events.EventRegistrationService Registrations
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+@inject LocalClock Clock
+
+<AppPageTitle Title="@(info?.Name ?? L["Quiz_List_Title"])"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
+        @if (eventLink is not null)
+        {
+            <MudIconButton Href="@eventLink.Value.Href" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Quiz_BackToEvent", eventLink.Value.Name]"/>
+        }
+        <MudText Typo="Typo.h4" Class="break-words">@(info?.Name ?? L["Quiz_List_Title"])</MudText>
+    </MudStack>
+    @if (info is not null)
+    {
+        @if (info.CanViewResults)
+        {
+            <MudButton Href="@($"quizzes/{Id}/results")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Assessment">@L["Quiz_Results"]</MudButton>
+        }
+        @if (info.CanManage)
+        {
+            <MudButton Href="@($"quizzes/{Id}/edit")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit">@L["Res_Edit"]</MudButton>
+        }
+    }
+</MudStack>
+<StatusArea/>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Error">@L["Quiz_NotFound"]</MudAlert>
+}
+else if (info is not null)
+{
+    <MudStack Spacing="4">
+        <MudPaper Class="pa-4" Outlined="true">
+            @if (info.Description is { } description)
+            {
+                <MudText Class="mb-3" Style="white-space: pre-line" data-testid="quiz-description">@description</MudText>
+            }
+            <MudSimpleTable Dense="true" Elevation="0" Class="mb-3">
+                <tbody>
+                    <tr><th>@L["Quiz_Field_Questions"]</th><td data-testid="quiz-questions">@info.Questions</td></tr>
+                    <tr><th>@L["Quiz_Field_PassMark"]</th><td data-testid="quiz-pass-mark">@QuizText.Percent(info.PassMark)</td></tr>
+                    <tr>
+                        <th>@L["Quiz_Field_YourPass"]</th>
+                        <td data-testid="quiz-pass">
+                            @(info.Pass is null ? L["Quiz_State_NotPassed"]
+                                : info.Pass.Until is { } until ? L["Quiz_State_PassedUntil", Local(until)] : L["Quiz_State_Passed"])
+                        </td>
+                    </tr>
+                    @if (info.AttemptLimit is { } limit)
+                    {
+                        <tr><th>@L["Quiz_Field_Attempts"]</th><td data-testid="attempt-count">@($"{Math.Min(info.AttemptsUsed, limit)}/{limit}")</td></tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+
+            @if (info.StartProblem is null)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="StartAsync" Disabled="busy" data-testid="start-quiz">
+                    @(info.OpenAttemptId is null ? L["Quiz_Start"] : L["Quiz_Continue"])
+                </MudButton>
+            }
+            else if (info.StartProblem == QuizStartProblem.Wait && info.NextAttemptAt is { } next)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" data-testid="start-problem">@L["Quiz_StartProblem_Wait", Local(next)]</MudAlert>
+            }
+        </MudPaper>
+
+        @if (info.Attempts.Count > 0)
+        {
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Quiz_YourAttempts"]</MudText>
+                <MudSimpleTable Dense="true" Elevation="0" data-testid="own-attempts">
+                    <thead><tr><th>@L["Quiz_Field_Attempt"]</th><th>@L["Quiz_Field_Submitted"]</th><th>@L["Quiz_Field_Score"]</th><th>@L["Quiz_Field_Result"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var attempt in info.Attempts)
+                        {
+                            <tr>
+                                <td data-testid="attempt-number">@(info.AttemptLimit is { } max ? $"{attempt.Number}/{max}" : $"{attempt.Number}")</td>
+                                <td><MudLink Href="@AttemptLink(attempt.Id)">@Local(attempt.SubmittedAt)</MudLink></td>
+                                <td>@QuizText.Percent(attempt.Score)</td>
+                                <td>@(attempt.Passed ? L["Quiz_Passed"] : L["Quiz_Failed"])</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+        }
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "event")] public int? Event { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private QuizPageInfo? info;
+    private (string Href, string Name)? eventLink;
+    private bool notFound;
+    private bool busy;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        info = await Service.GetPageAsync(user, Id);
+        notFound = info is null;
+        eventLink = await EventLinkAsync(Registrations, user, Event, Id);
+    }
+
+    /// <summary>The event the page was opened from, if it requires quiz <paramref name="quizId"/> and the user may view it.</summary>
+    internal static async Task<(string Href, string Name)?> EventLinkAsync(Slotter.Events.EventRegistrationService registrations,
+        System.Security.Claims.ClaimsPrincipal user, int? eventId, int quizId) =>
+        eventId is { } id && await registrations.GetPageAsync(user, id) is { RequiredQuiz.QuizId: var required } page && required == quizId
+            ? ($"events/{id}", page.Name)
+            : null;
+
+    private string AttemptLink(int attemptId) => $"quizzes/{Id}/attempts/{attemptId}" + (Event is { } e ? $"?event={e}" : "");
+
+    private string Local(DateTime utc) => Clock.ToLocal(utc).ToString("g", CultureInfo.CurrentCulture);
+
+    private async Task StartAsync()
+    {
+        busy = true;
+        try
+        {
+            var result = await Service.StartAsync((await AuthState).User, Id);
+            if (result.Succeeded)
+            {
+                Navigation.NavigateTo(AttemptLink(result.AttemptId));
+                return;
+            }
+
+            info = await Service.GetPageAsync((await AuthState).User, Id);
+            notFound = info is null;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

@@ -8,6 +8,7 @@ public enum BackupSection
     Resources,
     Budgets,
     BlockedTimes,
+    Quizzes,
     Events,
     Bookings,
     Wallets,
@@ -55,6 +56,7 @@ public static class BackupCatalog
         ],
         [BackupSection.Budgets] = [new("Budgets"), new("BudgetMembers"), new("BudgetChanges")],
         [BackupSection.BlockedTimes] = [new("BlockedTimes"), new("BlockedTimeResources")],
+        [BackupSection.Quizzes] = [new("QuestionPools"), new("QuizQuestions"), new("Quizzes"), new("QuizPools"), new("QuizAttempts")],
         [BackupSection.Events] =
         [
             new("Events"), new("EventResources"), new("EventChanges"), new("EventRegistrationRoles"), new("EventCompletionRoles"), new("EventQuestions"),
@@ -82,7 +84,8 @@ public static class BackupCatalog
         [BackupSection.Resources] = [BackupSection.Roles],
         [BackupSection.Budgets] = [BackupSection.Users],
         [BackupSection.BlockedTimes] = [BackupSection.Resources],
-        [BackupSection.Events] = [BackupSection.Users, BackupSection.Resources, BackupSection.Budgets],
+        [BackupSection.Quizzes] = [BackupSection.Users],
+        [BackupSection.Events] = [BackupSection.Users, BackupSection.Resources, BackupSection.Budgets, BackupSection.Quizzes],
         [BackupSection.Bookings] = [BackupSection.Users, BackupSection.Resources, BackupSection.Budgets],
         [BackupSection.Wallets] = [BackupSection.Users, BackupSection.Events, BackupSection.Bookings],
         [BackupSection.Announcements] = [BackupSection.Roles],

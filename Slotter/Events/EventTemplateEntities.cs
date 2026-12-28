@@ -50,6 +50,9 @@ public class EventTemplate : Localization.ITranslatable
 
     public TimeUnit? MinimumLeadUnit { get; set; }
 
+    /// <summary>Required quiz of new events; see <see cref="Event.RequiredQuizId"/>.</summary>
+    public int? RequiredQuizId { get; set; }
+
     public EventLead? MinimumLead => MinimumLeadAmount is { } amount && MinimumLeadUnit is { } unit ? new EventLead(amount, unit) : null;
 }
 

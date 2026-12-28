@@ -32,7 +32,8 @@ public sealed record EventRegistrationInput(
     IReadOnlyList<string>? CompletionRoleIds = null,
     IReadOnlyList<EventQuestionInput>? Questions = null,
     int? MinimumParticipants = null,
-    EventLead? MinimumLead = null)
+    EventLead? MinimumLead = null,
+    int? RequiredQuizId = null)
 {
     public static readonly EventRegistrationInput Off = new(false);
 }
@@ -92,6 +93,9 @@ public enum EventProblemCode
     /// <summary>Registration access "selected roles" without a role, or a role that does not exist.</summary>
     AccessRolesRequired,
     RoleNotFound,
+
+    /// <summary>The required quiz does not exist (any more).</summary>
+    QuizNotFound,
 
     /// <summary>A completion role is a built-in role.</summary>
     CompletionRoleBuiltIn,
@@ -154,6 +158,7 @@ public static class EventFields
     public const string Budget = "Budget";
     public const string Minimum = "Minimum";
     public const string MinimumLead = "MinimumLead";
+    public const string RequiredQuiz = "RequiredQuiz";
 
     /// <summary>Field of the question at 0-based <paramref name="index"/>.</summary>
     public static string Question(int index) => $"Question{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
@@ -230,6 +235,9 @@ public sealed record EventSummary(
     public int? MinimumParticipants { get; init; }
 
     public EventLead? MinimumLead { get; init; }
+
+    /// <summary>Quiz participants must have passed; null if none.</summary>
+    public int? RequiredQuizId { get; init; }
 
     /// <summary>Cancelled by the system; <see cref="CancellationReason"/> is null then.</summary>
     public bool CancelledAutomatically { get; init; }
@@ -378,6 +386,11 @@ public sealed class EventService(
                 && await db.Roles.CountAsync(r => accessRoleIds.Contains(r.Id), ct) != accessRoleIds.Count)
             {
                 problems.Add(new EventProblem(EventProblemCode.RoleNotFound, EventFields.RegistrationAccess));
+            }
+
+            if (await QuizProblemAsync(db, registration, ct) is { } quizProblem)
+            {
+                problems.Add(quizProblem);
             }
 
             if (!await db.Users.AnyAsync(u => u.Id == responsibleId && !u.IsDeactivated, ct))
@@ -1094,6 +1107,15 @@ public sealed class EventService(
             ? (registration.RoleIds ?? []).Where(r => !string.IsNullOrEmpty(r)).Distinct(StringComparer.Ordinal).ToList()
             : [];
 
+    /// <summary>Required quiz to store: none with registration off.</summary>
+    internal static int? RequiredQuizId(EventRegistrationInput registration) => registration.Enabled ? registration.RequiredQuizId : null;
+
+    /// <summary>A problem if the required quiz to store does not exist.</summary>
+    internal static async Task<EventProblem?> QuizProblemAsync(ApplicationDbContext db, EventRegistrationInput registration, CancellationToken ct) =>
+        RequiredQuizId(registration) is { } quizId && !await db.Quizzes.AnyAsync(q => q.Id == quizId, ct)
+            ? new EventProblem(EventProblemCode.QuizNotFound, EventFields.RequiredQuiz)
+            : null;
+
     /// <summary>Minimum and deadline to store: none with registration off or without minimum.</summary>
     internal static (int? Minimum, EventLead? Lead) Minimum(EventRegistrationInput registration) =>
         registration is { Enabled: true, MinimumParticipants: { } minimum } ? (minimum, registration.MinimumLead) : (null, null);
@@ -1114,6 +1136,7 @@ public sealed class EventService(
         }
 
         (ev.MinimumParticipants, ev.MinimumLeadAmount, ev.MinimumLeadUnit) = (minimum, lead?.Amount, lead?.Unit);
+        ev.RequiredQuizId = RequiredQuizId(registration);
         var completionRoleIds = CompletionRoleIds(registration);
         ev.CompletionRoles.RemoveAll(r => !completionRoleIds.Contains(r.RoleId));
         foreach (var roleId in completionRoleIds.Where(id => ev.CompletionRoles.All(r => r.RoleId != id)))
@@ -1375,6 +1398,7 @@ public sealed class EventService(
                 Waiting = waiting.GetValueOrDefault(e.Id),
                 MinimumParticipants = e.MinimumParticipants,
                 MinimumLead = e.MinimumLead,
+                RequiredQuizId = e.RequiredQuizId,
                 CancelledAutomatically = e.CancelledAutomatically,
             })
             .ToList();

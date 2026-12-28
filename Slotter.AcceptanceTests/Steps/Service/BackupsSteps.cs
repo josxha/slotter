@@ -21,7 +21,7 @@ namespace Slotter.AcceptanceTests.Steps.Service;
 [Binding]
 [Scope(Feature = "backups")]
 public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, BackupData data, EmailTemplateSteps templates, WikiData wiki,
-    ProjectData projects)
+    ProjectData projects, QuizData quizzes)
 {
     private const string Password = "a long backup password";
 
@@ -281,6 +281,42 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
         Assert.Equal(["<p>Cut from 4 mm plywood</p>", "<p>Cut from 3 mm plywood</p>"],
             await db.ProjectVersions.Where(v => v.ProjectId == project.Id).OrderByDescending(v => v.Number).Select(v => v.Content).ToListAsync());
         Assert.Equal(project.Id, (await db.Projects.AsNoTracking().SingleAsync(p => p.Title == rebuild)).OriginalId);
+    }
+
+    [Given(@"^the quiz ""([^""]+)"" drawing from the pool ""([^""]+)"" and an attempt of ""(\w+)""$")]
+    public async Task QuizWithAttempt(string quiz, string pool, string userName)
+    {
+        await quizzes.QuizAsync(quiz, [(pool, 2)]);
+        await quizzes.TakeAsync(userName, quiz, 1);
+    }
+
+    [When(@"^a backup of the section quizzes is restored on another system$")]
+    public async Task QuizzesToOtherSystem()
+    {
+        await data.CreateAsync([BackupSection.Quizzes]);
+        await data.FromOtherInstanceAsync();
+        await using (var db = await driver.DbAsync())
+        {
+            await db.QuizAttempts.ExecuteDeleteAsync();
+            await db.QuizPools.ExecuteDeleteAsync();
+            await db.Quizzes.ExecuteDeleteAsync();
+            await db.QuestionPools.ExecuteDeleteAsync();
+        }
+
+        await RestoreAsync([BackupSection.Quizzes]);
+    }
+
+    [Then(@"^""([^""]+)"", ""([^""]+)"" with its questions and the attempt of ""(\w+)"" exist there$")]
+    public async Task QuizRestored(string quiz, string pool, string userName)
+    {
+        Assert.Null(_problem);
+        await using var db = await driver.DbAsync();
+        var restoredPool = await db.QuestionPools.AsNoTracking().Include(p => p.Questions).SingleAsync(p => p.Name == pool);
+        Assert.Equal([$"{pool} question 1", $"{pool} question 2"], restoredPool.Questions.Select(q => q.Text).Order());
+        var restored = await db.Quizzes.AsNoTracking().Include(q => q.Pools).SingleAsync(q => q.Name == quiz);
+        Assert.Equal([(restoredPool.Id, 2)], restored.Pools.Select(p => (p.PoolId, p.QuestionCount)));
+        var attempt = await db.QuizAttempts.AsNoTracking().SingleAsync(a => a.QuizId == restored.Id);
+        Assert.Equal((driver.User(userName).Id, 50, 2), (attempt.UserId, attempt.Score, attempt.Questions.Count));
     }
 
     [Then(@"^the (English|German) ""([^""]+)"" template is customized there with the same subject, body and action label$")]
