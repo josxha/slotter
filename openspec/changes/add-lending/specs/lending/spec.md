@@ -76,7 +76,7 @@ A loan SHALL be returned by completing it (see booking-completion) once it is le
 - **THEN** the completion is rejected with "loan has not been handed over"
 
 ### Requirement: Extending a loan
-Before its end, a loan that is not returned or cancelled SHALL be extendable to a later end by its user or by holders of "Book for others". The extension SHALL be checked like a change of the end (see bookings, "Change a booking"), including conflicts and the booking rules of the resource. The total SHALL grow by the price of the added time at the loan's stored prices.
+Before its end, a loan with a resource that is not returned or cancelled SHALL be extendable to a later end by its user or by holders of "Book for others". The extension SHALL be checked like a change of the end (see bookings, "Change a booking"), including conflicts and the booking rules of the resource. The total SHALL grow by the price of the added time at the loan's stored prices.
 
 #### Scenario: Extension
 - **GIVEN** "Camera" with price 10.00 per day is lent to "jdoe" Monday 10:00 to Wednesday 10:00 and it is Tuesday 12:00
@@ -94,12 +94,46 @@ Before its end, a loan that is not returned or cancelled SHALL be extendable to 
 - **THEN** the extension is rejected with "loan has ended"
 
 ### Requirement: Payment of an extension
-The added amount of an extension SHALL be open like a longer booking (see wallets, "Changing a paid booking"); with "Use wallet balance" on, the wallet SHALL pay it as far as its balance allows. A loan charged to a budget SHALL charge the added amount to that budget, and the extension SHALL be rejected if the budget has too little left.
+An extension with an added amount above 0 SHALL be paid when it is saved; otherwise it SHALL be rejected and the end SHALL stay. The loan's user SHALL pay from the wallet or, if allowed, a budget, each covering the whole added amount. Holders of "Book for others" SHALL also record it as a manual payment with optional payment details, with or without the wallet balance.
 
 #### Scenario: Extension paid from the wallet
 - **GIVEN** "jdoe" has a loan with total 20.00 paid from the wallet and the wallet has balance 50.00
-- **WHEN** "jdoe" extends the loan so that its total is 30.00
+- **WHEN** "jdoe" extends the loan so that its total is 30.00 and pays from the wallet
 - **THEN** the loan is "paid" with 30.00 from the wallet
+
+#### Scenario: Wallet too low for the extension
+- **GIVEN** "jdoe" has a loan with total 20.00 and the wallet has balance 5.00
+- **WHEN** "jdoe" extends the loan so that its total is 30.00 and pays from the wallet
+- **THEN** the extension is rejected with "wallet balance too low" and the loan keeps its end
+
+#### Scenario: Extension paid at the desk
+- **GIVEN** "jdoe" has a paid loan with total 20.00 and "desk" holds "Book for others"
+- **WHEN** "desk" extends the loan so that its total is 30.00 and records a manual payment with payment details "Receipt 1043"
+- **THEN** the loan is "paid" and shows the payment details "Receipt 1043"
+
+### Requirement: Loans without a resource
+Holders of "Book for others" SHALL create a loan without a resource for a user, with an interval, at least one free-text device and an optional price (≥ 0, at most 2 decimals; empty means free). It SHALL NOT be checked against conflicts, opening hours or booking rules and SHALL have no hand-over fields, feedback fields or late fee.
+
+#### Scenario: Loan of a device not in Slotter
+- **GIVEN** "desk" holds "Book for others"
+- **WHEN** "desk" creates a loan without a resource for "jdoe" Monday 10:00 to Friday 10:00 with the device "Soldering iron" and price 5.00
+- **THEN** the loan of "jdoe" shows "Soldering iron", total 5.00 and the state "reserved"
+
+#### Scenario: Free loan
+- **WHEN** "desk" creates a loan without a resource for "jdoe" with the device "Multimeter" and no price
+- **THEN** the loan has total 0.00 and no payment status
+
+#### Scenario: Without devices
+- **WHEN** "desk" creates a loan without a resource for "jdoe" without devices
+- **THEN** the loan is rejected with a message at the devices
+
+### Requirement: Extending a loan without a resource
+Before its end, holders of "Book for others" SHALL extend a loan without a resource that is not returned or cancelled, with an optional added amount (≥ 0, at most 2 decimals) that is paid like any extension (see "Payment of an extension").
+
+#### Scenario: Extension with added amount
+- **GIVEN** "jdoe" has a lent loan without a resource with total 5.00 until Friday 10:00
+- **WHEN** "desk" extends it to Monday 10:00 with the added amount 2.00 and records a manual payment
+- **THEN** the loan ends Monday 10:00 with total 7.00
 
 ### Requirement: Late fee settings
 A lendable resource SHALL have a late fee setting, from its group unless overridden: none (default), a fixed amount (≥ 0, at most 2 decimals) per hour, day or week, or a factor (> 0, at most 2 decimals) of the loan price.

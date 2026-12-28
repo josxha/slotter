@@ -35,9 +35,16 @@ The details page of a loan SHALL show its state, the devices, the hand-over with
 
 #### Scenario: Extend from the details page
 - **GIVEN** "jdoe" has a lent loan of "Camera" until Wednesday 10:00 and it is Tuesday 12:00
+- **AND** the wallet of "jdoe" has balance 50.00
 - **WHEN** "jdoe" opens the details page of the loan
-- **AND** "jdoe" clicks "Extend", chooses Thursday 10:00 and confirms
+- **AND** "jdoe" clicks "Extend", chooses Thursday 10:00, pays from the wallet and confirms
 - **THEN** the details page shows the end Thursday 10:00 and the new total
+
+#### Scenario: Extension needs payment
+- **GIVEN** "Camera" with price 10.00 per day is lent to "jdoe" until Wednesday 10:00 and it is Tuesday 12:00
+- **WHEN** "jdoe" opens the details page of the loan and clicks "Extend"
+- **AND** "jdoe" chooses Thursday 10:00
+- **THEN** the dialog shows the added amount 10.00 and the payment choice
 
 #### Scenario: Return with late fee
 - **GIVEN** "Camera" with the late fee 5.00 per day is lent to "jdoe" until Monday 10:00 and it is Tuesday 12:00
@@ -62,6 +69,19 @@ The page `/loans` SHALL require "Complete bookings" and SHALL list loans to hand
 
 #### Scenario: Without permission
 - **WHEN** a user who holds every permission but not "Complete bookings" opens `/loans`
+- **THEN** the access denied page is shown
+
+### Requirement: New loan without a resource
+The loans page SHALL offer "New loan without resource" to holders of "Book for others", leading to `/loans/new` with user, start, end, devices and optional price.
+
+#### Scenario: Create from the loans page
+- **GIVEN** "desk" holds "Complete bookings" and "Book for others"
+- **WHEN** "desk" opens `/loans/new`
+- **AND** "desk" chooses "jdoe", enters the device "Soldering iron" and saves
+- **THEN** the details page of the new loan shows "Soldering iron" and "reserved"
+
+#### Scenario: New loan without permission
+- **WHEN** a user who holds every permission but not "Book for others" opens `/loans/new`
 - **THEN** the access denied page is shown
 
 ### Requirement: Localized lending pages
