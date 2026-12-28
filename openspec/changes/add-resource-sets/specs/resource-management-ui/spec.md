@@ -1,12 +1,17 @@
 ## MODIFIED Requirements
 
 ### Requirement: Resource list
-The resource page SHALL list all resources sorted by group name, then by name, with name, group, price with unit, number of instances, default schedule and booking access ("all" or the role names). A member SHALL be listed below its set with its set instead of price, instances, schedule and access. The list SHALL be filterable by group.
+The resource page SHALL list all resources sorted by group name, then by name, with name, group, price with unit, number of instances, default schedule and booking access ("all" or the role names). Members SHALL NOT be rows of their own: a set SHALL be collapsed and SHALL expand to list its members below it, with links to their forms, also when the list is sorted. The list SHALL be filterable by group.
 
 #### Scenario: List resources
 - **GIVEN** "Laser cutter" (group "Laser cutting", 5.00, 1, "Lab", role "Laser"), the set "Prusa MK4" (group "3D printing", 1.00, 4 members, "Lab", all) and "Coffee machine" (group "Other")
 - **WHEN** an authorized user opens `/resources`
-- **THEN** the order is "Prusa MK4" with its members, "Laser cutter", "Coffee machine" with these values
+- **THEN** the order is "Prusa MK4", "Laser cutter", "Coffee machine" with these values
+
+#### Scenario: Expand a set
+- **GIVEN** the set "Prusa MK4" with 2 members
+- **WHEN** the user expands "Prusa MK4" in the list
+- **THEN** "Prusa MK4 1" and "Prusa MK4 2" are listed below "Prusa MK4"
 
 #### Scenario: Filter by group
 - **WHEN** the user filters by "3D printing"

@@ -10,14 +10,29 @@ namespace Slotter.AcceptanceTests.Steps;
 public sealed partial class ResourceSteps
 {
     [Given(@"^the set ""([^""]+)"" with (\d+) members$")]
-    public async Task SetWithMembers(string set, int count)
-    {
+    public async Task SetWithMembers(string set, int count) =>
         await driver.CreateSetAsync(set, Enumerable.Range(1, count).Select(i => $"{set} {i}"));
-        _members[set] = count;
-    }
 
     [Given(@"^the member ""([^""]+)"" of the set ""([^""]+)""$")]
     public async Task MemberOfSet(string member, string set) => await driver.CreateSetAsync(set, [member]);
+
+    [When(@"^the user expands ""([^""]+)"" in the list$")]
+    public async Task Expands(string set)
+    {
+        await driver.ActAsync();
+        var page = await driver.GotoAsync("/resources");
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_List_ShowMembers", set), Exact = true }).ClickAsync();
+    }
+
+    [Then(@"^""([^""]+)"" and ""([^""]+)"" are listed below ""([^""]+)""$")]
+    public async Task ListedBelow(string first, string second, string set)
+    {
+        var page = await driver.PageAsync();
+        var members = page.Locator($"[data-testid=members][data-set='{driver.Resource(set)}'] tr td:first-child");
+        await Expect(members).ToHaveTextAsync([first, second]);
+        // The members' table follows the set's row.
+        await Expect(ListSteps.Row(page, set).Locator("xpath=following-sibling::tr[1]").GetByTestId("members")).ToBeVisibleAsync();
+    }
 
     [When(@"^the user opens the form of ""([^""]+)"", adds the member ""([^""]+)"" and saves it$")]
     public async Task AddsMember(string set, string member)

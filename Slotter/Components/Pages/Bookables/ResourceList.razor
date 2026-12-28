@@ -38,36 +38,44 @@ else
             </MudSelect>
         }
     </MudStack>
-    <MudDataGrid @ref="grid" T="ResourceSummary" Items="Filtered" QuickFilter="Matches" SortMode="SortMode.Single" Hover="true" Dense="true"
+    <MudDataGrid T="ResourceSummary" Items="Filtered" QuickFilter="Matches" SortMode="SortMode.Single" Hover="true" Dense="true"
                  data-testid="resources">
         <Columns>
+            @* Hidden: the toggle sits in the name cell, but the column makes the grid render members only for expanded sets. *@
+            <HierarchyColumn T="ResourceSummary" Hidden="true"/>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Name"]" SortBy="r => r.Name">
                 <CellTemplate>
-                    @* Members are indented below their set; a sorted column drops that order, so the indent too. *@
-                    <MudLink Href="@($"resources/{context.Item.Id}")" Class="@(context.Item.SetId is null || Sorted ? null : "pl-6")">@context.Item.Name</MudLink>
+                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                        @if (members[context.Item.Id].Any())
+                        {
+                            <MudIconButton Icon="@(context.Open ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)" Size="Size.Small"
+                                           OnClick="context.Actions.ToggleHierarchyVisibilityForItemAsync" aria-expanded="@(context.Open ? "true" : "false")"
+                                           aria-label="@L[context.Open ? "Res_List_HideMembers" : "Res_List_ShowMembers", context.Item.Name]"
+                                           data-testid="toggle-members"/>
+                        }
+                        else
+                        {
+                            @* Keeps names aligned with those of sets. *@
+                            <span style="width: 34px; flex-shrink: 0"></span>
+                        }
+                        <MudLink Href="@($"resources/{context.Item.Id}")">@context.Item.Name</MudLink>
+                    </MudStack>
                 </CellTemplate>
             </TemplateColumn>
             <PropertyColumn Property="r => r.Group" Title="@L["Res_Col_Group"]"/>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Price"]" CellStyle="white-space: nowrap" SortBy="r => PriceRates.HourlyEquivalent(r.Price, r.PriceUnit)">
                 <CellTemplate>
-                    @if (context.Item.SetId is null)
-                    {
-                        @PriceFormat.Format(context.Item.Price, context.Item.PriceUnit, App.Value.Currency, L)
-                    }
-                    else
-                    {
-                        @L["Res_List_MemberOf", context.Item.Set ?? ""]
-                    }
+                    @PriceFormat.Format(context.Item.Price, context.Item.PriceUnit, App.Value.Currency, L)
                 </CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Instances"]" SortBy="r => r.Instances">
-                <CellTemplate>@(context.Item.SetId is null ? context.Item.Instances : null)</CellTemplate>
+                <CellTemplate>@context.Item.Instances</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Schedule"]" SortBy="r => r.DefaultSchedule">
-                <CellTemplate>@(context.Item.SetId is null ? context.Item.DefaultSchedule : null)</CellTemplate>
+                <CellTemplate>@context.Item.DefaultSchedule</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="true" Title="@L["Res_Col_Access"]" SortBy="r => ResourceText.Access(r, L)">
-                <CellTemplate>@(context.Item.SetId is null ? ResourceText.Access(context.Item, L) : null)</CellTemplate>
+                <CellTemplate>@ResourceText.Access(context.Item, L)</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Sortable="false" CellStyle="text-align: right; white-space: nowrap">
                 <CellTemplate>
@@ -78,6 +86,24 @@ else
                 </CellTemplate>
             </TemplateColumn>
         </Columns>
+        <ChildRowContent>
+            <MudSimpleTable Dense="true" Elevation="0" Class="ml-8" data-testid="members" data-set="@context.Item.Id">
+                <tbody>
+                @foreach (var member in members[context.Item.Id])
+                {
+                    <tr>
+                        <td><MudLink Href="@($"resources/{member.Id}")">@member.Name</MudLink></td>
+                        <td style="text-align: right; white-space: nowrap">
+                            <CopyButton Href="@($"resources/new?copy={member.Id}")"/>
+                            <MudIconButton Href="@($"resources/{member.Id}")" Icon="@Icons.Material.Filled.Edit" aria-label="@L["Res_Edit"]" Size="Size.Small"/>
+                            <MudIconButton OnClick="() => DeleteAsync(member)" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                           aria-label="@L["Res_Delete"]" Size="Size.Small"/>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </MudSimpleTable>
+        </ChildRowContent>
         <NoRecordsContent><MudText>@L["List_NoMatches"]</MudText></NoRecordsContent>
     </MudDataGrid>
 }
@@ -89,17 +115,21 @@ else
     private List<NamedItem<int>> groups = [];
     private int? groupFilter;
     private string? search;
-    private MudDataGrid<ResourceSummary>? grid;
+    private ILookup<int?, ResourceSummary> members = Enumerable.Empty<ResourceSummary>().ToLookup(r => r.SetId);
 
-    private bool Sorted => grid?.SortDefinitions.Count > 0;
-
-    private IEnumerable<ResourceSummary> Filtered =>
-        groupFilter is { } id ? resources!.Where(r => r.GroupId == id) : resources!;
+    /// <summary>Sets and single resources; members are listed when their set is expanded.</summary>
+    private IEnumerable<ResourceSummary> Filtered => resources!.Where(r => r.SetId is null && (groupFilter is not { } id || r.GroupId == id));
 
     protected override async Task OnInitializedAsync()
     {
         groups = await Service.GetGroupsAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
         resources = await Service.GetAllAsync();
+        members = resources.Where(r => r.SetId is not null).ToLookup(r => r.SetId);
     }
 
     private bool Matches(ResourceSummary r) => ListRows.Matches(search, r);
@@ -127,6 +157,6 @@ else
             Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(ResourceText.Issue(e, L))));
         }
 
-        resources = await Service.GetAllAsync();
+        await LoadAsync();
     }
 }

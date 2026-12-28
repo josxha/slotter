@@ -6309,8 +6309,11 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Res_Form_NoMembers" xml:space="preserve">
     <value>Noch keine Mitglieder. Ein Set ohne Mitglieder kann nicht gebucht werden.</value>
   </data>
-  <data name="Res_List_MemberOf" xml:space="preserve">
-    <value>Mitglied von {0}</value>
+  <data name="Res_List_ShowMembers" xml:space="preserve">
+    <value>Mitglieder von {0} anzeigen</value>
+  </data>
+  <data name="Res_List_HideMembers" xml:space="preserve">
+    <value>Mitglieder von {0} ausblenden</value>
   </data>
   <data name="Res_Err_SetRequired" xml:space="preserve">
     <value>Set auswählen.</value>

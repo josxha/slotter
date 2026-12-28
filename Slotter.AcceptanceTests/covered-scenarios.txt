@@ -986,6 +986,7 @@ resource-management-ui: Dialog names bookings
 resource-management-ui: Disable self-cancellation
 resource-management-ui: Duplicate a value
 resource-management-ui: Edit a resource
+resource-management-ui: Expand a set
 resource-management-ui: Enter a day price
 resource-management-ui: Error in a closed value
 resource-management-ui: Existing overrides are on

@@ -6309,8 +6309,11 @@ the organizers removed you from the waiting list for this event.
   <data name="Res_Form_NoMembers" xml:space="preserve">
     <value>No members yet. A set without members cannot be booked.</value>
   </data>
-  <data name="Res_List_MemberOf" xml:space="preserve">
-    <value>Member of {0}</value>
+  <data name="Res_List_ShowMembers" xml:space="preserve">
+    <value>Show members of {0}</value>
+  </data>
+  <data name="Res_List_HideMembers" xml:space="preserve">
+    <value>Hide members of {0}</value>
   </data>
   <data name="Res_Err_SetRequired" xml:space="preserve">
     <value>Select a set.</value>

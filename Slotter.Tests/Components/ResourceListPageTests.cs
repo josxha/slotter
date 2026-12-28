@@ -34,15 +34,19 @@ public sealed class ResourceListPageTests : PageTestContext
     }
 
     [Fact]
-    public async Task Members_are_listed_below_their_set()
+    public async Task Sets_expand_to_list_their_members()
     {
         await ResourceAsync("Bambu X1", r => r.Instances = 2);
         var page = RenderPage<ResourceList>();
-        page.WaitForAssertion(() => Assert.Equal(6, page.FindAll("tbody tr").Count));
-        var names = page.FindAll("tbody tr").Select(r => r.QuerySelector("td")!.TextContent.Trim()).ToList();
-        var set = names.IndexOf("Bambu X1");
-        Assert.Equal(["Bambu X1 1", "Bambu X1 2"], names[(set + 1)..(set + 3)]);
-        Assert.Contains("Member of Bambu X1", Row(page, "Bambu X1 2"));
+        page.WaitForAssertion(() => Assert.Equal(4, page.FindAll("tbody tr").Count));
+        Assert.DoesNotContain("Bambu X1 1", page.Markup);
+        Assert.Single(page.FindAll("[data-testid='toggle-members']"));
+
+        await page.InvokeAsync(() => page.Find("[data-testid='toggle-members']").Click());
+
+        page.WaitForAssertion(() => Assert.Equal(["Bambu X1 1", "Bambu X1 2"],
+            page.FindAll("[data-testid='members'] tr").Select(r => r.QuerySelector("td")!.TextContent.Trim())));
+        Assert.Equal("true", page.Find("[data-testid='toggle-members']").GetAttribute("aria-expanded"));
     }
 
     private static string Row(IRenderedComponent<ResourceList> page, string name) =>
