@@ -155,7 +155,7 @@ else
                 @if (own.AwaitingUntil is { } due)
                 {
                     <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2" data-testid="awaiting-payment">
-                        @L["Payment_AwaitingUntil", Slotter.Bookings.BookingFormat.DayTime(Clock.ToLocal(due)), CurrencyFormat.Format(own.Payment.Open, App.Value.Currency)]
+                        @L["Payment_AwaitingUntil", Slotter.Bookings.BookingFormat.DayTime(Clock.ToLocal(due)), CurrencyFormat.Format(own.Payment.Open, App.Value.Currency)].
                         @(" ")@(own.Budget is null && info.WalletBalance > 0 ? L["Payment_HowToPay_Wallet"] : L["Payment_HowToPay_Manual"])
                     </MudAlert>
                 }
@@ -178,7 +178,7 @@ else
                             {
                                 <tr data-testid="own-payment">
                                     <th>@L["Booking_Payment"]</th>
-                                    <td><Slotter.Components.Pages.Bookings.PaymentLines State="own.Payment" Refunded="own.Refunded" DueAt="own.AwaitingUntil"/></td>
+                                    <td><Slotter.Components.Pages.Bookings.PaymentLines State="own.Payment" Refunded="own.Refunded"/></td>
                                 </tr>
                             }
                         }

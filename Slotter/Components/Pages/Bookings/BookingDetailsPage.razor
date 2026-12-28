@@ -90,7 +90,7 @@ else
         @if (b.IsAwaitingPayment && details.Payment is { } due)
         {
             <MudAlert Severity="Severity.Warning" data-testid="awaiting-payment">
-                @L["Payment_AwaitingUntil", Local(b.PaymentDueAt!.Value), Money(due.Open)]
+                @L["Payment_AwaitingUntil", Local(b.PaymentDueAt!.Value), Money(due.Open)].
                 @(" ")@(details.CanPayFromWallet ? L["Payment_HowToPay_Wallet"] : L["Payment_HowToPay_Manual"])
             </MudAlert>
         }
