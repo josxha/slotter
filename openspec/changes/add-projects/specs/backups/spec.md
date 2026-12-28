@@ -23,9 +23,9 @@ A backup SHALL hold one or more of these sections: resources (with groups, optio
 - **THEN** "Drone prototype" exists there with the same members and history
 
 #### Scenario: Wiki section
-- **GIVEN** the page "Laser cutter safety" with two versions, linked to "Laser cutter"
+- **GIVEN** the page "Laser cutter safety" with two versions, under the resource "Laser cutter"
 - **WHEN** a backup of the section wiki is restored on another system
-- **THEN** "Laser cutter safety" exists there with both versions and the link to "Laser cutter"
+- **THEN** "Laser cutter safety" exists there with both versions under the resource "Laser cutter"
 
 #### Scenario: Projects section
 - **GIVEN** the project "Laser-cut box" with members "jdoe" and "anna", one bill of materials item, two versions and its rebuild "Laser-cut box v2"
