@@ -13,7 +13,10 @@ public static class ResourceIssueCodes
     public const string NameDuplicate = "NameDuplicate";
     public const string DescriptionTooLong = "DescriptionTooLong";
     public const string PriceInvalid = "PriceInvalid";
-    public const string InstancesOutOfRange = "InstancesOutOfRange";
+    public const string SetRequired = "SetRequired";
+    public const string SetHasMembers = "SetHasMembers";
+    public const string MemberSettings = "MemberSettings";
+    public const string HasUpcomingBookings = "HasUpcomingBookings";
     public const string SlotLengthInvalid = "SlotLengthInvalid";
     public const string MinDurationInvalid = "MinDurationInvalid";
     public const string CancellationDeadlineInvalid = "CancellationDeadlineInvalid";
@@ -72,7 +75,8 @@ public static class ResourceFields
     public const string DisplayName = "DisplayName";
     public const string Description = "Description";
     public const string Price = "Price";
-    public const string Instances = "Instances";
+    public const string Kind = "Kind";
+    public const string Set = "Set";
     public const string SlotMinutes = "SlotMinutes";
     public const string MinDuration = "MinDuration";
     public const string CancellationDeadline = "CancellationDeadline";
@@ -186,11 +190,6 @@ public static class ResourceRules
         if (r.Description is { Length: > Resource.DescriptionMaxLength })
         {
             issues.Add(new(ResourceIssueCodes.DescriptionTooLong, ResourceFields.Description, Resource.DescriptionMaxLength));
-        }
-
-        if (r.Instances is < 1 or > Resource.MaxInstances)
-        {
-            issues.Add(new(ResourceIssueCodes.InstancesOutOfRange, ResourceFields.Instances, 1, Resource.MaxInstances));
         }
 
         if (r.GroupId is null)

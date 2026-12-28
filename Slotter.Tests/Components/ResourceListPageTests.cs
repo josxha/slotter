@@ -33,6 +33,22 @@ public sealed class ResourceListPageTests : PageTestContext
             page.FindAll("tbody tr").Select(r => r.QuerySelector("td")!.TextContent.Trim())));
     }
 
+    [Fact]
+    public async Task Sets_expand_to_list_their_members()
+    {
+        await ResourceAsync("Bambu X1", r => r.Instances = 2);
+        var page = RenderPage<ResourceList>();
+        page.WaitForAssertion(() => Assert.Equal(4, page.FindAll("tbody tr").Count));
+        Assert.DoesNotContain("Bambu X1 1", page.Markup);
+        Assert.Single(page.FindAll("[data-testid='toggle-members']"));
+
+        await page.InvokeAsync(() => page.Find("[data-testid='toggle-members']").Click());
+
+        page.WaitForAssertion(() => Assert.Equal(["Bambu X1 1", "Bambu X1 2"],
+            page.FindAll("[data-testid='members'] tr").Select(r => r.QuerySelector("td")!.TextContent.Trim())));
+        Assert.Equal("true", page.Find("[data-testid='toggle-members']").GetAttribute("aria-expanded"));
+    }
+
     private static string Row(IRenderedComponent<ResourceList> page, string name) =>
         page.FindAll("tbody tr").Single(r => r.TextContent.Contains(name)).TextContent;
 }

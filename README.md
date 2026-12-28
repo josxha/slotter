@@ -18,11 +18,11 @@ Documentation: https://josxha.github.io/slotter/
 - Roles with fine-grained permissions; the first account becomes administrator. View Slotter as roles or as another user to check what they see.
 - User management: create accounts with a password or an email invitation, deactivate and delete accounts. Users can only pass on permissions they hold.
 - Configurable user attributes (e.g. student number), editable by users or only by user managers, optionally from LDAP.
-- Resources with prices per hour or per day, opening hours per role and booking access by role; resource groups that set these once for their resources, which can override them; reusable options such as materials.
+- Resources with prices per hour or per day, opening hours per role and booking access by role; resource groups that set these once for their resources, which can override them; sets of resources booked as one, e.g. several printers of one model; reusable options such as materials.
 - Bookings of one resource in steps (a resource or any resource of a group, duration, day, free start times), price, configurable booking fields (e.g. terms of use), confirmation and reminder emails, cancellation deadline per group or resource, changes by staff, list of all bookings and change history per booking.
 - Booking fields defined once and assigned to resources or groups, asked when booking or as feedback after the booking (e.g. a checklist of returned parts); staff complete bookings.
 - Booking calendar: one day of all resources with bookings, blocks and free capacity; click or drag over free times to book. Other users' bookings show no personal data unless the viewer may view bookings.
-- Blocks: block resources or some of their instances for a period or until further notice with a public reason; affected bookings are kept or cancelled per booking.
+- Blocks: block resources, single members of a set or a number of them for a period or until further notice with a public reason; affected bookings are kept or cancelled per booking.
 - Events such as introductions and workshops: minute-exact periods, places and fee, a responsible user for whom used resources are booked, blocked resources, copy, templates for recurring events, and cancel with reason. Users register themselves, optionally restricted to roles and with questions, or join a waiting list when the event is full; events below their minimum of participants are cancelled automatically at a deadline; organizers mark payments and completion, which can grant a role.
 - Home page with your bookings and events of the next 4 weeks and quick actions; visitors see upcoming open events.
 - Calendar subscription: a personal link that shows your bookings and events in a calendar app and follows their changes.

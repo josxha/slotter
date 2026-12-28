@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261228123443_AddWallets")]
-partial class _20261228123443_AddWallets
+[Migration("20261228132825_AddWallets")]
+partial class _20261228132825_AddWallets
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -380,9 +380,6 @@ partial class _20261228123443_AddWallets
                 b.Property<int?>("EventId")
                     .HasColumnType("integer");
 
-                b.Property<int?>("Instances")
-                    .HasColumnType("integer");
-
                 b.Property<string>("Reason")
                     .IsRequired()
                     .HasMaxLength(200)
@@ -410,6 +407,9 @@ partial class _20261228123443_AddWallets
                 b.Property<int>("ResourceId")
                     .HasColumnType("integer");
 
+                b.Property<int?>("Instances")
+                    .HasColumnType("integer");
+
                 b.HasKey("BlockedTimeId", "ResourceId");
 
                 b.HasIndex("ResourceId");
@@ -435,6 +435,9 @@ partial class _20261228123443_AddWallets
                 b.Property<int>("Instances")
                     .HasColumnType("integer");
 
+                b.Property<int>("Kind")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -452,6 +455,9 @@ partial class _20261228123443_AddWallets
                     .HasColumnType("integer")
                     .HasColumnName("DefaultScheduleId");
 
+                b.Property<int?>("SetId")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Translations")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
@@ -466,6 +472,8 @@ partial class _20261228123443_AddWallets
                     .IsUnique();
 
                 b.HasIndex("OwnDefaultScheduleId");
+
+                b.HasIndex("SetId");
 
                 b.ToTable("Resources");
             });
@@ -2398,6 +2406,11 @@ partial class _20261228123443_AddWallets
                     .HasForeignKey("OwnDefaultScheduleId")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne("Slotter.Bookables.Resource", "Set")
+                    .WithMany("Members")
+                    .HasForeignKey("SetId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.OwnsOne("Slotter.Bookables.BookingSettings", "Own", b1 =>
                     {
                         b1.Property<int>("ResourceId")
@@ -2460,6 +2473,8 @@ partial class _20261228123443_AddWallets
 
                 b.Navigation("Own")
                     .IsRequired();
+
+                b.Navigation("Set");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceGroup", b =>
@@ -3137,6 +3152,8 @@ partial class _20261228123443_AddWallets
         modelBuilder.Entity("Slotter.Bookables.Resource", b =>
             {
                 b.Navigation("FieldAssignments");
+
+                b.Navigation("Members");
 
                 b.Navigation("Options");
 

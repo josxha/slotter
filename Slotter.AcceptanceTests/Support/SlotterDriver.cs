@@ -759,8 +759,57 @@ public sealed class SlotterDriver
         configure?.Invoke(resource);
         // Created only when no step chose a group, so that group lists show only the groups a scenario names.
         resource.GroupId ??= await GroupAsync();
-        var result = await scope.ServiceProvider.GetRequiredService<ResourceService>().SaveAsync(admin, resource);
-        Check(result.Succeeded, $"create resource {name}: {string.Join(", ", result.Errors.Select(e => e.Code))}");
+        return await SaveResourceAsync(scope, admin, resource);
+    }
+
+    /// <summary>
+    /// Saves a new resource. "With n instances" (<see cref="Resource.Instances"/> above 1) arranges a set with the members
+    /// "&lt;name&gt; 1" … "&lt;name&gt; n".
+    /// </summary>
+    private async Task<int> SaveResourceAsync(IServiceScope scope, System.Security.Claims.ClaimsPrincipal admin, Resource resource)
+    {
+        var service = scope.ServiceProvider.GetRequiredService<ResourceService>();
+        var instances = resource.Instances;
+        if (instances > 1)
+        {
+            resource.Kind = ResourceKind.Set;
+        }
+
+        var result = await service.SaveAsync(admin, resource);
+        Check(result.Succeeded, $"create resource {resource.Name}: {string.Join(", ", result.Errors.Select(e => e.Code))}");
+        var id = _resources[resource.Name] = result.Id!.Value;
+        for (var i = 1; i <= instances && instances > 1; i++)
+        {
+            await CreateMemberAsync($"{resource.Name} {i}", resource.Name);
+        }
+
+        return id;
+    }
+
+    /// <summary>Creates the set <paramref name="name"/> (settings as <see cref="CreateResourceAsync"/>) with the given members.</summary>
+    public async Task<int> CreateSetAsync(string name, IEnumerable<string> members, Action<Resource>? configure = null)
+    {
+        var id = await CreateResourceAsync(name, configure: r =>
+        {
+            configure?.Invoke(r);
+            r.Kind = ResourceKind.Set;
+        });
+        foreach (var member in members)
+        {
+            await CreateMemberAsync(member, name);
+        }
+
+        return id;
+    }
+
+    /// <summary>Creates the member <paramref name="name"/> of the set <paramref name="set"/>.</summary>
+    public async Task<int> CreateMemberAsync(string name, string set)
+    {
+        var admin = await AdminAsync();
+        using var scope = Server.Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<ResourceService>()
+            .SaveAsync(admin, new Resource { Name = name, Kind = ResourceKind.Member, SetId = Resource(set) });
+        Check(result.Succeeded, $"create member {name}: {string.Join(", ", result.Errors.Select(e => e.Code))}");
         return _resources[name] = result.Id!.Value;
     }
 
@@ -774,9 +823,7 @@ public sealed class SlotterDriver
         var resource = new Resource { Name = name, GroupId = groupId };
         configure?.Invoke(resource);
         using var scope = Server.Services.CreateScope();
-        var result = await scope.ServiceProvider.GetRequiredService<ResourceService>().SaveAsync(admin, resource);
-        Check(result.Succeeded, $"create resource {name}: {string.Join(", ", result.Errors.Select(e => e.Code))}");
-        return _resources[name] = result.Id!.Value;
+        return await SaveResourceAsync(scope, admin, resource);
     }
 
     /// <summary>

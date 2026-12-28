@@ -79,6 +79,7 @@
   ],
   "BlockedTimeResources": [
     "BlockedTimeId",
+    "Instances",
     "ResourceId"
   ],
   "BlockedTimes": [
@@ -88,7 +89,6 @@
     "End",
     "EventId",
     "Id",
-    "Instances",
     "Reason",
     "Start"
   ],
@@ -384,10 +384,8 @@
     "BookingId",
     "BudgetId",
     "ById",
-    "Details",
     "EventRegistrationId",
     "Id",
-    "ManualAmount",
     "Provider",
     "Status"
   ],
@@ -471,12 +469,14 @@
     "GroupId",
     "Id",
     "Instances",
+    "Kind",
     "MinDurationMinutes",
     "Name",
     "NormalizedName",
     "Overrides",
     "Price",
     "PriceUnit",
+    "SetId",
     "SlotMinutes",
     "Translations"
   ],
@@ -484,18 +484,6 @@
     "Key",
     "UserId",
     "Value"
-  ],
-  "WalletTransactions": [
-    "Amount",
-    "At",
-    "BookingId",
-    "ById",
-    "EventRegistrationId",
-    "Id",
-    "Kind",
-    "OfManualPayment",
-    "Reason",
-    "UserId"
   ],
   "WikiPageRoles": [
     "PageId",

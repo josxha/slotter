@@ -114,41 +114,64 @@ public sealed class BlockedTimeEditPageTests : PageTestContext
     }
 
     [Fact]
-    public async Task Group_selects_its_resources_and_instances_can_be_limited()
+    public async Task Group_selects_its_resources_and_a_set_can_be_blocked_with_a_number()
     {
         var group = await SaveGroupAsync(new ResourceGroup { Name = "Lasers" });
         var second = await ResourceAsync("Second laser", r => { r.GroupId = group.Id; r.Instances = 2; });
         var page = Render();
 
         await page.InvokeAsync(() => page.FindAll(".mud-chip").Single(c => c.TextContent.Contains("Lasers")).ClickAsync(new()));
-        var allInstances = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains("All instances")).QuerySelector("input")!;
-        await page.InvokeAsync(() => allInstances.ChangeAsync(new() { Value = false }));
+        await SelectAsync(page, "Members of Second laser", "Number of members");
+        await FillAsync(page, "Number of members", "99");
         await FillAsync(page, "Reason", "Maintenance");
         await ClickAsync(page, "Save");
 
         page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
         var blocked = await DbAsync(db => db.BlockedTimes.Include(b => b.Resources).AsNoTracking().SingleAsync());
-        Assert.Equal([second], blocked.Resources.Select(r => r.ResourceId));
-        Assert.Equal(1, blocked.Instances);
+        Assert.Equal((second, (int?)2), (Assert.Single(blocked.Resources).ResourceId, blocked.Resources[0].Instances));
+
+        var edit = Render(blocked.Id);
+        edit.WaitForAssertion(() => Assert.Contains(edit.FindAll("input"), i => i.GetAttribute("value") == "2"));
     }
 
     [Fact]
-    public async Task Instances_follow_the_resources_and_stop_at_their_most_instances()
+    public async Task Selected_members_are_blocked_instead_of_their_set_and_all_resources_leave_members_out()
+    {
+        var printer = await ResourceAsync("Prusa MK4", r => r.Instances = 2);
+        var page = Render();
+        await page.InvokeAsync(() => page.Find("[data-testid='select-all']").ClickAsync(new()));
+        await FillAsync(page, "Reason", "Maintenance");
+        await ClickAsync(page, "Save");
+        page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
+        var all = await DbAsync(db => db.BlockedTimes.Include(b => b.Resources).AsNoTracking().SingleAsync());
+        Assert.Equal([_laser, printer], all.Resources.Select(r => r.ResourceId).Order());
+        Assert.All(all.Resources, r => Assert.Null(r.Instances));
+
+        var page2 = Render();
+        await SelectAsync(page2, "Resources", "Prusa MK4");
+        await SelectAsync(page2, "Members of Prusa MK4", "Selected members");
+        await FillAsync(page2, "Reason", "Broken nozzle");
+        await ClickAsync(page2, "Save");
+        page2.WaitForAssertion(() => Assert.Contains("Select at least one member.", page2.Markup));
+        await SelectAsync(page2, "Members", "Prusa MK4 2");
+        await ClickAsync(page2, "Save");
+        page2.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
+        var member = await DbAsync(db => db.BlockedTimes.Include(b => b.Resources).ThenInclude(r => r.Resource).AsNoTracking().SingleAsync(b => b.Reason == "Broken nozzle"));
+        Assert.Equal(["Prusa MK4 2"], member.Resources.Select(r => r.Resource!.Name));
+
+        var edit = Render(member.Id);
+        edit.WaitForAssertion(() => Assert.Contains(edit.FindAll("[data-testid='members-choice'] input"), i => i.GetAttribute("value") == "Prusa MK4 2"));
+    }
+
+    [Fact]
+    public async Task Single_resources_and_members_show_no_choice_of_instances()
     {
         await ResourceAsync("Printer", r => r.Instances = 4);
         var page = Render();
-        await SelectAsync(page, "Resources", "Printer");
-        var allInstances = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains("All instances")).QuerySelector("input")!;
-        await page.InvokeAsync(() => allInstances.ChangeAsync(new() { Value = false }));
+        await SelectAsync(page, "Resources", "Laser cutter");
 
-        var markup = page.Markup;
-        Assert.True(markup.IndexOf("Blocked instances", StringComparison.Ordinal) < markup.IndexOf("Start date", StringComparison.Ordinal));
-        await FillAsync(page, "Blocked instances", "99");
-        await FillAsync(page, "Reason", "Maintenance");
-        await ClickAsync(page, "Save");
-
-        page.WaitForAssertion(() => Assert.EndsWith("/blocks", Navigation.Uri));
-        Assert.Equal(4, Assert.Single(await AllAsync()).Instances);
+        Assert.Empty(page.FindAll("[data-testid='members-choice']"));
+        Assert.DoesNotContain(Popovers!.FindAll(".mud-list-item"), i => i.TextContent.Trim() == "Printer 1");
     }
 
     [Fact]

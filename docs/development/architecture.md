@@ -83,7 +83,7 @@ Modules in `Slotter/`:
 | Opening hours | `OpeningHours/` | Schedules with parents and exceptions, effective hours |
 | Resources | `Bookables/` | Resources, groups, options, booking access, booking rules |
 | Bookings | `Bookings/` | Booking, conflicts, prices, history, reminders, calendar layout |
-| Blocks | `BlockedTimes/` | Blocked instances and their conflicts (code name: blocked time) |
+| Blocks | `BlockedTimes/` | Blocked resources, members and instances and their conflicts (code name: blocked time) |
 | Events | `Events/` | Events, their bookings and blocks, registration |
 | Announcements | `Announcements/` | Announcements on the home page |
 | Home | `Home/` | Home page agenda |
@@ -187,7 +187,9 @@ Functional scenarios are in the specs; tests in `Slotter.Tests` verify them on e
 
 | Term | Meaning |
 |---|---|
-| Resource | Bookable machine or room; may have several identical instances. |
+| Resource | Machine, room or seat; a single resource, a set or a member of a set. |
+| Set | Bookable resource whose members are its instances; a booking takes one member without naming it. |
+| Member | Resource in a set; not bookable itself, can be blocked on its own. |
 | Group | Collection of resources for ordering and filtering. |
 | Option, value | Choice made when booking (e.g. material), optionally with price. |
 | Schedule | Opening hours of a resource, optionally per role. |

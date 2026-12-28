@@ -11,7 +11,7 @@ namespace Slotter.AcceptanceTests.Steps;
 
 /// <summary>
 /// Resource pages. Scenarios that arrange no resources use the catalog of "List resources": "Laser cutter" (group "Laser cutting",
-/// 5.00, 1 instance, role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4 instances, all users) and "Coffee machine" (group "Kitchen"),
+/// 5.00, 1 instance, role "Laser"), the set "Prusa MK4" (group "3D printing", 1.00, members "Prusa MK4 1" … "Prusa MK4 4", all users) and "Coffee machine" (group "Kitchen"),
 /// all open by the opening hours "Lab". Steps that assign the option "Material" create it.
 /// </summary>
 [Binding]
@@ -19,7 +19,7 @@ namespace Slotter.AcceptanceTests.Steps;
 public sealed partial class ResourceSteps(SlotterDriver driver)
 {
     private const string Catalog = """
-        "Laser cutter" (group "Laser cutting", 5.00, 1, "Lab", role "Laser"), "Prusa MK4" (group "3D printing", 1.00, 4, "Lab", all) and "Coffee machine" (group "Kitchen")
+        "Laser cutter" (group "Laser cutting", 5.00, 1, "Lab", role "Laser"), the set "Prusa MK4" (group "3D printing", 1.00, 4 members, "Lab", all) and "Coffee machine" (group "Kitchen")
         """;
 
     /// <summary>List columns by resx key of their title, in the order of a value list.</summary>
@@ -35,7 +35,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     public void ArrangeCatalogOnOpen() =>
         driver.BeforeOpen = path => path == "/resources" ? EnsureCatalogAsync() : Task.CompletedTask;
 
-    [Given(@"^((?:""[^""]+"" \([^)]*\)(?:, | and )?)+)$")]
+    [Given(@"^((?:(?:the set )?""[^""]+"" \([^)]*\)(?:, | and )?)+)$")]
     public async Task Resources(string list)
     {
         foreach (Match item in Regex.Matches(list, @"""([^""]+)"" \(([^)]*)\)"))
@@ -121,7 +121,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
     public async Task SaveSlotLength(string minutes)
     {
         var page = await OpenEditAsync("Laser cutter");
-        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Res_Form_Name")), "Laser cutter XL");
+        await SlotterDriver.FillAsync(page.GetByTestId("name"), "Laser cutter XL");
         await SlotterDriver.FillAsync(SlotField(page), minutes);
         await SaveAsync(page);
     }
@@ -280,7 +280,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
         await Expect(SlotterDriver.FieldError(page, SlotField(page)))
             .ToHaveTextAsync(driver.Text("Res_Err_SlotLengthInvalid", DurationText(Resource.MinSlotMinutes), DurationText(Resource.MaxSlotMinutes)));
         await Expect(SlotField(page)).ToHaveValueAsync("25");
-        await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync("Laser cutter XL");
+        await Expect(page.GetByTestId("name")).ToHaveValueAsync("Laser cutter XL");
     }
 
     [Then(@"^""([^""]+)"" uses ""([^""]+)"" as required option$")]
@@ -309,7 +309,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
             await Expect(ListSteps.Row(page, name)).ToContainTextAsync(role);
             await ListSteps.Row(page, name).GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
             await Expect(page).ToHaveURLAsync(new Regex(@"/resources/\d+$"));
-            await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync(name);
+            await Expect(page.GetByTestId("name")).ToHaveValueAsync(name);
             await Expect(page.GetByLabel(driver.Text("Res_Form_Option"), new() { Exact = true })).ToHaveValueAsync(option);
         }
     }
@@ -374,6 +374,10 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
             {
                 instances = count;
             }
+            else if (Regex.Match(value, @"^(\d+) members$") is { Success: true } membersMatch)
+            {
+                instances = int.Parse(membersMatch.Groups[1].Value, CultureInfo.InvariantCulture);
+            }
             else if (value is not ("all" or "\"Lab\""))
             {
                 throw new ArgumentException($"Unknown resource value {value}.");
@@ -425,7 +429,7 @@ public sealed partial class ResourceSteps(SlotterDriver driver)
 
         var page = await driver.GotoAsync($"/resources/{driver.Resource(name)}");
         // The form renders the resource after loading it; input before that is overwritten.
-        await Expect(page.GetByLabel(driver.Text("Res_Form_Name"))).ToHaveValueAsync(name);
+        await Expect(page.GetByTestId("name")).ToHaveValueAsync(name);
         return page;
     }
 

@@ -19,6 +19,7 @@ public enum BookingViolation
     OptionValueTwice,
     OptionValueNoPermission,
     UserNotFound,
+    NotBookable,
 }
 
 /// <summary>
@@ -121,6 +122,11 @@ public static class BookingRules
         IReadOnlyCollection<int> valueIds,
         IReadOnlyDictionary<int, OpeningHoursSchedule> schedules)
     {
+        if (!resource.IsBookable)
+        {
+            return [new(BookingViolation.NotBookable)];
+        }
+
         var violations = new List<BookingIssue>();
 
         var forOther = booker.UserId != target.UserId;
