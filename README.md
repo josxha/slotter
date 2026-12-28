@@ -32,6 +32,7 @@ Documentation: https://josxha.github.io/slotter/
 - Translations: names and descriptions of resources, options, events and announcements in every UI language, entered next to the content language.
 - Email templates: adapt subject, text and button label of every email per language, with placeholders and a preview.
 - Budgets: amounts with owner, members and period that bookings, event registrations and events are charged to, with a purpose per budget, optional overdraft and a page of all charges.
+- Wallets: a balance per user that pays bookings and registrations, fully or partly, receives refunds of cancellations and is credited or debited by staff; manual payments with payment details.
 - Usage statistics: bookings, booked hours and revenue per resource and group, over time and by options, booking fields or user attributes, with filters and CSV export.
 - Event log in the browser: sign-ins, changes and errors, filterable, with configurable retention.
 - Data cleanup: delete or anonymize old accounts, bookings, events, blocks and event log entries before a date; deleted accounts leave anonymized usage data.

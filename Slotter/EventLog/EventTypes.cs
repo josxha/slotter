@@ -133,6 +133,14 @@ public static class EventTypes
         public const string Deleted = "Deleted";
     }
 
+    public static class Wallets
+    {
+        public const string Credited = "Credited";
+        public const string Debited = "Debited";
+        public const string Payment = "Payment";
+        public const string Refund = "Refund";
+    }
+
     public static class Email
     {
         public const string DeliveryFailed = "DeliveryFailed";
@@ -164,6 +172,9 @@ public static class EventDetailKeys
     public const string OwnedData = "OwnedData";
     public const string EmailType = "EmailType";
     public const string Interval = "Interval";
+
+    /// <summary>Money amount with 2 decimals, invariant culture.</summary>
+    public const string Amount = "Amount";
 
     /// <summary>Free-text reason of a blocked time (not a code like <see cref="Reason"/>).</summary>
     public const string BlockReason = "BlockReason";

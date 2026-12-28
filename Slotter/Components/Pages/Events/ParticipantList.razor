@@ -63,7 +63,21 @@
                         {
                             <MudCheckBox T="bool" Value="context.Item.PaidAt is not null" ValueChanged="v => SetPaidAsync(context.Item, v)" Color="Color.Primary"
                                          Label="@($"{CurrencyFormat.Format(fee, App.Value.Currency)} · {L["Registration_Paid"]}")" Dense="true"
+                                         Disabled="@(context.Item.PaidAt is not null && context.Item.Payment.Manual == 0)"
                                          data-testid="paid"/>
+                            @if (context.Item.Payment is { Wallet: > 0 } or { Manual: > 0 } or { Open: > 0, Status: Slotter.Payments.PaymentStatus.NotPaid } || context.Item.Refunded > 0)
+                            {
+                                <MudText Typo="Typo.caption" Class="d-block" data-testid="participant-payment">
+                                    <Slotter.Components.Pages.Bookings.PaymentLines State="context.Item.Payment" Details="@context.Item.PaymentDetails"
+                                                                                  Refunded="context.Item.Refunded"/>
+                                </MudText>
+                            }
+                            @if (Page.CanManageWallets && context.Item.Status == EventRegistrationStatus.Cancelled && context.Item.Payment.Manual > 0)
+                            {
+                                <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="() => RefundToWalletAsync(context.Item)" data-testid="refund-to-wallet">
+                                    @L["Payment_RefundToWallet"]
+                                </MudButton>
+                            }
                         }
                         else
                         {
@@ -119,8 +133,35 @@
         ? Page.Participants.Where(p => p.Status is EventRegistrationStatus.Registered or EventRegistrationStatus.Cancelled).ToList()
         : Registered;
 
-    private async Task SetPaidAsync(Participant p, bool paid) =>
-        await ReportAsync(await Registrations.SetPaidAsync((await AuthState).User, p.RegistrationId, paid), null);
+    private async Task SetPaidAsync(Participant p, bool paid)
+    {
+        string? details = null;
+        if (paid)
+        {
+            var dialog = await Dialogs.ShowAsync<Slotter.Components.Pages.Bookings.MarkPaidDialog>(L["Booking_Payment_MarkPaid"],
+                new DialogParameters<Slotter.Components.Pages.Bookings.MarkPaidDialog> { { d => d.Amount, p.Payment.Open } },
+                new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+            if (await dialog.Result is not { Canceled: false } result)
+            {
+                return;
+            }
+
+            details = result.Data as string;
+        }
+
+        await ReportAsync(await Registrations.SetPaidAsync((await AuthState).User, p.RegistrationId, paid, details: details), null);
+    }
+
+    private async Task RefundToWalletAsync(Participant p)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(L["Payment_RefundToWallet"],
+            L["Payment_RefundToWallet_Confirm", CurrencyFormat.Format(p.Payment.Manual, App.Value.Currency)],
+            yesText: L["Payment_RefundToWallet"], cancelText: L["Res_Cancel"]);
+        if (confirmed == true)
+        {
+            await ReportAsync(await Registrations.RefundToWalletAsync((await AuthState).User, p.RegistrationId), null);
+        }
+    }
 
     private async Task SetCompletedAsync(Participant p, bool completed) =>
         await ReportAsync(await Registrations.SetCompletedAsync((await AuthState).User, p.RegistrationId, completed), null);

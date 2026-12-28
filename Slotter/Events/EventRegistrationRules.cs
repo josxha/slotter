@@ -35,6 +35,21 @@ public enum RegistrationProblemCode
 
     /// <summary>The payment status of a charged registration follows its budget.</summary>
     ChargedToBudget,
+
+    /// <summary>The wallet is empty; <see cref="RegistrationProblem.Detail"/> carries the balance.</summary>
+    Wallet,
+
+    /// <summary>Paying from the wallet: nothing open.</summary>
+    AlreadyPaid,
+
+    /// <summary>Refunding manual payments: only cancelled registrations and ended waiting-list entries.</summary>
+    NotCancelled,
+
+    /// <summary>Refunding manual payments: none left.</summary>
+    NothingToRefund,
+
+    /// <summary>Payment details longer than <see cref="Payments.Payment.DetailsMaxLength"/>.</summary>
+    PaymentDetailsTooLong,
 }
 
 /// <summary>State of an event as the registration rules see it. Times are local wall-clock times.</summary>

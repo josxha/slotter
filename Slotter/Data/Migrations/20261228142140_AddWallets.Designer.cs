@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261228131449_AddProjects")]
-partial class _20261228131449_AddProjects
+[Migration("20261228142140_AddWallets")]
+partial class _20261228142140_AddWallets
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -337,7 +337,7 @@ partial class _20261228131449_AddProjects
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Announcements,EmailTemplates,Wiki,Projects",
+                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Wallets,Announcements,EmailTemplates,Wiki",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false
@@ -2070,8 +2070,16 @@ partial class _20261228131449_AddProjects
                 b.Property<string>("ById")
                     .HasColumnType("text");
 
+                b.Property<string>("Details")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
                 b.Property<int?>("EventRegistrationId")
                     .HasColumnType("integer");
+
+                b.Property<decimal?>("ManualAmount")
+                    .HasPrecision(11, 2)
+                    .HasColumnType("numeric(11,2)");
 
                 b.Property<string>("Provider")
                     .HasMaxLength(64)
@@ -2081,6 +2089,10 @@ partial class _20261228131449_AddProjects
                     .IsRequired()
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
+
+                b.Property<decimal?>("WalletAmount")
+                    .HasPrecision(11, 2)
+                    .HasColumnType("numeric(11,2)");
 
                 b.HasKey("Id");
 
@@ -2096,151 +2108,6 @@ partial class _20261228131449_AddProjects
                     {
                         t.HasCheckConstraint("CK_Payments_Subject", "(\"BookingId\" IS NULL) <> (\"EventRegistrationId\" IS NULL)");
                     });
-            });
-
-        modelBuilder.Entity("Slotter.Projects.Project", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<string>("Content")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.Property<int?>("OriginalId")
-                    .HasColumnType("integer");
-
-                b.Property<string>("PlainText")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<int>("Revision")
-                    .HasColumnType("integer");
-
-                b.Property<string>("Title")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
-
-                b.Property<DateTime>("UpdatedAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.Property<string>("Visibility")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("OriginalId");
-
-                b.HasIndex("UpdatedAt");
-
-                b.ToTable("Projects");
-            });
-
-        modelBuilder.Entity("Slotter.Projects.ProjectItem", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<int>("Count")
-                    .HasColumnType("integer");
-
-                b.Property<string>("Description")
-                    .HasMaxLength(1000)
-                    .HasColumnType("character varying(1000)");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
-
-                b.Property<int>("Position")
-                    .HasColumnType("integer");
-
-                b.Property<int>("ProjectId")
-                    .HasColumnType("integer");
-
-                b.Property<string>("Url")
-                    .HasMaxLength(2000)
-                    .HasColumnType("character varying(2000)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("ProjectId", "Position");
-
-                b.ToTable("ProjectItems");
-            });
-
-        modelBuilder.Entity("Slotter.Projects.ProjectMember", b =>
-            {
-                b.Property<int>("ProjectId")
-                    .HasColumnType("integer");
-
-                b.Property<string>("UserId")
-                    .HasColumnType("text");
-
-                b.Property<DateTime>("AddedAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.HasKey("ProjectId", "UserId");
-
-                b.HasIndex("UserId");
-
-                b.ToTable("ProjectMembers");
-            });
-
-        modelBuilder.Entity("Slotter.Projects.ProjectVersion", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<string>("AuthorId")
-                    .HasColumnType("text");
-
-                b.Property<string>("Content")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.Property<string>("Items")
-                    .IsRequired()
-                    .HasColumnType("jsonb");
-
-                b.Property<int>("Number")
-                    .HasColumnType("integer");
-
-                b.Property<int>("ProjectId")
-                    .HasColumnType("integer");
-
-                b.Property<string>("Title")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("AuthorId");
-
-                b.HasIndex("ProjectId", "Number")
-                    .IsUnique();
-
-                b.ToTable("ProjectVersions");
             });
 
         modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>
@@ -2260,6 +2127,62 @@ partial class _20261228131449_AddProjects
                 b.HasKey("UserId", "Key");
 
                 b.ToTable("UserAttributeValues");
+            });
+
+        modelBuilder.Entity("Slotter.Wallets.WalletTransaction", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(11, 2)
+                    .HasColumnType("numeric(11,2)");
+
+                b.Property<DateTime>("At")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("BookingId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ById")
+                    .HasColumnType("text");
+
+                b.Property<int?>("EventRegistrationId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<bool>("OfManualPayment")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BookingId");
+
+                b.HasIndex("ById");
+
+                b.HasIndex("EventRegistrationId");
+
+                b.HasIndex("UserId", "Id");
+
+                b.ToTable("WalletTransactions", t =>
+                    {
+                        t.HasCheckConstraint("CK_WalletTransactions_Amount", "\"Amount\" > 0");
+                    });
             });
 
         modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>
@@ -3145,31 +3068,8 @@ partial class _20261228131449_AddProjects
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
-        modelBuilder.Entity("Slotter.Projects.Project", b =>
+        modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>
             {
-                b.HasOne("Slotter.Projects.Project", null)
-                    .WithMany()
-                    .HasForeignKey("OriginalId")
-                    .OnDelete(DeleteBehavior.SetNull);
-            });
-
-        modelBuilder.Entity("Slotter.Projects.ProjectItem", b =>
-            {
-                b.HasOne("Slotter.Projects.Project", null)
-                    .WithMany("Items")
-                    .HasForeignKey("ProjectId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-            });
-
-        modelBuilder.Entity("Slotter.Projects.ProjectMember", b =>
-            {
-                b.HasOne("Slotter.Projects.Project", null)
-                    .WithMany("Members")
-                    .HasForeignKey("ProjectId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
@@ -3177,22 +3077,23 @@ partial class _20261228131449_AddProjects
                     .IsRequired();
             });
 
-        modelBuilder.Entity("Slotter.Projects.ProjectVersion", b =>
+        modelBuilder.Entity("Slotter.Wallets.WalletTransaction", b =>
             {
-                b.HasOne("Slotter.Data.ApplicationUser", null)
+                b.HasOne("Slotter.Bookings.Booking", null)
                     .WithMany()
-                    .HasForeignKey("AuthorId")
+                    .HasForeignKey("BookingId")
                     .OnDelete(DeleteBehavior.SetNull);
 
-                b.HasOne("Slotter.Projects.Project", null)
+                b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
-                    .HasForeignKey("ProjectId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-            });
+                    .HasForeignKey("ById")
+                    .OnDelete(DeleteBehavior.SetNull);
 
-        modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>
-            {
+                b.HasOne("Slotter.Events.EventRegistration", null)
+                    .WithMany()
+                    .HasForeignKey("EventRegistrationId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
@@ -3330,13 +3231,6 @@ partial class _20261228131449_AddProjects
                 b.Navigation("Exceptions");
 
                 b.Navigation("WeeklyWindows");
-            });
-
-        modelBuilder.Entity("Slotter.Projects.Project", b =>
-            {
-                b.Navigation("Items");
-
-                b.Navigation("Members");
             });
 
         modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>

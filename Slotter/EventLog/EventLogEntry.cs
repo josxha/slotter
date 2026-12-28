@@ -19,6 +19,7 @@ public enum EventCategory
     Announcements,
     Budgets,
     Wiki,
+    Wallets,
     Projects,
 }
 

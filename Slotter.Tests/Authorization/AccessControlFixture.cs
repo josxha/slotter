@@ -132,6 +132,7 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<Slotter.Wiki.WikiExport>();
         services.AddScoped<Slotter.Projects.ProjectService>();
         services.AddScoped<Slotter.Budgets.BudgetService>();
+        services.AddScoped<Slotter.Wallets.WalletService>();
         services.AddScoped<Slotter.Announcements.AnnouncementEmailSender>();
         services.AddScoped<Slotter.Home.HomeService>();
         services.AddScoped<IUserDeletionParticipant, BookingDeletionParticipant>();
@@ -139,6 +140,7 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<IUserDeletionParticipant, EventLogDeletionParticipant>();
         services.AddScoped<IUserDeletionParticipant, Slotter.Events.EventHistoryDeletionParticipant>();
         services.AddScoped<IUserDeletionParticipant, Slotter.Budgets.BudgetDeletionParticipant>();
+        services.AddScoped<IUserDeletionParticipant, Slotter.Wallets.WalletDeletionParticipant>();
         services.AddScoped<IUserDeletionParticipant, Slotter.Projects.ProjectDeletionParticipant>();
         services.AddMemoryCache();
         services.AddScoped<AccountActivity>();

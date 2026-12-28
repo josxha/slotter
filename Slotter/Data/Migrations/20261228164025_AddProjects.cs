@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Slotter.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261228131449_AddProjects : Migration
+public partial class _20261228164025_AddProjects : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -123,7 +123,7 @@ public partial class _20261228131449_AddProjects : Migration
             keyColumn: "Id",
             keyValue: 1,
             column: "Sections",
-            value: "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Announcements,EmailTemplates,Wiki,Projects");
+            value: "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Wallets,Announcements,EmailTemplates,Wiki,Projects");
 
         migrationBuilder.CreateIndex(
             name: "IX_ProjectItems_ProjectId_Position",
@@ -177,6 +177,6 @@ public partial class _20261228131449_AddProjects : Migration
             keyColumn: "Id",
             keyValue: 1,
             column: "Sections",
-            value: "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Announcements,EmailTemplates,Wiki");
+            value: "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Wallets,Announcements,EmailTemplates,Wiki");
     }
 }

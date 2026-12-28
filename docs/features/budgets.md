@@ -12,7 +12,7 @@ Users with "Create budgets" create a budget with name, description, owner, membe
 
 ## Paying with a budget
 
-When a booking has a price and the user may charge at least one running budget, the booking form asks for **Payment**: pay yourself or one of these budgets, with its remaining amount. A budget with too little left is listed but cannot be chosen. With a budget, the form asks for a **Purpose**, e.g. "Print prototype": each budget sets whether it is required, optional or not asked. The booking then counts as paid via the budget.
+When a booking has a price and the user may charge at least one running budget, the booking form asks for **Payment**: manual or one of these budgets, with its remaining amount. A budget with too little left is listed but cannot be chosen. With a budget, the form asks for a **Purpose**, e.g. "Print prototype": each budget sets whether it is required, optional or not asked. The booking then counts as paid via the budget.
 
 Registrations for events with a fee work the same way. On the waiting list, the fee is reserved on the budget; it is charged when the user gets a place and released if the user waits in vain.
 

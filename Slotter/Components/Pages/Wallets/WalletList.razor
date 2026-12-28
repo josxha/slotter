@@ -1,0 +1,55 @@
+@page "/wallets"
+@attribute [Authorize(Policy = Permissions.ManageWallets)]
+@inject WalletService Service
+@inject IOptions<AppOptions> App
+
+<AppPageTitle Title="@L["Wallet_List_Title"]"/>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Wallet_List_Title"]</MudText>
+<StatusArea/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-2">
+    <ListSearchField Value="@search" ValueChanged="SearchChanged"/>
+</MudStack>
+<MudText Typo="Typo.body2" Class="mb-2 mud-text-secondary">@L["Wallet_List_Help"]</MudText>
+
+@if (items is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (items.Count == 0)
+{
+    <MudText data-testid="wallets-empty">@L["Wallet_List_Empty"]</MudText>
+}
+else
+{
+    <MudTable Items="items" Hover="true" Dense="true" data-testid="wallets">
+        <HeaderContent>
+            <MudTh>@L["Wallet_Field_User"]</MudTh>
+            <MudTh>@L["Wallet_Field_Email"]</MudTh>
+            <MudTh Style="text-align: right">@L["Wallet_Field_Balance"]</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Wallet_Field_User"]"><MudLink Href="@($"wallets/{context.User.Id}")">@context.User.Display</MudLink></MudTd>
+            <MudTd DataLabel="@L["Wallet_Field_Email"]" Class="break-words">@context.Email</MudTd>
+            <MudTd DataLabel="@L["Wallet_Field_Balance"]" Style="text-align: right">@CurrencyFormat.Format(context.Balance, App.Value.Currency)</MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<WalletListItem>? items;
+    private string? search;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync() => items = await Service.ListAsync((await AuthState).User, search);
+
+    private async Task SearchChanged(string? value)
+    {
+        search = value;
+        await LoadAsync();
+    }
+}

@@ -6,6 +6,7 @@
 @inject NavigationManager NavigationManager
 @inject Slotter.Budgets.BudgetService Budgets
 @inject Slotter.Wiki.WikiService Wiki
+@inject Slotter.Wallets.WalletService Wallets
 @inject Slotter.Projects.ProjectService Projects
 
 @* All entries on the top level: daily entries first, then management entries under the heading of their permission category.
@@ -39,7 +40,9 @@
     /// <param name="OrOwnBudgets">Also shown to users who own, are a member of or created a budget.</param>
     /// <param name="Wiki">Shown to everyone who may read a wiki page or manage the wiki, also to visitors (see <see cref="Slotter.Wiki.WikiService.ShowsEntryAsync"/>).</param>
     /// <param name="Projects">Shown to signed-in users, and to visitors when a public project exists (see <see cref="Slotter.Projects.ProjectService.ShowsEntryAsync"/>).</param>
-    private sealed record Entry(string? Permission, string Href, string Icon, string LabelKey, bool OrOwnBudgets = false, bool Wiki = false, bool Projects = false);
+    /// <param name="OwnWallet">Shown to signed-in users whose wallet has a transaction.</param>
+    private sealed record Entry(string? Permission, string Href, string Icon, string LabelKey, bool OrOwnBudgets = false, bool Wiki = false,
+        bool OwnWallet = false, bool Projects = false);
 
     private sealed record Category(string Key, IReadOnlyList<Entry> Entries);
 
@@ -50,6 +53,7 @@
         new(null, "bookings", Icons.Material.Filled.EventNote, "Nav_Bookings"),
         new(null, "events", Icons.Material.Filled.Event, "Nav_Events"),
         new(null, "wiki", Icons.Material.Filled.MenuBook, "Nav_Wiki", Wiki: true),
+        new(null, "wallet", Icons.Material.Filled.AccountBalanceWallet, "Nav_Wallet", OwnWallet: true),
         new(null, "projects", Icons.Material.Filled.Construction, "Nav_Projects", Projects: true),
         new(Permissions.ManageBlockedTimes, "blocks", Icons.Material.Filled.Block, "Nav_BlockedTimes"),
     ];
@@ -69,6 +73,10 @@
         new("Budgets",
         [
             new(Permissions.CreateOrManageBudgets, "budgets", Icons.Material.Filled.AccountBalanceWallet, "Nav_Budgets", OrOwnBudgets: true),
+        ]),
+        new("Wallets",
+        [
+            new(Permissions.ManageWallets, "wallets", Icons.Material.Filled.Savings, "Nav_Wallets"),
         ]),
         new("UsersAndRoles",
         [
@@ -147,6 +155,11 @@
                 : entry.Permission is null
                 ? user.Identity?.IsAuthenticated == true
                 : (await AuthorizationService.AuthorizeAsync(user, entry.Permission)).Succeeded;
+            if (allowed && entry.OwnWallet)
+            {
+                allowed = user.FindFirstValue(ClaimTypes.NameIdentifier) is { } walletUser && await Wallets.HasTransactionsAsync(walletUser);
+            }
+
             if (!allowed && entry.OrOwnBudgets && user.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId)
             {
                 allowed = await Budgets.HasOwnBudgetsAsync(userId);

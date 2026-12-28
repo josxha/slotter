@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 19;
+    public const int CurrentVersion = 20;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version; new instances on each access, as a step may keep state while one backup is read.</summary>
-    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade(), new AddEventMinimumParticipantsUpgrade(), new AddBookingHorizonUpgrade(), new AddWikiUpgrade(), new ResourceSetsUpgrade(), new AddProjectsUpgrade()];
+    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade(), new AddEventMinimumParticipantsUpgrade(), new AddBookingHorizonUpgrade(), new AddWikiUpgrade(), new ResourceSetsUpgrade(), new AddWalletsUpgrade(), new AddProjectsUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -507,10 +507,21 @@ public sealed class AddWikiUpgrade : IBackupUpgrade
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }
 
-/// <summary>Version 18 → 19 adds the section <see cref="BackupSection.Projects"/>; records of version 18 are unchanged.</summary>
-public sealed class AddProjectsUpgrade : IBackupUpgrade
+/// <summary>
+/// Version 18 → 19: wallets (new section) and payments with a manual amount and payment details, which restore as null: a "paid" entry
+/// then covers the whole amount, as before.
+/// </summary>
+public sealed class AddWalletsUpgrade : IBackupUpgrade
 {
     public int FromVersion => 18;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+}
+
+/// <summary>Version 19 → 20 adds the section <see cref="BackupSection.Projects"/>; records of version 19 are unchanged.</summary>
+public sealed class AddProjectsUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 19;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }

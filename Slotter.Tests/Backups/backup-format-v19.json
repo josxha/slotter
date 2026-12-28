@@ -384,45 +384,13 @@
     "BookingId",
     "BudgetId",
     "ById",
+    "Details",
     "EventRegistrationId",
     "Id",
+    "ManualAmount",
     "Provider",
-    "Status"
-  ],
-  "ProjectItems": [
-    "Count",
-    "Description",
-    "Id",
-    "Name",
-    "Position",
-    "ProjectId",
-    "Url"
-  ],
-  "ProjectMembers": [
-    "AddedAt",
-    "ProjectId",
-    "UserId"
-  ],
-  "ProjectVersions": [
-    "AuthorId",
-    "Content",
-    "CreatedAt",
-    "Id",
-    "Items",
-    "Number",
-    "ProjectId",
-    "Title"
-  ],
-  "Projects": [
-    "Content",
-    "CreatedAt",
-    "Id",
-    "OriginalId",
-    "PlainText",
-    "Revision",
-    "Title",
-    "UpdatedAt",
-    "Visibility"
+    "Status",
+    "WalletAmount"
   ],
   "ResourceGroupRoleSchedules": [
     "GroupId",
@@ -519,6 +487,18 @@
     "Key",
     "UserId",
     "Value"
+  ],
+  "WalletTransactions": [
+    "Amount",
+    "At",
+    "BookingId",
+    "ById",
+    "EventRegistrationId",
+    "Id",
+    "Kind",
+    "OfManualPayment",
+    "Reason",
+    "UserId"
   ],
   "WikiPageRoles": [
     "PageId",

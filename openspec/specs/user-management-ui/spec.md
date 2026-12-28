@@ -56,7 +56,7 @@ The list SHALL show a status "deactivated" and SHALL filter by status (all, acti
 - **THEN** "ben" is shown as deactivated in the list
 
 ### Requirement: Delete dialog
-Deleting an account SHALL require confirming a dialog that names the account, states that deletion cannot be undone and offers the choice "Keep bookings and registrations anonymized" (default) or "Delete bookings and registrations". The own account SHALL offer no delete action.
+Deleting an account SHALL require confirming a dialog that names the account, states that deletion cannot be undone and shows the wallet balance if it is above 0 ("The wallet balance of <amount> will be lost") and offers the choice "Keep bookings and registrations anonymized" (default) or "Delete bookings and registrations". The own account SHALL offer no delete action.
 
 #### Scenario: Confirmed deletion
 - **WHEN** the user deletes "ben", keeps the default and confirms
@@ -65,6 +65,11 @@ Deleting an account SHALL require confirming a dialog that names the account, st
 #### Scenario: Cancelled deletion
 - **WHEN** the user cancels the dialog
 - **THEN** "ben" still exists
+
+#### Scenario: Account with wallet balance
+- **GIVEN** the wallet of "ben" has balance 15.00
+- **WHEN** the user deletes "ben"
+- **THEN** the dialog says that the wallet balance of 15.00 will be lost
 
 ### Requirement: Navigation entry
 Under the heading "Users and roles", the navigation SHALL show an entry "Users" shown only to users with "Manage users".

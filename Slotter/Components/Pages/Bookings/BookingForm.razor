@@ -81,7 +81,8 @@
             <div class="mt-2">
                 <PaymentChoice Budgets="paymentBudgets" @bind-Choice="paymentChoice" @bind-Purpose="purpose" OnChanged="RefreshAsync"
                                ChoiceError="@PaymentText.FieldError(check, BookingFields.Budget, true, L)"
-                               PurposeError="@PaymentText.FieldError(check, BookingFields.BudgetPurpose, submitted, L)"/>
+                               PurposeError="@PaymentText.FieldError(check, BookingFields.BudgetPurpose, submitted, L)"
+                               Total="@(check?.Total ?? 0m)" WalletBalance="walletAvailable" @bind-UseWallet="useWallet"/>
             </div>
         </MudPaper>
 
@@ -144,6 +145,8 @@
     private List<PaymentBudget> paymentBudgets = [];
     private string? paymentChoice;
     private string? purpose;
+    private bool useWallet;
+    private decimal walletAvailable;
     private bool saving;
 
     private string CancelHref => BackHref ?? $"bookings/{Booking.Id}";
@@ -192,6 +195,7 @@
         sendReminder = booking.SendReminder;
         paymentChoice = booking.BudgetId is { } budgetId ? PaymentChoice.ValueOf(budgetId) : PaymentChoice.Self;
         purpose = booking.BudgetPurpose;
+        (walletAvailable, useWallet) = await Service.GetWalletOfBookingAsync(booking.Id);
         foreach (var attribute in booking.Attributes)
         {
             attributes[attribute.Key] = attribute.Value;
@@ -312,7 +316,8 @@
             Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder,
             fields,
             PaymentChoice.BudgetIdOf(paymentChoice),
-            purpose);
+            purpose,
+            useWallet && PaymentChoice.BudgetIdOf(paymentChoice) is null);
     }
 
     private List<BookingAttributeDefinition> FieldDefinitions() =>

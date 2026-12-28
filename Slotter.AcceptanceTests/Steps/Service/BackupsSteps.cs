@@ -182,6 +182,59 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
         await RestoreAsync([BackupSection.Wiki]);
     }
 
+    [Given(@"^the wallet of ""(\w+)"" with a credit and a payment for a booking$")]
+    public async Task WalletWithPayment(string userName)
+    {
+        await driver.EnsureUserAsync(userName, Permissions.BookResources);
+        await driver.CreditWalletAsync(userName, 50m);
+        await driver.CreateResourceAsync("Laser cutter", configure: r =>
+        {
+            r.Price = 12m;
+            r.PriceUnit = PriceUnit.Hour;
+        });
+        var start = driver.Day(0, 12);
+        var request = new Bookings.BookingRequest(driver.User(userName).Id, start, start.AddHours(1), driver.Resource("Laser cutter"), [], null,
+            UseWallet: true);
+        var result = await driver.WithAsync<Bookings.BookingService, Bookings.BookingResult>(s => s.CreateAsync(driver.Principal(userName), request));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+        _walletBefore = await WalletTransactionsAsync(userName);
+        Assert.Equal(2, _walletBefore.Count);
+    }
+
+    [When(@"^a backup of the section wallets is restored on another system$")]
+    public async Task WalletsToOtherSystem()
+    {
+        await data.CreateAsync([BackupSection.Wallets]);
+        await data.FromOtherInstanceAsync();
+        await using (var db = await driver.DbAsync())
+        {
+            await db.WalletTransactions.ExecuteDeleteAsync();
+        }
+
+        await RestoreAsync([BackupSection.Wallets]);
+    }
+
+    [Then(@"^the wallet of ""(\w+)"" there has the same transactions and balance$")]
+    public async Task WalletRestored(string userName)
+    {
+        Assert.Null(_problem);
+        Assert.Equal(_walletBefore, await WalletTransactionsAsync(userName));
+        var admin = await driver.AdministratorAsync();
+        var wallet = await driver.WithAsync<Wallets.WalletService, Wallets.WalletView?>(s => s.GetAsync(admin, driver.User(userName).Id));
+        Assert.Equal(38m, wallet!.Balance);
+    }
+
+    private List<(Wallets.WalletTransactionKind, decimal, int?, DateTime)> _walletBefore = [];
+
+    private async Task<List<(Wallets.WalletTransactionKind, decimal, int?, DateTime)>> WalletTransactionsAsync(string userName)
+    {
+        var userId = driver.User(userName).Id;
+        await using var db = await driver.DbAsync();
+        return (await db.WalletTransactions.AsNoTracking().Where(t => t.UserId == userId).OrderBy(t => t.At).ThenBy(t => t.Kind)
+                .Select(t => new { t.Kind, t.Amount, t.BookingId, t.At }).ToListAsync())
+            .Select(t => (t.Kind, t.Amount, t.BookingId, t.At)).ToList();
+    }
+
     [Then(@"^""([^""]+)"" exists there with both versions under the resource ""([^""]+)""$")]
     public async Task WikiPageRestored(string title, string resource)
     {

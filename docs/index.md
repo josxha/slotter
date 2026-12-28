@@ -152,6 +152,14 @@ hide:
 
     [Budgets](features/budgets.md)
 
+-   **Wallets**
+
+    ---
+
+    A balance per user that pays bookings and registrations and receives refunds, credited by staff.
+
+    [Wallets](features/wallets.md)
+
 -   **Statistics**
 
     ---

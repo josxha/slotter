@@ -35,6 +35,7 @@ nav = [
     "features/email-templates.md",
     "features/users.md",
     "features/budgets.md",
+    "features/wallets.md",
     "features/statistics.md",
     "features/event-log.md",
     "features/data-cleanup.md",

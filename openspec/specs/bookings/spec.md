@@ -322,7 +322,7 @@ The user a booking is for SHALL cancel it until the cancellation deadline of its
 - **THEN** the booking is cancelled
 
 ### Requirement: Payment status
-A booking with a total above 0 SHALL be "not paid" until a holder of "Book for others" marks it "paid" (and back) or it is charged to a budget ("paid via <budget>", see budgets). Each change SHALL be kept with status, time and acting user, in the history and as "booking payment changed" in the event log. The system SHALL NOT collect payments. Bookings with total 0 SHALL have no payment status. Cancelling a booking or changing it apart from its budget SHALL NOT change its payment status.
+A booking with a total above 0 SHALL be "paid" when its payments cover the total, otherwise "not paid" with the open amount. Payments are a budget charge ("paid via <budget>", see budgets), or wallet and manual payments (see wallets, "Manual payment"). Each change SHALL be kept with source, amount, time and acting user in the history and as "booking payment changed" in the event log. The system SHALL NOT collect payments. Bookings with total 0 SHALL have no payment status.
 
 #### Scenario: Paid at the desk
 - **GIVEN** "jdoe" has a booking of "Laser cutter" with total 12.00
@@ -343,6 +343,11 @@ A booking with a total above 0 SHALL be "not paid" until a holder of "Book for o
 - **GIVEN** "jdoe" has a booking with total 12.00 charged to "Drone prototype"
 - **WHEN** "assistant" opens its details page
 - **THEN** the details page shows "paid via Drone prototype" and offers no "Mark as not paid"
+
+#### Scenario: Wallet balance below the total
+- **GIVEN** the wallet of "jdoe" has balance 8.00
+- **WHEN** "jdoe" books with total 12.00 and uses the wallet balance
+- **THEN** the booking is "not paid" with 8.00 from the wallet and 4.00 open
 
 ### Requirement: Start within the booking horizon
 A booking SHALL be rejected if its start lies later than the current local time plus the booking horizon of its resource (see resources); the end SHALL NOT count. The message SHALL name the latest possible start. A change SHALL keep an unchanged start beyond the horizon. Bookings of events and blocks SHALL NOT be limited by the horizon.
@@ -379,3 +384,16 @@ The permission catalog SHALL contain "Ignore booking horizon" in the category "B
 - **GIVEN** "Laser cutter" with booking horizon 10080 minutes and it is Monday 09:00; "assistant" holds "Book for others" but not "Ignore booking horizon"
 - **WHEN** "assistant" books "Laser cutter" for "jdoe" for Tuesday 13:00–14:00 next week
 - **THEN** the booking is rejected with "can be booked at most 7 days ahead, latest start Monday 09:00 next week"
+
+### Requirement: Manual payment
+A manual payment is paid outside Slotter, e.g. at the desk. Holders of "Book for others" SHALL mark the open amount of a booking not charged to a budget as paid manually, with optional payment details (at most 200 characters, e.g. a transaction ID), and mark it as not paid again, which removes the manual payments. Payment details SHALL be shown to holders of "Book for others" and in the history.
+
+#### Scenario: Payment details
+- **GIVEN** "jdoe" has a booking with total 12.00 and "assistant" holds "Book for others"
+- **WHEN** "assistant" marks it as paid with payment details "Receipt 1042"
+- **THEN** the booking shows "paid" and the payment details "Receipt 1042"
+
+#### Scenario: Rest after the wallet
+- **GIVEN** "jdoe" has a booking with total 12.00 with 8.00 from the wallet
+- **WHEN** "assistant" marks it as paid
+- **THEN** the booking is "paid" with 8.00 from the wallet and 4.00 manual

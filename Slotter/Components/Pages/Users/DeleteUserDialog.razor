@@ -1,7 +1,12 @@
+@inject Microsoft.Extensions.Options.IOptions<Slotter.Configuration.AppOptions> App
 <MudDialog>
     <DialogContent>
         <MudStack Spacing="2">
             <MudText>@L["User_Delete_Confirm", UserName]</MudText>
+            @if (WalletBalance > 0)
+            {
+                <MudAlert Severity="Severity.Warning" data-testid="wallet-balance-lost">@L["User_Delete_WalletBalance", Slotter.Configuration.CurrencyFormat.Format(WalletBalance, App.Value.Currency)]</MudAlert>
+            }
             <MudRadioGroup T="bool" @bind-Value="deleteOwnedData">
                 <MudRadio T="bool" Value="false" Color="Color.Primary">@L["User_Delete_KeepData"]</MudRadio>
                 <MudRadio T="bool" Value="true" Color="Color.Error">@L["User_Delete_DeleteData"]</MudRadio>
@@ -20,6 +25,9 @@
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
 
     [Parameter] public string UserName { get; set; } = "";
+
+    /// <summary>Formatted wallet balance; shown when above 0.</summary>
+    [Parameter] public decimal WalletBalance { get; set; }
 
     private bool deleteOwnedData;
 }

@@ -29,6 +29,7 @@ More pages:
 - [Email templates](email-templates.md): adapt the emails Slotter sends.
 - [Translations](translations.md): names and descriptions in every UI language.
 - [Budgets](budgets.md): budgets that bookings and registrations are charged to.
+- [Wallets](wallets.md): balances that pay bookings and registrations and receive refunds.
 - [Statistics](statistics.md): usage of resources, with filters and CSV export.
 - [Event log](event-log.md): who changed what.
 - [Data cleanup](data-cleanup.md): remove old personal data.
@@ -36,7 +37,7 @@ More pages:
 
 ## Who sees what
 
-Users get permissions through their [roles](roles.md). The navigation shows only the pages a user may open. Pages for daily work come first; management pages follow under **Resources**, **Budgets**, **Users and roles** and **System**.
+Users get permissions through their [roles](roles.md). The navigation shows only the pages a user may open. Pages for daily work come first; management pages follow under **Resources**, **Budgets**, **Wallets**, **Users and roles** and **System**.
 
 | Page | Permission |
 |---|---|
@@ -45,6 +46,7 @@ Users get permissions through their [roles](roles.md). The navigation shows only
 | [Blocks](blocks.md) | Manage blocks |
 | [Resources](resources.md), [Resource groups](resource-groups.md), [Options](resource-options.md) | Manage resources |
 | [Budgets](budgets.md) | Owners and members see their budgets; "Create budgets", "Manage budgets", "Allow budget overdrafts" |
+| [Wallets](wallets.md) | Every signed-in user sees their own wallet; "Manage wallets" for all wallets, credits and debits |
 | [Statistics](statistics.md) | View statistics |
 | [Opening hours](opening-hours.md) | Manage opening hours |
 | [Users](users.md) | Manage users |

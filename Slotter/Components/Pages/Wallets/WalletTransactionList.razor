@@ -1,0 +1,57 @@
+@inject IOptions<AppOptions> App
+@inject LocalClock Clock
+
+@* Balance and transactions of a wallet, newest first (spec wallets-ui, "Own wallet page", "Wallet page for staff"). *@
+<MudPaper Class="pa-4" Outlined="true">
+    <MudText Typo="Typo.h6" data-testid="wallet-balance">@L["Wallet_Balance", Money(Wallet.Balance)]</MudText>
+</MudPaper>
+@if (Wallet.Transactions.Count == 0)
+{
+    <MudText data-testid="wallet-empty">@L["Wallet_NoTransactions"]</MudText>
+}
+else
+{
+    <MudTable Items="Wallet.Transactions" Dense="true" Hover="true" data-testid="wallet-transactions">
+        <HeaderContent>
+            <MudTh>@L["Wallet_Field_At"]</MudTh>
+            <MudTh>@L["Wallet_Field_Kind"]</MudTh>
+            <MudTh Style="text-align: right">@L["Wallet_Field_Amount"]</MudTh>
+            <MudTh>@L["Wallet_Field_Reason"]</MudTh>
+            @if (ShowActor)
+            {
+                <MudTh>@L["Wallet_Field_By"]</MudTh>
+            }
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Wallet_Field_At"]">@Clock.ToLocal(context.At).ToString("g")</MudTd>
+            <MudTd DataLabel="@L["Wallet_Field_Kind"]" data-testid="wallet-kind">@L[$"Wallet_Kind_{context.Kind}"]</MudTd>
+            <MudTd DataLabel="@L["Wallet_Field_Amount"]" Style="text-align: right" data-testid="wallet-amount">
+                @((context.Signed > 0 ? "+" : "") + Money(context.Signed))
+            </MudTd>
+            <MudTd DataLabel="@L["Wallet_Field_Reason"]" Class="break-words" data-testid="wallet-reason">
+                @context.Reason
+                @if (context.BookingId is { } bookingId)
+                {
+                    <MudLink Href="@($"bookings/{bookingId}")">@L["Wallet_Booking", bookingId]</MudLink>
+                }
+                else if (context.Event is { } ev)
+                {
+                    <MudLink Href="@($"events/{ev.Id}")">@ev.Name</MudLink>
+                }
+            </MudTd>
+            @if (ShowActor)
+            {
+                <MudTd DataLabel="@L["Wallet_Field_By"]">@(context.By?.Display ?? "")</MudTd>
+            }
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [Parameter, EditorRequired] public WalletView Wallet { get; set; } = null!;
+
+    /// <summary>Shows the acting user of each transaction (staff page).</summary>
+    [Parameter] public bool ShowActor { get; set; }
+
+    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
+}
