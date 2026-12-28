@@ -35,7 +35,7 @@ public enum WikiIssueCode
 public sealed record WikiIssue(WikiIssueCode Code, string Field, int Count = 0);
 
 /// <summary>Audience and parent of a page, enough to decide who may read it.</summary>
-public sealed record WikiPageAccess(int Id, int? ParentId, WikiAudience Audience, IReadOnlyCollection<string> RoleIds);
+public sealed record WikiPageAccess(int Id, int? ParentId, WikiAudience Audience, IReadOnlyCollection<string> RoleIds, int? ResourceId = null);
 
 /// <summary>Addresses, validation and readability of wiki pages; free of EF Core and UI so it can be unit-tested.</summary>
 public static class WikiRules
@@ -56,8 +56,11 @@ public static class WikiRules
         return string.Concat(text.AsSpan(0, cut > 0 ? cut : PreviewLength), "…");
     }
 
+    /// <summary>Path below <c>/wiki/</c> of the overview page of a resource; <c>resources</c> is a reserved address.</summary>
+    public static string ResourceAddress(int resourceId) => string.Create(CultureInfo.InvariantCulture, $"resources/{resourceId}");
+
     /// <summary>Addresses that are paths of the wiki's own pages.</summary>
-    public static readonly IReadOnlySet<string> ReservedAddresses = new HashSet<string>(StringComparer.Ordinal) { "new", "index" };
+    public static readonly IReadOnlySet<string> ReservedAddresses = new HashSet<string>(StringComparer.Ordinal) { "new", "index", "resources" };
 
     /// <summary>Lowercase letters, digits and single hyphens, starting and ending with a letter or digit, not reserved.</summary>
     public static bool IsValidAddress(string address)
@@ -148,7 +151,12 @@ public static class WikiRules
         }
 
         page.Roles = page.Roles.DistinctBy(r => r.RoleId).ToList();
-        page.Resources = page.Resources.DistinctBy(r => r.ResourceId).ToList();
+        if (page.ParentId is not null)
+        {
+            // A page under another page belongs to the resource of its branch.
+            page.ResourceId = null;
+        }
+
         var issues = new List<WikiIssue>();
         if (page.Title.Length == 0)
         {
@@ -216,8 +224,9 @@ public static class WikiRules
             }
 
             // Depth guards against a stored cycle; the service never stores one.
+            // A page of a resource sits below the resource's overview page, which only signed-in users read.
             var readable = depth <= pages.Count && byId.TryGetValue(id, out var page) && AudienceIncludes(page, roleIds)
-                           && (page.ParentId is not { } parent || IsReadable(parent, depth + 1));
+                           && (page.ParentId is { } parent ? IsReadable(parent, depth + 1) : page.ResourceId is null || roleIds is not null);
             memo[id] = readable;
             return readable;
         }

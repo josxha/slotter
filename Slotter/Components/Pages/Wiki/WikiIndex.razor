@@ -36,7 +36,7 @@ else if (results is not null)
         </div>
     }
 }
-else if (sections.Count == 0)
+else if (sections.Count == 0 && resources.Count == 0)
 {
     <MudText>@L["Wiki_Empty"]</MudText>
 }
@@ -67,6 +67,18 @@ else
                 </MudCard>
             </MudItem>
         }
+        @if (resources.Count > 0)
+        {
+            <MudItem xs="12" sm="6" lg="4">
+                <MudCard Outlined="true" Class="h-100" data-testid="wiki-section">
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6" Class="mb-2">@L["Wiki_Resources"]</MudText>
+                        <MudText Typo="Typo.body2" Class="mb-3">@L["Wiki_ResourcesHelp"]</MudText>
+                        <WikiTree Nodes="WikiTree.Flat(resources)"/>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        }
     </MudGrid>
 }
 
@@ -77,6 +89,7 @@ else
     private const int MaxChildren = 5;
 
     private IReadOnlyList<WikiSection>? sections;
+    private IReadOnlyList<WikiPageLink> resources = [];
     private IReadOnlyList<WikiPageLink>? results;
     private string? term;
     private bool manager;
@@ -85,6 +98,7 @@ else
     {
         var user = (await AuthState).User;
         manager = await Service.MayManageAsync(user);
+        resources = (await Service.GetResourceTreesAsync(user)).Select(n => n.Page).ToList();
         sections = await Service.GetSectionsAsync(user);
     }
 

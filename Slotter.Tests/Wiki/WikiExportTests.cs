@@ -32,7 +32,7 @@ public sealed class WikiExportTests : BookingTestBase
     }
 
     private static WikiExport Exporter(string publicUrl) =>
-        new(null!, null!, Options.Create(new AppOptions { PublicUrl = publicUrl }));
+        new(null!, null!, Options.Create(new AppOptions { PublicUrl = publicUrl }), null!);
 
     [Fact]
     public void Markdown_keeps_formatting_and_drops_underline()
@@ -110,6 +110,21 @@ public sealed class WikiExportTests : BookingTestBase
         Assert.Contains("[Laser cutter](laser-cutter.md)", Read("machines.md"));
         Assert.Contains("](https://slotter.example.org/wiki/staff-area)", Read("machines.md"));
         Assert.Contains("- [Machines](machines.md)", Read("index.md"));
+    }
+
+    [Fact]
+    public async Task Resource_pages_are_listed_below_their_resource()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        await CreateResourceAsync("Drill");
+        Assert.True((await _service.SaveAsync(Admin, new WikiPage { Title = "Laser cutter safety", Audience = WikiAudience.Public, ResourceId = laser })).Succeeded);
+
+        using var zip = new ZipArchive(new MemoryStream((await _export.AllAsync(P(Jdoe))).Content));
+        using var reader = new StreamReader(zip.GetEntry("index.md")!.Open());
+
+        Assert.Equal(["index.md", "laser-cutter-safety.md"], zip.Entries.Select(e => e.FullName).Order());
+        Assert.Equal("# Wiki\n\n\n## Resources\n\n- Laser cutter\n  - [Laser cutter safety](laser-cutter-safety.md)\n", reader.ReadToEnd());
     }
 
     [Fact]

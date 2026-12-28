@@ -46,9 +46,9 @@
 
 ## 8. Wiki integrated with resources
 
-- [ ] 8.1 Replace `WikiPageResource` with `WikiPage.ResourceId` (regenerate the migration, backup format fixture); reserve `resources`; readability needs sign-in for resource pages; deleting a resource makes its pages top-level.
-- [ ] 8.2 Resource overview page `/wiki/resources/{id}`, "Resources" card and menu entry, parent select with resources, no wiki links on the booking page; verify with `WikiServiceTests`, `WikiPagesTests`, `BookingWizardTests`.
-- [ ] 8.3 Bind the new scenarios, remove the booking page scenario from `covered-scenarios.txt`, docs and screenshots.
+- [x] 8.1 Replace `WikiPageResource` with `WikiPage.ResourceId` (regenerate the migration, backup format fixture); reserve `resources`; readability needs sign-in for resource pages; deleting a resource makes its pages top-level.
+- [x] 8.2 Resource overview page `/wiki/resources/{id}`, "Resources" card and menu entry, parent select with resources, no wiki links on the booking page; verify with `WikiServiceTests`, `WikiPagesTests`, `BookingWizardTests`.
+- [x] 8.3 Bind the new scenarios, remove the booking page scenario from `covered-scenarios.txt`, docs and screenshots.
 
 ## Workflow follow-up
 

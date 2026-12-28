@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.ViewAs;
+using Slotter.Bookables;
 using Slotter.EventLog;
 using Slotter.Tests.Bookings;
 using Slotter.Users;
@@ -22,7 +23,7 @@ public sealed class WikiServiceTests : BookingTestBase
     }
 
     private async Task<string> CreateAsync(string title, WikiAudience audience = WikiAudience.Public, string content = "<p>Text</p>",
-        int? parentId = null, string address = "", string[]? roles = null, int[]? resources = null)
+        int? parentId = null, string address = "", string[]? roles = null, int? resource = null)
     {
         var result = await _service.SaveAsync(Admin, new WikiPage
         {
@@ -32,7 +33,7 @@ public sealed class WikiServiceTests : BookingTestBase
             Audience = audience,
             ParentId = parentId,
             Roles = (roles ?? []).Select(r => new WikiPageRole { RoleId = r }).ToList(),
-            Resources = (resources ?? []).Select(r => new WikiPageResource { ResourceId = r }).ToList(),
+            ResourceId = resource,
         });
         Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
         return result.Address!;
@@ -296,21 +297,85 @@ public sealed class WikiServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Pages_of_resources_are_readable_ones_sorted_by_title()
+    public async Task Resource_pages_form_the_resource_tree_and_need_sign_in()
     {
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
-        var drill = await CreateResourceAsync("Drill");
-        await CreateAsync("Laser cutter safety", resources: [laser]);
-        await CreateAsync("Laser cutter maintenance", WikiAudience.Roles, roles: [StaffRole], resources: [laser]);
-        await CreateAsync("Workshop rules", resources: [laser, drill]);
+        await CreateResourceAsync("Drill");
+        var safety = await CreateAsync("Laser cutter safety", resource: laser);
+        await CreateAsync("Lenses", parentId: (await EditAsync(safety)).Id);
+        await CreateAsync("Laser cutter maintenance", WikiAudience.Roles, roles: [StaffRole], resource: laser);
+        await CreateAsync("Workshop rules");
 
-        Assert.Equal(["Laser cutter safety", "Workshop rules"], (await _service.GetPagesOfResourcesAsync(P(Jdoe), [laser])).Select(p => p.Title));
-        Assert.Equal(["Laser cutter maintenance", "Laser cutter safety", "Workshop rules"],
-            (await _service.GetPagesOfResourcesAsync(P(Assistant), [laser, drill])).Select(p => p.Title));
-        Assert.Empty(await _service.GetPagesOfResourcesAsync(P(Jdoe), []));
+        var trees = await _service.GetResourceTreesAsync(P(Jdoe));
+        Assert.Equal(["Drill", "Laser cutter"], trees.Select(t => t.Page.Title));
+        Assert.Equal(WikiRules.ResourceAddress(laser), trees[1].Page.Address);
+        Assert.Equal(["Laser cutter safety", "Lenses"], Titles(trees[1].Children));
+        Assert.Equal(["Laser cutter maintenance", "Laser cutter safety", "Lenses"], Titles((await _service.GetResourceTreesAsync(P(Assistant)))[1].Children));
+        Assert.Equal(["Workshop rules"], Titles(await _service.GetTreeAsync(P(Jdoe))));
+        Assert.Equal(["Workshop rules"], (await _service.GetSectionsAsync(P(Jdoe))).Select(s => s.Page.Title));
+
+        Assert.Empty(await _service.GetResourceTreesAsync(Visitor));
+        Assert.Equal(WikiPageState.SignInRequired, (await _service.GetViewAsync(Visitor, "lenses")).State);
+
+        var lenses = (await _service.GetViewAsync(P(Jdoe), "lenses")).View!;
+        Assert.Equal(["Laser cutter", "Laser cutter safety"], lenses.Parents.Select(p => p.Title));
+        Assert.Equal(["Laser cutter", "Laser cutter safety", "Lenses"], Titles(lenses.Tree));
+        Assert.Empty(lenses.Resources);
+        var rules = (await _service.GetViewAsync(P(Jdoe), "workshop-rules")).View!;
+        Assert.Equal(["Drill", "Laser cutter"], rules.Resources.Select(r => r.Title));
+        Assert.Equal(["Workshop rules"], Titles(rules.Tree));
         Assert.Contains(await _service.GetResourceChoicesAsync(), r => r.Name == "Drill");
         Assert.Contains(await _service.GetRoleChoicesAsync(), r => r.Id == StaffRole);
+    }
+
+    [Fact]
+    public async Task Resource_view_shows_the_settings_that_apply()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter", r =>
+        {
+            r.Description = "CO2 laser";
+            r.SlotMinutes = 30;
+            r.BookableByAll = false;
+            r.OwnAccessRoles.Add(new ResourceRole { RoleId = StaffRole });
+        });
+
+        var (state, view) = await _service.GetResourceViewAsync(P(Jdoe), laser);
+
+        Assert.Equal(WikiPageState.Found, state);
+        Assert.Equal(("Laser cutter", "CO2 laser", 30), (view!.Resource.Name, view.Resource.Description, view.Resource.SlotMinutes));
+        Assert.False(view.Resource.BookableByAll);
+        Assert.Single(view.Resource.AccessRoles);
+        Assert.Equal(["Laser cutter"], Titles(view.Tree));
+        Assert.Equal(WikiPageState.SignInRequired, (await _service.GetResourceViewAsync(Visitor, laser)).State);
+        Assert.Equal(WikiPageState.NotFound, (await _service.GetResourceViewAsync(P(Jdoe), laser + 100)).State);
+    }
+
+    [Fact]
+    public async Task Pages_of_a_deleted_resource_become_top_level_pages()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var safety = await CreateAsync("Laser cutter safety", resource: laser);
+
+        Assert.True((await Resources.DeleteAsync(Admin, laser)).Succeeded);
+
+        Assert.Null((await EditAsync(safety)).ResourceId);
+        Assert.Equal(["Laser cutter safety"], Titles(await _service.GetTreeAsync(P(Jdoe))));
+    }
+
+    [Fact]
+    public async Task Unknown_resource_is_rejected_and_a_child_page_has_no_resource()
+    {
+        await InitAsync();
+        var laser = await CreateResourceAsync("Laser cutter");
+        var unknown = await _service.SaveAsync(Admin, new WikiPage { Title = "A", ResourceId = laser + 100 });
+        Assert.Equal((WikiIssueCode.ParentNotFound, WikiFields.Parent), (Assert.Single(unknown.Errors).Code, unknown.Errors[0].Field));
+
+        var machines = await CreateAsync("Machines");
+        var child = await CreateAsync("Child", parentId: (await EditAsync(machines)).Id, resource: laser);
+        Assert.Null((await EditAsync(child)).ResourceId);
     }
 
     [Fact]

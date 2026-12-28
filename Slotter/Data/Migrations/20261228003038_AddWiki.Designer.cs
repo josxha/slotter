@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261228001641_AddWiki")]
-partial class _20261228001641_AddWiki
+[Migration("20261228003038_AddWiki")]
+partial class _20261228003038_AddWiki
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2143,6 +2143,9 @@ partial class _20261228001641_AddWiki
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<int?>("ResourceId")
+                    .HasColumnType("integer");
+
                 b.Property<int>("Revision")
                     .HasColumnType("integer");
 
@@ -2164,22 +2167,9 @@ partial class _20261228001641_AddWiki
 
                 b.HasIndex("ParentId");
 
-                b.ToTable("WikiPages");
-            });
-
-        modelBuilder.Entity("Slotter.Wiki.WikiPageResource", b =>
-            {
-                b.Property<int>("PageId")
-                    .HasColumnType("integer");
-
-                b.Property<int>("ResourceId")
-                    .HasColumnType("integer");
-
-                b.HasKey("PageId", "ResourceId");
-
                 b.HasIndex("ResourceId");
 
-                b.ToTable("WikiPageResources");
+                b.ToTable("WikiPages");
             });
 
         modelBuilder.Entity("Slotter.Wiki.WikiPageRole", b =>
@@ -3010,21 +3000,11 @@ partial class _20261228001641_AddWiki
                     .WithMany()
                     .HasForeignKey("ParentId")
                     .OnDelete(DeleteBehavior.Restrict);
-            });
-
-        modelBuilder.Entity("Slotter.Wiki.WikiPageResource", b =>
-            {
-                b.HasOne("Slotter.Wiki.WikiPage", null)
-                    .WithMany("Resources")
-                    .HasForeignKey("PageId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
 
                 b.HasOne("Slotter.Bookables.Resource", null)
                     .WithMany()
                     .HasForeignKey("ResourceId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("Slotter.Wiki.WikiPageRole", b =>
@@ -3146,8 +3126,6 @@ partial class _20261228001641_AddWiki
 
         modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>
             {
-                b.Navigation("Resources");
-
                 b.Navigation("Roles");
             });
 #pragma warning restore 612, 618

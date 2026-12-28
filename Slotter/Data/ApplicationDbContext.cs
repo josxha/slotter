@@ -329,7 +329,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             // A page with child pages cannot be deleted (WikiService); Restrict keeps the tree intact otherwise.
             e.HasOne<Slotter.Wiki.WikiPage>().WithMany().HasForeignKey(p => p.ParentId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(p => p.Roles).WithOne().HasForeignKey(r => r.PageId).OnDelete(DeleteBehavior.Cascade);
-            e.HasMany(p => p.Resources).WithOne().HasForeignKey(r => r.PageId).OnDelete(DeleteBehavior.Cascade);
+            // Pages of a deleted resource become top-level pages.
+            e.HasOne<Resource>().WithMany().HasForeignKey(p => p.ResourceId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany<Slotter.Wiki.WikiPageVersion>().WithOne().HasForeignKey(v => v.PageId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -338,13 +339,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.ToTable("WikiPageRoles");
             e.HasKey(r => new { r.PageId, r.RoleId });
             e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
-        });
-
-        builder.Entity<Slotter.Wiki.WikiPageResource>(e =>
-        {
-            e.ToTable("WikiPageResources");
-            e.HasKey(r => new { r.PageId, r.ResourceId });
-            e.HasOne<Resource>().WithMany().HasForeignKey(r => r.ResourceId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<Slotter.Wiki.WikiPageVersion>(e =>

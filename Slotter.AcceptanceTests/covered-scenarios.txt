@@ -1294,8 +1294,11 @@ wiki-ui: Download a page
 wiki-ui: Export the wiki
 wiki-ui: Save
 wiki-ui: History listed
-wiki-ui: Instructions shown
 wiki-ui: German
+wiki-ui: Resources card
+wiki-ui: Page tree of a resource
+wiki-ui: Overview
+wiki-ui: Overview needs sign-in
 wiki: Missing title
 wiki: Duplicate title
 wiki: Address from the title
@@ -1317,7 +1320,7 @@ wiki: Version on change
 wiki: No version without content change
 wiki: Restore
 wiki: Changed in the meantime
-wiki: Linked pages of a resource
+wiki: Pages of a resource
 wiki: Page as Markdown
 wiki: Only readable pages
 wiki: Links between exported pages
@@ -1325,3 +1328,5 @@ wiki: Page with children
 wiki: Author deleted
 wiki: Created
 wiki: Restored
+wiki: Resource deleted
+wiki: Resource page needs sign-in

@@ -5,9 +5,11 @@ using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Slotter.Configuration;
 using Slotter.Data;
+using Slotter.Resources;
 
 namespace Slotter.Wiki;
 
@@ -18,7 +20,8 @@ public sealed record WikiFile(string Name, string ContentType, byte[] Content);
 /// Markdown export of wiki pages: one file per page, or all pages the viewer may read as a ZIP file with an <c>index.md</c>. Links to wiki
 /// pages point to the exported files where possible, else to the page on <c>App:PublicUrl</c> (a path if it is not configured).
 /// </summary>
-public sealed partial class WikiExport(IDbContextFactory<ApplicationDbContext> dbFactory, WikiService wiki, IOptions<AppOptions> app)
+public sealed partial class WikiExport(
+    IDbContextFactory<ApplicationDbContext> dbFactory, WikiService wiki, IOptions<AppOptions> app, IStringLocalizer<AppStrings> l)
 {
     private const string MarkdownType = "text/markdown; charset=utf-8";
 
@@ -39,14 +42,16 @@ public sealed partial class WikiExport(IDbContextFactory<ApplicationDbContext> d
     public async Task<WikiFile> AllAsync(ClaimsPrincipal viewer, CancellationToken ct = default)
     {
         var tree = await wiki.GetTreeAsync(viewer, ct);
-        var ids = Flatten(tree).Select(n => n.Page.Id).ToHashSet();
+        // Overview nodes of resources (id 0) are listed in the index but have no file.
+        var resources = (await wiki.GetResourceTreesAsync(viewer, ct)).Where(n => n.Children.Count > 0).ToList();
+        var ids = Flatten(tree.Concat(resources)).Select(n => n.Page.Id).Where(id => id > 0).ToHashSet();
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var pages = await db.WikiPages.AsNoTracking().Where(p => ids.Contains(p.Id)).ToListAsync(ct);
         var exported = pages.Select(p => p.Address).ToHashSet(StringComparer.Ordinal);
         using var buffer = new MemoryStream();
         using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
         {
-            await WriteAsync(zip, "index.md", Index(tree), ct);
+            await WriteAsync(zip, "index.md", Index(tree, resources), ct);
             foreach (var page in pages.OrderBy(p => p.Address, StringComparer.Ordinal))
             {
                 var markdown = ToMarkdown(page.Title, page.Content, a => exported.Contains(a) ? FileName(a) : null);
@@ -95,20 +100,36 @@ public sealed partial class WikiExport(IDbContextFactory<ApplicationDbContext> d
     private string Absolute(string path) =>
         string.IsNullOrWhiteSpace(app.Value.PublicUrl) ? path : app.Value.Link(path);
 
-    private static string Index(IReadOnlyList<WikiTreeNode> tree)
+    /// <summary>The pages as nested list; <paramref name="resources"/> follow under "Resources", each resource name with its pages.</summary>
+    private string Index(IReadOnlyList<WikiTreeNode> tree, IReadOnlyList<WikiTreeNode> resources)
     {
         var text = new StringBuilder("# Wiki\n\n");
         void Append(IReadOnlyList<WikiTreeNode> nodes, int depth)
         {
             foreach (var node in nodes)
             {
-                text.Append(' ', depth * 2).Append("- [").Append(EscapeLinkText(node.Page.Title)).Append("](")
-                    .Append(FileName(node.Page.Address)).Append(")\n");
+                text.Append(' ', depth * 2).Append("- ");
+                if (node.Page.Id > 0)
+                {
+                    text.Append('[').Append(EscapeLinkText(node.Page.Title)).Append("](").Append(FileName(node.Page.Address)).Append(')');
+                }
+                else
+                {
+                    text.Append(EscapeHeading(node.Page.Title));
+                }
+
+                text.Append('\n');
                 Append(node.Children, depth + 1);
             }
         }
 
         Append(tree, 0);
+        if (resources.Count > 0)
+        {
+            text.Append("\n## ").Append(l["Wiki_Resources"]).Append("\n\n");
+            Append(resources, 0);
+        }
+
         return text.ToString();
     }
 

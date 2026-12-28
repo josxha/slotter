@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228001641_AddWiki";
+    public override string LastMigrationId => "20261228003038_AddWiki";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2145,6 +2145,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<int?>("ResourceId")
+                    .HasColumnType("integer");
+
                 b.Property<int>("Revision")
                     .HasColumnType("integer");
 
@@ -2166,22 +2169,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ParentId");
 
-                b.ToTable("WikiPages");
-            });
-
-        modelBuilder.Entity("Slotter.Wiki.WikiPageResource", b =>
-            {
-                b.Property<int>("PageId")
-                    .HasColumnType("integer");
-
-                b.Property<int>("ResourceId")
-                    .HasColumnType("integer");
-
-                b.HasKey("PageId", "ResourceId");
-
                 b.HasIndex("ResourceId");
 
-                b.ToTable("WikiPageResources");
+                b.ToTable("WikiPages");
             });
 
         modelBuilder.Entity("Slotter.Wiki.WikiPageRole", b =>
@@ -3012,21 +3002,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("ParentId")
                     .OnDelete(DeleteBehavior.Restrict);
-            });
-
-        modelBuilder.Entity("Slotter.Wiki.WikiPageResource", b =>
-            {
-                b.HasOne("Slotter.Wiki.WikiPage", null)
-                    .WithMany("Resources")
-                    .HasForeignKey("PageId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
 
                 b.HasOne("Slotter.Bookables.Resource", null)
                     .WithMany()
                     .HasForeignKey("ResourceId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("Slotter.Wiki.WikiPageRole", b =>
@@ -3148,8 +3128,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>
             {
-                b.Navigation("Resources");
-
                 b.Navigation("Roles");
             });
 #pragma warning restore 612, 618

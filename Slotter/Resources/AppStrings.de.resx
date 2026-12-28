@@ -6306,9 +6306,6 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Nav_Wiki" xml:space="preserve">
     <value>Wiki</value>
   </data>
-  <data name="Book_WikiPages" xml:space="preserve">
-    <value>Anleitungen:</value>
-  </data>
   <data name="Wiki_Title" xml:space="preserve">
     <value>Wiki</value>
   </data>
@@ -6399,12 +6396,6 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Wiki_Form_Roles" xml:space="preserve">
     <value>Rollen</value>
   </data>
-  <data name="Wiki_Form_Resources" xml:space="preserve">
-    <value>Verknüpfte Ressourcen</value>
-  </data>
-  <data name="Wiki_Form_ResourcesHelp" xml:space="preserve">
-    <value>Die Buchungsseite zeigt für diese Ressourcen einen Link auf diese Seite.</value>
-  </data>
   <data name="Wiki_Form_Save" xml:space="preserve">
     <value>Speichern</value>
   </data>
@@ -6419,6 +6410,30 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="Wiki_MorePages" xml:space="preserve">
     <value>{0} weitere</value>
+  </data>
+  <data name="Wiki_Resources" xml:space="preserve">
+    <value>Ressourcen</value>
+  </data>
+  <data name="Wiki_ResourcesHelp" xml:space="preserve">
+    <value>Buchungsregeln und Seiten jeder Ressource.</value>
+  </data>
+  <data name="Wiki_Form_ParentHelp" xml:space="preserve">
+    <value>Eine Seite oder eine Ressource. Seiten unter einer Ressource erscheinen auf ihrer Übersichtsseite.</value>
+  </data>
+  <data name="Wiki_Form_ParentResource" xml:space="preserve">
+    <value>{0} (Ressource)</value>
+  </data>
+  <data name="Wiki_Resource_Rules" xml:space="preserve">
+    <value>Buchungsregeln</value>
+  </data>
+  <data name="Wiki_Resource_NoLimit" xml:space="preserve">
+    <value>Keine Grenze</value>
+  </data>
+  <data name="Wiki_Resource_NoCancellation" xml:space="preserve">
+    <value>Nutzer können ihre Buchungen nicht stornieren</value>
+  </data>
+  <data name="Wiki_Resource_None" xml:space="preserve">
+    <value>Keine</value>
   </data>
   <data name="Wiki_Audience_Public" xml:space="preserve">
     <value>Öffentlich</value>

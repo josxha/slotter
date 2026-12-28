@@ -52,8 +52,15 @@ public sealed class WikiUiSteps(SlotterDriver driver, NavigationSteps navigation
         Assert.True((await wiki.ChangeAsync(title, p => p.Content = "<p>Wear goggles</p>", last)).Succeeded);
     }
 
-    [Given(@"^the public page ""([^""]+)"" linked to ""([^""]+)""$")]
-    public Task Linked(string title, string resource) => wiki.CreateAsync(title, resource: resource);
+    [Given(@"^the public page ""([^""]+)"" under the resource ""([^""]+)""$")]
+    public Task UnderResource(string title, string resource) => wiki.CreateAsync(title, resource: resource);
+
+    [Given(@"^the resource ""([^""]+)""$")]
+    public Task Resource(string name) => driver.CreateResourceAsync(name);
+
+    [Given(@"^the resource ""([^""]+)"" with the description ""([^""]+)"" and a slot length of (\d+) minutes$")]
+    public Task ResourceWith(string name, string description, int minutes) =>
+        driver.CreateResourceAsync(name, configure: r => (r.Description, r.SlotMinutes) = (description, minutes));
 
     [Given(@"^the public pages ""([^""]+)"" with content ""([^""]+)"" and its child ""([^""]+)""$")]
     public async Task SectionWithChild(string parent, string text, string child)
@@ -72,6 +79,15 @@ public sealed class WikiUiSteps(SlotterDriver driver, NavigationSteps navigation
         await Expect(card).ToHaveCountAsync(1);
         await Expect(card).ToContainTextAsync(text);
         await Expect(Link(card, child)).ToBeVisibleAsync();
+    }
+
+    [Then(@"^the card ""([^""]+)"" shows a link to ""([^""]+)""$")]
+    public async Task CardLinks(string title, string link)
+    {
+        var page = await driver.PageAsync();
+        var card = page.GetByTestId("wiki-section").Filter(new() { HasText = title });
+        await Expect(card.GetByRole(AriaRole.Heading, new() { Name = title, Exact = true })).ToBeVisibleAsync();
+        await Expect(Link(card, link)).ToBeVisibleAsync();
     }
 
     [Then(@"^the page menu shows ""([^""]+)"" below ""([^""]+)""$")]
@@ -183,22 +199,20 @@ public sealed class WikiUiSteps(SlotterDriver driver, NavigationSteps navigation
         await Expect(rows.Nth(1)).Not.ToContainTextAsync(wiki.AuthorName(userName));
     }
 
-    // --- Booking page ---
+    // --- Resource overview ---
 
-    [When(@"^""(\w+)"" selects ""([^""]+)"" on `/book`$")]
-    public async Task SelectsOnBook(string userName, string resource)
+    [When(@"^""(\w+)"" opens the overview page of ""([^""]+)""$")]
+    public Task OpensOverview(string userName, string resource) => navigation.UserOpens(userName, $"/wiki/resources/{driver.Resource(resource)}");
+
+    [When(@"^a visitor who is not signed in opens the overview page of ""([^""]+)""$")]
+    public Task VisitorOpensOverview(string resource) => driver.GotoAsync($"/wiki/resources/{driver.Resource(resource)}");
+
+    [Then(@"^""([^""]+)"" and the slot length ""([^""]+)"" are shown$")]
+    public async Task OverviewShown(string description, string slot)
     {
-        await navigation.UserOpens(userName, "/book");
         var page = await driver.PageAsync();
-        await page.GetByTestId("resource-chips").Locator(".mud-chip")
-            .Filter(new() { HasTextRegex = new Regex("^" + Regex.Escape(resource) + "$") }).ClickAsync();
-    }
-
-    [Then(@"^a link to ""([^""]+)"" is shown$")]
-    public async Task LinkShown(string title)
-    {
-        var link = Link((await driver.PageAsync()).GetByTestId("booking-wiki-pages"), title);
-        await Expect(link).ToBeVisibleAsync();
-        await Expect(link).ToHaveAttributeAsync("target", "_blank");
+        await Expect(page.GetByTestId("wiki-resource-description")).ToContainTextAsync(description);
+        var row = page.GetByTestId("wiki-resource-rules").Locator("tr").Filter(new() { HasText = driver.Text("Res_Form_SlotMinutes") });
+        await Expect(row).ToContainTextAsync(slot);
     }
 }

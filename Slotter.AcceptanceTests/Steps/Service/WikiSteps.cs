@@ -359,7 +359,24 @@ public sealed class WikiSteps(SlotterDriver driver, WikiData wiki, ServiceSteps 
 
     // --- Resources ---
 
-    [Given(@"^the public page ""([^""]+)"" and the page ""([^""]+)"" for role ""(\w+)"", both linked to ""([^""]+)""$")]
+    [Given(@"^the public page ""([^""]+)"" under the resource ""([^""]+)""$")]
+    public Task UnderResource(string title, string resource) => wiki.CreateAsync(title, resource: resource);
+
+    [When(@"^the resource ""([^""]+)"" is deleted$")]
+    public async Task ResourceDeleted(string resource)
+    {
+        var admin = await driver.AdminAsync();
+        Assert.True((await driver.WithAsync<Slotter.Bookables.ResourceService, Slotter.Bookables.ResourceResult>(s => s.DeleteAsync(admin, driver.Resource(resource)))).Succeeded);
+    }
+
+    [Then(@"^""([^""]+)"" is a top-level page$")]
+    public async Task TopLevel(string title)
+    {
+        var page = await wiki.StoredAsync(title);
+        Assert.Equal((null, null), (page.ParentId, page.ResourceId));
+    }
+
+    [Given(@"^the public page ""([^""]+)"" and the page ""([^""]+)"" for role ""(\w+)"", both under the resource ""([^""]+)""$")]
     public async Task LinkedPages(string publicPage, string restricted, string role, string resource)
     {
         await wiki.CreateAsync(publicPage, resource: resource);
@@ -370,8 +387,12 @@ public sealed class WikiSteps(SlotterDriver driver, WikiData wiki, ServiceSteps 
     public async Task PagesOf(string userName, string resource)
     {
         var viewer = await wiki.ReaderAsync(userName);
-        _offered = await wiki.WithAsync(s => s.GetPagesOfResourcesAsync(viewer, [driver.Resource(resource)]));
+        var view = await wiki.WithAsync(s => s.GetResourceViewAsync(viewer, driver.Resource(resource)));
+        _offered = view.View!.Tree.SelectMany(Flatten).ToList();
     }
+
+    private static IEnumerable<WikiPageLink> Flatten(WikiTreeNode node) =>
+        (node.Page.Id > 0 ? [node.Page] : Enumerable.Empty<WikiPageLink>()).Concat(node.Children.SelectMany(Flatten));
 
     [Then(@"^only ""([^""]+)"" is offered$")]
     public void OnlyOffered(string title) => Assert.Equal([title], _offered!.Select(p => p.Title));

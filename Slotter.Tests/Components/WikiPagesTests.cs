@@ -228,7 +228,48 @@ public sealed class WikiPagesTests : PageTestContext
         Navigation.NavigateTo($"wiki/new?parent={machines}");
         var child = RenderPage<WikiEdit>();
         child.WaitForElement("[data-testid='wiki-title']");
-        Assert.Equal(machines, child.FindComponent<MudBlazor.MudSelect<int?>>().Instance.Value);
+        Assert.Equal($"page-{machines}", child.FindComponent<MudBlazor.MudSelect<string>>().Instance.Value);
+    }
+
+    [Fact]
+    public async Task New_page_for_a_resource_is_saved_under_it()
+    {
+        var laser = await ResourceAsync("Laser cutter");
+
+        Navigation.NavigateTo($"wiki/new?resource={laser}");
+        var page = RenderPage<WikiEdit>();
+        page.WaitForElement("[data-testid='wiki-title']");
+        var parent = page.FindComponent<MudBlazor.MudSelect<string>>().Instance;
+        page.WaitForAssertion(() => Assert.Equal(($"resource-{laser}", "Laser cutter (resource)"), (parent.Value, parent.ToStringFunc!(parent.Value))));
+        await TypeAsync(page, "Title", "Laser cutter safety");
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.EndsWith("/wiki/laser-cutter-safety", Navigation.Uri));
+        Assert.Equal(laser, (await StoredAsync()).Single().ResourceId);
+    }
+
+    [Fact]
+    public async Task Resource_overview_shows_rules_and_its_pages()
+    {
+        var laser = await ResourceAsync("Laser cutter");
+        await WithAsync<WikiService, WikiResult>(s => s.SaveAsync(User, new WikiPage { Title = "Laser cutter safety", ResourceId = laser, Audience = WikiAudience.Public }));
+        await CreateAsync("Area rules");
+
+        var overview = RenderPage<WikiResourcePage>(p => p.Add(x => x.Id, laser));
+        overview.WaitForElement("[data-testid='wiki-resource-rules']");
+        Assert.Contains("Slot length", overview.Find("[data-testid='wiki-resource-rules']").TextContent);
+        var tree = overview.Find("[data-testid='wiki-page-tree']");
+        Assert.Equal(["Laser cutter", "Laser cutter safety"], tree.QuerySelectorAll("a").Select(a => a.TextContent.Trim()));
+        Assert.Equal("page", tree.QuerySelector($"a[href='wiki/resources/{laser}']")!.GetAttribute("aria-current"));
+        Assert.Contains(overview.FindAll("a"), a => a.GetAttribute("href") == $"wiki/new?resource={laser}");
+
+        var index = RenderPage<WikiIndex>();
+        index.WaitForElement("[data-testid='wiki-sections']");
+        Assert.Equal(["Area rules", "Resources"], index.FindAll("[data-testid='wiki-section'] h6, [data-testid='wiki-section'] .mud-typography-h6")
+            .Select(e => e.TextContent.Trim()).Distinct());
+
+        var unknown = RenderPage<WikiResourcePage>(p => p.Add(x => x.Id, laser + 100));
+        unknown.WaitForElement("[data-testid='wiki-not-found']");
     }
 
     [Fact]
