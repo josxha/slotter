@@ -8,19 +8,21 @@ Users can pay bookings and event fees only in person or from a budget. Money tha
 
 - New: every user has a wallet with a balance and a list of transactions (amount, time, acting user, reason, linked booking or registration). The balance never goes below 0.
 - New permission "Manage wallets" in the new category "Wallets": view every wallet, credit it (e.g. top-up paid at the desk, refund) and debit it (e.g. payout, correction), each with a required reason.
-- "Payment" on the booking page and when registering for an event or joining a waiting list offers "Wallet" with the balance when the balance is above 0. It can be chosen only if the balance covers the whole amount ("only <amount> left" otherwise). The field is now also shown without budgets when the user has a balance.
-- **BREAKING (text)**: the choice "Pay yourself" is renamed "Pay later", since paying from the wallet is also paying oneself and online payment will follow.
-- Paying from the wallet debits the amount; the booking or registration is "paid via wallet". An unpaid booking or registration can be paid from the wallet later on its page.
-- Cancelling something paid via wallet refunds the amount to the wallet: cancelled bookings, cancelled or removed registrations, cancelled events, waiting-list entries that leave or wait in vain. Joining a waiting list via wallet debits the fee at once.
-- Staff changes to a booking paid via wallet debit or refund the difference; "Pay later" in the edit form refunds the whole amount.
-- New: holders of "Manage wallets" can refund a cancelled booking or registration that was marked "paid" by hand to the user's wallet, once; it then shows "refunded to wallet".
-- Payment marks by hand are refused while an item is paid via wallet, as for budgets. "All bookings" gets the payment filter "paid via wallet".
+- Payments become amounts: a booking or registration is "not paid", "partly paid" (paid and open amount) or "paid" by the sum of its payments from a budget, the wallet and manual payments.
+- **BREAKING (text)**: the choice "Pay yourself" is renamed "Manual": paid outside Slotter, e.g. at the desk. It stays the default without budgets or wallet; online payment providers can join later.
+- "Payment" on the booking page and when registering for an event or joining a waiting list offers "Wallet" with the balance when it is above 0. If the balance is below the amount, the wallet pays all it has and the rest stays open for a manual payment ("8.00 from wallet, 4.00 manual"). The field is now also shown without budgets when the user has a balance.
+- An open amount can be paid from the wallet later on the booking or event page.
+- "Mark as paid" records a manual payment of the open amount with optional "Payment details" (e.g. a transaction ID), shown to staff and in the history. "Mark as not paid" removes manual payments.
+- Cancelling refunds the wallet part to the wallet: cancelled bookings, cancelled or removed registrations, cancelled events, waiting-list entries that leave or wait in vain. Joining a waiting list via wallet pays at once.
+- A change that lowers a booking's total below its payments refunds the excess to the wallet; a higher total leaves the difference open.
+- New: holders of "Manage wallets" can refund the manual payments of a cancelled booking or registration to the user's wallet, once ("refunded to wallet").
+- "All bookings" filters also by "partly paid" and "paid via wallet".
 - Pages: `/wallet` (own wallet, navigation entry "Wallet" for users with a transaction), `/wallets` (users with balance, search) and `/wallets/{user}` for holders of "Manage wallets".
 - Every transaction is recorded in the event log.
 - Deleting an account deletes its wallet; the delete dialog shows a balance above 0.
 - Backups get a section "wallets".
 
-Out of scope: online payment and top-up via SumUp (#65), paying part of an amount from the wallet, material shop purchases (not merged yet), wallet figures in statistics, overdrawing a wallet.
+Out of scope: online payment and top-up via SumUp (#65), material shop purchases (not merged yet), wallet figures in statistics, overdrawing a wallet, combining a budget with other sources.
 
 ## Capabilities
 
@@ -31,16 +33,16 @@ Out of scope: online payment and top-up via SumUp (#65), paying part of an amoun
 
 ### Modified Capabilities
 
-- `bookings`: payment status "paid via wallet" and "refunded to wallet".
-- `booking-ui`: wallet in "Payment", "Pay later", sources with too little left, staff edit form, pay later from the wallet, payment filter.
-- `event-registration`: payment mark refused for registrations paid via wallet; "refunded to wallet".
-- `event-registration-ui`: wallet in "Payment" when registering or joining the waiting list, pay later from the wallet.
+- `bookings`: payment status by paid amount ("partly paid"), manual payments with payment details.
+- `booking-ui`: "Wallet" and "Manual" in "Payment", wallet with too little balance, staff edit form, pay later from the wallet, payment list and filters.
+- `event-registration`: payment mark records the open amount as manual payment with payment details.
+- `event-registration-ui`: wallet in "Payment", pay later from the wallet, payments and payment details in the participant list.
 - `backups`: new section "wallets" and its dependencies.
 - `user-management-ui`: delete dialog shows the wallet balance.
 
 ## Impact
 
-- New tables for wallet transactions; payments get an optional wallet reference (migration, no data changes).
+- New table for wallet transactions; payments get source, amount and payment details (migration converts existing payment marks).
 - Booking, registration, waiting-list and event services debit and refund in their saving transaction.
 - New pages `/wallet`, `/wallets`, `/wallets/{user}`, navigation entries, resx strings (en, de), event types, user deletion participant, backup section.
 - Docs: new feature page `docs/features/wallets.md`, README/docs index, privacy data inventory (transactions).
