@@ -109,7 +109,6 @@ public sealed class ResourceServiceTests : IDisposable
         var id = await SaveAsync(r);
         var printer = New("Prusa MK4");
         printer.Price = 1m;
-        printer.Instances = 4;
         printer.GroupId = printing;
         await SaveAsync(printer);
         await SaveAsync(New("Coffee machine"));
@@ -149,7 +148,6 @@ public sealed class ResourceServiceTests : IDisposable
         var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "Acrylic", Price = 2m });
         var r = New("Laser cutter", laser);
         r.Price = 5m;
-        r.Instances = 2;
         r.MinDurationMinutes = 60;
         r.Options.Add(new ResourceOptionAssignment { OptionId = material, Required = true });
         r.OwnRoleSchedules.Add(new ResourceRoleSchedule { RoleId = staff, ScheduleId = staffHours });
@@ -161,7 +159,7 @@ public sealed class ResourceServiceTests : IDisposable
         var copy = (await _service.GetAsync(copyId))!;
         Assert.NotEqual(id, copyId);
         Assert.Equal(("Laser cutter", "Laser cutter 2"), (original.Name, copy.Name));
-        Assert.Equal((5m, 2, 60, _lab), (copy.Price, copy.Instances, copy.MinDurationMinutes, copy.DefaultScheduleId));
+        Assert.Equal((5m, 1, 60, _lab), (copy.Price, copy.Instances, copy.MinDurationMinutes, copy.DefaultScheduleId));
         Assert.Equal([laser], copy.AccessRoleIds);
         Assert.Equal([(material, true)], copy.Options.Select(o => (o.OptionId, o.Required)));
         Assert.Equal([(staff, staffHours)], copy.RoleSchedules.Select(s => (s.RoleId, s.ScheduleId)));
@@ -482,5 +480,173 @@ public sealed class ResourceServiceTests : IDisposable
 
         r.SlotMinutes = 30;
         Assert.True((await _service.SaveAsync(Admin, r)).Succeeded);
+    }
+
+    private async Task<int> MemberAsync(string name, int setId) =>
+        await SaveAsync(new Resource { Name = name, Kind = ResourceKind.Member, SetId = setId });
+
+    private async Task<Resource> LoadAsync(int id) => (await _service.GetAsync(id))!;
+
+    [Fact]
+    public async Task Set_counts_its_members_and_members_take_its_group()
+    {
+        await InitAsync();
+        var groups = _scope.ServiceProvider.GetRequiredService<ResourceGroupService>();
+        var printing = (await groups.SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = _lab, Name = "3D printing" })).Id!.Value;
+        var set = New("Prusa MK4");
+        set.Kind = ResourceKind.Set;
+        var setId = await SaveAsync(set);
+        Assert.Equal(0, (await LoadAsync(setId)).Instances);
+
+        var left = await MemberAsync("Prusa MK4 Left", setId);
+        var right = await MemberAsync("Prusa MK4 Right", setId);
+        Assert.Equal(2, (await LoadAsync(setId)).Instances);
+        Assert.Equal((ResourceKind.Member, setId, _group, 1), ((await LoadAsync(left)).Kind, (await LoadAsync(left)).SetId, (await LoadAsync(left)).GroupId, (await LoadAsync(left)).Instances));
+
+        var loadedSet = await LoadAsync(setId);
+        loadedSet.GroupId = printing;
+        await SaveAsync(loadedSet);
+        Assert.Equal(printing, (await LoadAsync(right)).GroupId);
+        Assert.Equal(2, (await LoadAsync(setId)).Instances);
+
+        var leaving = await LoadAsync(left);
+        leaving.Kind = ResourceKind.Single;
+        await SaveAsync(leaving);
+        var single = await LoadAsync(left);
+        Assert.Equal((ResourceKind.Single, (int?)null, 1), (single.Kind, single.SetId, single.Instances));
+        Assert.Equal(1, (await LoadAsync(setId)).Instances);
+
+        Assert.True((await _service.DeleteAsync(Admin, right)).Succeeded);
+        Assert.Equal(0, (await LoadAsync(setId)).Instances);
+
+        var list = await _service.GetAllAsync();
+        Assert.Contains(list, r => r.Id == setId && r.Kind == ResourceKind.Set);
+    }
+
+    [Fact]
+    public async Task Members_follow_their_set_in_the_list()
+    {
+        await InitAsync();
+        var set = New("Prusa MK4");
+        set.Kind = ResourceKind.Set;
+        var setId = await SaveAsync(set);
+        await MemberAsync("Prusa MK4 Right", setId);
+        await MemberAsync("Prusa MK4 Left", setId);
+        await SaveAsync(New("Laser cutter"));
+
+        var list = await _service.GetAllAsync();
+        Assert.Equal(["Laser cutter", "Prusa MK4", "Prusa MK4 Left", "Prusa MK4 Right"], list.Select(r => r.Name));
+        Assert.Equal("Prusa MK4", list[2].Set);
+    }
+
+    [Fact]
+    public async Task Member_needs_a_set_and_has_no_options_or_fields()
+    {
+        await InitAsync();
+        var set = New("Prusa MK4");
+        set.Kind = ResourceKind.Set;
+        var setId = await SaveAsync(set);
+        var single = await SaveAsync(New("Laser cutter"));
+        var material = await CreateOptionAsync("Material", new ResourceOptionValue { Name = "PLA" });
+
+        Assert.Equal(ResourceIssueCodes.SetRequired,
+            (await _service.SaveAsync(Admin, new Resource { Name = "Left", Kind = ResourceKind.Member })).Errors.Single().Code);
+        Assert.Equal(ResourceIssueCodes.SetRequired,
+            (await _service.SaveAsync(Admin, new Resource { Name = "Left", Kind = ResourceKind.Member, SetId = single })).Errors.Single().Code);
+        var withOption = new Resource { Name = "Left", Kind = ResourceKind.Member, SetId = setId };
+        withOption.Options.Add(new ResourceOptionAssignment { OptionId = material });
+        var result = await _service.SaveAsync(Admin, withOption);
+        Assert.Equal((ResourceIssueCodes.MemberSettings, ResourceFields.Options), (result.Errors.Single().Code, result.Errors.Single().Field));
+        var withField = new Resource { Name = "Left", Kind = ResourceKind.Member, SetId = setId };
+        withField.FieldAssignments.Add(new Slotter.Bookings.BookingFieldAssignment { Field = new Slotter.Bookings.BookingField { Name = "Note", Label = "Note" } });
+        Assert.Equal(ResourceIssueCodes.MemberSettings, (await _service.SaveAsync(Admin, withField)).Errors.Single().Code);
+
+        var member = new Resource { Name = "Left", Kind = ResourceKind.Member, SetId = setId, Overrides = ResourceOverrides.Price };
+        member.Own.Price = 9m;
+        var loaded = await LoadAsync(await SaveAsync(member));
+        Assert.Equal(ResourceOverrides.None, loaded.Overrides);
+    }
+
+    [Fact]
+    public async Task Set_with_members_keeps_its_kind_and_is_not_deleted()
+    {
+        await InitAsync();
+        var set = New("Prusa MK4");
+        set.Kind = ResourceKind.Set;
+        var setId = await SaveAsync(set);
+        await MemberAsync("Prusa MK4 Left", setId);
+
+        var loaded = await LoadAsync(setId);
+        loaded.Kind = ResourceKind.Single;
+        Assert.Equal(ResourceIssueCodes.SetHasMembers, (await _service.SaveAsync(Admin, loaded)).Errors.Single().Code);
+        Assert.Equal(ResourceIssueCodes.SetHasMembers, (await _service.DeleteAsync(Admin, setId)).Errors.Single().Code);
+        Assert.Equal(ResourceKind.Set, (await LoadAsync(setId)).Kind);
+    }
+
+    [Fact]
+    public async Task Member_moved_to_another_set_changes_both_counts()
+    {
+        await InitAsync();
+        var first = New("Prusa MK4");
+        first.Kind = ResourceKind.Set;
+        var firstId = await SaveAsync(first);
+        var second = New("Bambu X1");
+        second.Kind = ResourceKind.Set;
+        var secondId = await SaveAsync(second);
+        var member = await MemberAsync("Printer A", firstId);
+        await MemberAsync("Printer B", firstId);
+
+        var moving = await LoadAsync(member);
+        moving.SetId = secondId;
+        await SaveAsync(moving);
+
+        Assert.Equal((1, 1), ((await LoadAsync(firstId)).Instances, (await LoadAsync(secondId)).Instances));
+    }
+
+    [Fact]
+    public async Task Resource_with_upcoming_bookings_does_not_become_a_member()
+    {
+        await InitAsync();
+        var set = New("Lasers");
+        set.Kind = ResourceKind.Set;
+        var setId = await SaveAsync(set);
+        var laser = await SaveAsync(New("Laser cutter"));
+        var past = await SaveAsync(New("Old laser"));
+        await using (var db = await _scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
+        {
+            db.Bookings.Add(new Slotter.Bookings.Booking { ResourceId = laser, UserId = _admin.Id, Start = new(2099, 1, 5, 13, 0, 0), End = new(2099, 1, 5, 14, 0, 0) });
+            db.Bookings.Add(new Slotter.Bookings.Booking { ResourceId = past, UserId = _admin.Id, Start = new(2020, 1, 6, 13, 0, 0), End = new(2020, 1, 6, 14, 0, 0) });
+            await db.SaveChangesAsync();
+        }
+
+        var booked = await LoadAsync(laser);
+        booked.Kind = ResourceKind.Member;
+        booked.SetId = setId;
+        Assert.Equal(ResourceIssueCodes.HasUpcomingBookings, (await _service.SaveAsync(Admin, booked)).Errors.Single().Code);
+
+        var asSet = await LoadAsync(laser);
+        asSet.Kind = ResourceKind.Set;
+        Assert.Equal(ResourceIssueCodes.HasUpcomingBookings, (await _service.SaveAsync(Admin, asSet)).Errors.Single().Code);
+
+        var old = await LoadAsync(past);
+        old.Kind = ResourceKind.Member;
+        old.SetId = setId;
+        await SaveAsync(old);
+        Assert.Equal(1, (await LoadAsync(setId)).Instances);
+    }
+
+    [Fact]
+    public async Task Members_and_sets_without_members_are_not_bookable()
+    {
+        await InitAsync();
+        var set = New("Prusa MK4");
+        set.Kind = ResourceKind.Set;
+        var setId = await SaveAsync(set);
+        var (start, end) = (Monday.AddHours(13), Monday.AddHours(14));
+        Assert.Equal([BookingViolation.NotBookable], Codes(await _service.CheckBookingAsync(_admin.Id, _admin.Id, setId, start, end, [])));
+
+        var member = await MemberAsync("Prusa MK4 Left", setId);
+        Assert.Equal([BookingViolation.NotBookable], Codes(await _service.CheckBookingAsync(_admin.Id, _admin.Id, member, start, end, [])));
+        Assert.Empty((await _service.CheckBookingAsync(_admin.Id, _admin.Id, setId, start, end, []))!);
     }
 }

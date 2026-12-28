@@ -3,6 +3,7 @@ using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Authorization;
 using Slotter.Bookables;
+using Slotter.Bookings;
 using Slotter.OpeningHours;
 
 namespace Slotter.AcceptanceTests.Steps.Service;
@@ -49,11 +50,12 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
         await SaveAsync(resource);
     }
 
-    private void ExpectRejected(string code, string? field = null)
+    /// <summary>The save failed with <paramref name="code"/> (null: any code) at <paramref name="field"/> (null: any field).</summary>
+    private void ExpectRejected(string? code, string? field = null)
     {
         Assert.NotNull(_save);
         Assert.False(_save.Succeeded, "The resource was saved.");
-        Assert.Contains(_save.Errors, e => e.Code == code && (field is null || e.Field == field));
+        Assert.Contains(_save.Errors, e => (code is null || e.Code == code) && (field is null || e.Field == field));
     }
 
     private async Task<Resource> LoadAsync(string name)
@@ -119,11 +121,11 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
 
     // --- Resource data ---
 
-    [When(@"^an authorized user saves ""([^""]+)"" with price (\d+\.\d\d), (\d+) instance, slot length (\d+) minutes and default schedule ""Lab""$")]
-    public async Task SavesResource(string name, decimal price, int instances, int slot)
+    [When(@"^an authorized user saves ""([^""]+)"" with price (\d+\.\d\d), slot length (\d+) minutes and default schedule ""Lab""$")]
+    public async Task SavesResource(string name, decimal price, int slot)
     {
         var resource = await NewAsync(name);
-        (resource.Price, resource.Instances, resource.SlotMinutes) = (price, instances, slot);
+        (resource.Price, resource.SlotMinutes) = (price, slot);
         await SaveAsync(resource);
         _resource = name;
     }
@@ -174,7 +176,8 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     public void RejectedAt(string field) => ExpectRejected(
         field switch
         {
-            "options" => ResourceIssueCodes.BookingRuleOptionsConflict,
+            // Conflicting booking rules of options, or options on a member.
+            "options" => null,
             "price" => ResourceIssueCodes.PriceInvalid,
             "minimum duration" => ResourceIssueCodes.MinDurationInvalid,
             "schedule" => ResourceIssueCodes.ScheduleRequired,
@@ -735,6 +738,151 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     [Then(@"^the event log contains an entry naming the user and ""([^""]+)""$")]
     public async Task LogNames(string resource) =>
         Assert.Contains(await service.EventLogAsync(), e => e.Contains(resource) && e.Contains(SlotterDriver.AdminName));
+
+    // --- Sets and members ---
+
+    private BookingResult? _booking;
+    private readonly List<BookingResult> _bookings = [];
+
+    private async Task<BookingResult> BookAsync(string userName, string resource, DateTime start, DateTime end)
+    {
+        await UserAsync(userName, Permissions.BookResources);
+        var request = new Slotter.Bookings.BookingRequest(driver.User(userName).Id, start, end, driver.Resource(resource), []);
+        _booking = await driver.WithAsync<Slotter.Bookings.BookingService, BookingResult>(s => s.CreateAsync(driver.Principal(userName), request));
+        _bookings.Add(_booking);
+        return _booking;
+    }
+
+    private void ExpectBookingRejected()
+    {
+        Assert.NotNull(_booking);
+        Assert.False(_booking.Succeeded, "The booking was saved.");
+    }
+
+    [Given(@"^the set ""([^""]+)"" with the members? ""([^""]+)""((?: and ""[^""]+"")?)$")]
+    public async Task SetWithMembers(string set, string first, string second)
+    {
+        await driver.CreateSetAsync(set, second.Length == 0 ? [first] : [first, second[6..^1]]);
+        _resource = set;
+    }
+
+    [Given(@"^the set ""([^""]+)"" without members$")]
+    public async Task SetWithoutMembers(string set) => await driver.CreateSetAsync(set, []);
+
+    [Given(@"^the set ""([^""]+)"" in group ""([^""]+)""$")]
+    public async Task SetInGroup(string set, string group)
+    {
+        var groupId = await driver.GroupAsync(group);
+        await driver.CreateSetAsync(set, [], r => r.GroupId = groupId);
+    }
+
+    [Given(@"^the member ""([^""]+)"" of the set ""([^""]+)""((?: in group ""[^""]+"")?)$")]
+    public async Task MemberOfSet(string member, string set, string group)
+    {
+        var groupId = group.Length == 0 ? (int?)null : await driver.GroupAsync(group[11..^1]);
+        await driver.CreateSetAsync(set, [member], r => r.GroupId = groupId);
+        _resource = member;
+    }
+
+    [When(@"^an authorized user deletes ""([^""]+)""$")]
+    public async Task DeletesNamed(string resource) =>
+        _save = await driver.WithAsync<Slotter.Events.EventService, ResourceResult>(async s =>
+            await s.DeleteResourceAsync(await driver.AdministratorAsync(), driver.Resource(resource)));
+
+    [Then(@"^the (?:deletion|save) is rejected with the message that the set still has members$")]
+    public void SetHasMembers() => ExpectRejected(ResourceIssueCodes.SetHasMembers);
+
+    [When(@"^""(\w+)"" and ""(\w+)"" each book ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task EachBook(string first, string second, string resource, string start, string end)
+    {
+        await BookAsync(first, resource, service.At(start), service.At(end));
+        await BookAsync(second, resource, service.At(start), service.At(end));
+    }
+
+    [Then(@"^both bookings are saved and a third booking at that time is rejected$")]
+    public async Task ThirdRejected()
+    {
+        Assert.All(_bookings, b => Assert.True(b.Succeeded, string.Join(", ", b.Problems)));
+        await BookAsync("ben", _resource!, service.At("13:00"), service.At("14:00"));
+        Assert.Contains(_booking!.Problems, p => p.Code == BookingProblemCode.Conflict);
+    }
+
+    [When(@"^""(\w+)"" books ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task Books(string userName, string resource, string start, string end) =>
+        await BookAsync(userName, resource, service.At(start), service.At(end));
+
+    [Then(@"^the booking is rejected$")]
+    public void BookingRejected() => ExpectBookingRejected();
+
+    [When(@"^an authorized user saves the member ""([^""]+)"" with the option ""(\w+)""$")]
+    public async Task SavesMemberWithOption(string member, string option)
+    {
+        var optionId = await driver.OptionAsync(option);
+        await driver.CreateSetAsync("Prusa MK4", []);
+        var resource = new Resource { Name = member, Kind = ResourceKind.Member, SetId = driver.Resource("Prusa MK4") };
+        resource.Options.Add(new ResourceOptionAssignment { OptionId = optionId });
+        await SaveAsync(resource);
+    }
+
+    [When(@"^an authorized user saves the member ""([^""]+)"" of ""([^""]+)""$")]
+    public async Task SavesMember(string member, string set)
+    {
+        // Another group on input: the member takes the group of its set anyway.
+        await SaveAsync(new Resource { Name = member, Kind = ResourceKind.Member, SetId = driver.Resource(set), GroupId = await driver.GroupAsync() });
+        Assert.True(_save!.Succeeded, string.Join(", ", _save.Errors.Select(e => e.Code)));
+    }
+
+    [Then(@"^""([^""]+)"" belongs to ""([^""]+)""$")]
+    public async Task BelongsTo(string member, string group) =>
+        Assert.Equal(await driver.GroupAsync(group), (await LoadAsync(member)).GroupId);
+
+    [Given(@"^""([^""]+)"" has a booking tomorrow$")]
+    public async Task BookedTomorrow(string resource)
+    {
+        await ResourceAsync(resource);
+        await UserAsync("jdoe", Permissions.BookResources);
+        await driver.BookAsync("jdoe", resource, service.At("13:00", 1), service.At("14:00", 1));
+    }
+
+    [When(@"^an authorized user makes ""([^""]+)"" a member of the set ""([^""]+)""$")]
+    public async Task MakesMember(string resource, string set)
+    {
+        await driver.CreateSetAsync(set, []);
+        var loaded = (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(driver.Resource(resource))))!;
+        (loaded.Kind, loaded.SetId) = (ResourceKind.Member, driver.Resource(set));
+        await SaveAsync(loaded);
+    }
+
+    [When(@"^an authorized user makes ""([^""]+)"" a set$")]
+    public async Task MakesSet(string resource)
+    {
+        var loaded = (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(driver.Resource(resource))))!;
+        loaded.Kind = ResourceKind.Set;
+        await SaveAsync(loaded);
+    }
+
+    [Then(@"^the save is rejected with the message that it has upcoming bookings$")]
+    public void UpcomingBookings() => ExpectRejected(ResourceIssueCodes.HasUpcomingBookings);
+
+    [When(@"^an authorized user makes (it|""[^""]+"") a single resource$")]
+    public async Task MakesSingle(string resource)
+    {
+        var loaded = (await driver.WithAsync<ResourceService, Resource?>(s => s.GetAsync(driver.Resource(resource == "it" ? _resource! : resource.Trim('"')))))!;
+        loaded.Kind = ResourceKind.Single;
+        await SaveAsync(loaded);
+    }
+
+    [Then(@"^""([^""]+)"" can be booked with the settings of ""([^""]+)"" and ""([^""]+)"" has one instance less$")]
+    public async Task SingleAgain(string member, string group, string set)
+    {
+        Assert.True(_save!.Succeeded, string.Join(", ", _save.Errors.Select(e => e.Code)));
+        var groupId = await driver.GroupAsync(group);
+        var resource = await LoadAsync(member);
+        Assert.Equal((ResourceKind.Single, groupId, ResourceOverrides.None), (resource.Kind, resource.GroupId, resource.Overrides));
+        await BookAsync("jdoe", member, service.At("13:00"), service.At("14:00"));
+        Assert.True(_booking!.Succeeded, string.Join(", ", _booking.Problems));
+        Assert.Equal(0, (await LoadAsync(set)).Instances);
+    }
 
     // --- Self-booking ---
 

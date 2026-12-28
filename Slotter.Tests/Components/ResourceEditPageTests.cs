@@ -281,4 +281,75 @@ public sealed class ResourceEditPageTests : PageTestContext
     [Fact]
     public void Unknown_resource_is_not_found() =>
         Assert.Contains("Resource not found.", RenderPage<ResourceEdit>(p => p.Add(x => x.Id, 999)).WaitForElement(".mud-alert").TextContent);
+
+    [Fact]
+    public async Task Member_form_shows_only_name_description_and_set()
+    {
+        var setId = await ResourceAsync("Prusa MK4", r => r.Instances = 2);
+        var member = (await WithAsync<ResourceService, List<NamedItem<int>>>(s => s.GetMembersAsync(setId)))[0];
+
+        var page = Render(member.Id);
+
+        page.WaitForAssertion(() => Assert.Contains("Prusa MK4", page.Find("[data-testid='set']").OuterHtml));
+        Assert.Empty(page.FindAll("[data-testid='group']"));
+        Assert.Empty(page.FindAll("[data-testid='booking-fields']"));
+        Assert.DoesNotContain("Options", page.Markup);
+    }
+
+    [Fact]
+    public async Task Set_form_lists_its_members_and_adds_one()
+    {
+        var setId = await ResourceAsync("Prusa MK4", r => r.Instances = 2);
+
+        var page = Render(setId);
+        var members = page.Find("[data-testid='members']");
+        Assert.Contains("Prusa MK4 1", members.TextContent);
+        Assert.Contains("Prusa MK4 2", members.TextContent);
+
+        await ClickAsync(page, "Add member");
+        page.WaitForAssertion(() => Assert.Contains("Name is required.", page.Find("[data-testid='new-member']").TextContent));
+        await FillAsync(page, "Name of the new member", "Prusa MK4 Back");
+        await FillAsync(page, "Description of the new member", "Back row");
+        await ClickAsync(page, "Add member");
+
+        page.WaitForAssertion(() => Assert.Contains("Prusa MK4 Back", page.Find("[data-testid='members']").TextContent));
+        Assert.Contains("Member \"Prusa MK4 Back\" added.", StatusMessages());
+        Assert.Equal("Back row", (await LoadAsync("Prusa MK4 Back")).Description);
+        var set = await LoadAsync("Prusa MK4");
+        Assert.Equal(3, set.Instances);
+        Assert.Equal((ResourceKind.Member, (int?)setId), ((await LoadAsync("Prusa MK4 Back")).Kind, (await LoadAsync("Prusa MK4 Back")).SetId));
+    }
+
+    [Fact]
+    public async Task New_set_stays_open_and_offers_members_only_once_saved()
+    {
+        var page = await NewPrinterAsync();
+        await page.InvokeAsync(() => page.FindAll("[role='combobox']").Single(i => i.GetAttribute("aria-label") == "Kind").Closest(".mud-input-control")!.MouseDownAsync(new()));
+        Popovers!.WaitForAssertion(() => Assert.Equal(["Single resource", "Several interchangeable resources"],
+            Popovers.FindAll(".mud-list-item").Select(i => i.TextContent.Trim())));
+        await page.InvokeAsync(() => page.FindAll("[role='combobox']").Single(i => i.GetAttribute("aria-label") == "Kind").Closest(".mud-input-control")!.MouseDownAsync(new()));
+        await SelectAsync(page, "Kind", "Several interchangeable resources");
+        page.WaitForAssertion(() => Assert.Contains("Save the set to add members.", page.Markup));
+        Assert.DoesNotContain(page.FindAll("a, button"), b => b.TextContent.Trim() == "Add member");
+        await ClickAsync(page, "Save");
+
+        var saved = await LoadAsync("3D printer");
+        Assert.Equal((ResourceKind.Set, 0), (saved.Kind, saved.Instances));
+        page.WaitForAssertion(() => Assert.EndsWith($"/resources/{saved.Id}", Navigation.Uri));
+    }
+
+    [Fact]
+    public async Task Resource_changed_to_a_set_offers_members_only_after_saving()
+    {
+        var id = await ResourceAsync("Bambu X1");
+        var page = RenderPage<ResourceEdit>(p => p.Add(x => x.Id, id));
+        page.WaitForElement("input");
+        await SelectAsync(page, "Kind", "Several interchangeable resources");
+        page.WaitForAssertion(() => Assert.Contains("Save the set to add members.", page.Markup));
+        Assert.DoesNotContain(page.FindAll("a, button"), b => b.TextContent.Trim() == "Add member");
+
+        await ClickAsync(page, "Save");
+
+        page.WaitForAssertion(() => Assert.Contains(page.FindAll("a, button"), b => b.TextContent.Trim() == "Add member"));
+    }
 }

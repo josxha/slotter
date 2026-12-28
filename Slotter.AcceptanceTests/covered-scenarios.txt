@@ -189,6 +189,7 @@ backups: User matched by email
 backups: Wrong password on restore
 backups: Projects section
 backups: Wiki section
+block-management-ui: Block a member
 block-management-ui: Block of an event
 block-management-ui: Block of an event (2)
 block-management-ui: Cancel from the list
@@ -200,6 +201,8 @@ block-management-ui: Filter by group
 block-management-ui: German page
 block-management-ui: Maintenance next week
 block-management-ui: No conflicts
+block-management-ui: No instance choice for a single resource
+block-management-ui: Number of members
 block-management-ui: Save over a booking
 block-management-ui: Search by reason
 block-management-ui: Select a group
@@ -210,6 +213,7 @@ blocks: Booking in the period
 blocks: Cancel a booking
 blocks: Create a block
 blocks: Creator deleted
+blocks: Different numbers per set
 blocks: Edit an event's block
 blocks: End before start
 blocks: Event block
@@ -219,6 +223,8 @@ blocks: Free instance left
 blocks: Last resource deleted
 blocks: Log creation
 blocks: Machine repaired
+blocks: Member and set blocked
+blocks: Member blocked
 blocks: Missing reason
 blocks: Move a conflicting booking
 blocks: No interval changes
@@ -227,6 +233,7 @@ blocks: Note of a conflicting booking
 blocks: Number above instances
 blocks: One of two printers blocked
 blocks: Only the reason changed
+blocks: Same member blocked twice
 blocks: Two blocks over one booking
 blocks: Two partial blocks
 blocks: Until further notice
@@ -269,10 +276,12 @@ booking-calendar: Highlight shows the booked interval
 booking-calendar: Interval rejected by the booking rules
 booking-calendar: Legend with event and block
 booking-calendar: Legend with own and other bookings
+booking-calendar: Member blocked
 booking-calendar: Minimum duration reaches a taken slot
 booking-calendar: Next day
 booking-calendar: Next week
 booking-calendar: No bookings
+booking-calendar: No rows for members
 booking-calendar: No selection without access
 booking-calendar: Not signed in
 booking-calendar: One instance
@@ -377,6 +386,8 @@ booking-ui: ID on the details page
 booking-ui: Interval on one day
 booking-ui: Interval over two days
 booking-ui: Lending starts at a start time of the resource
+booking-ui: Member blocked
+booking-ui: Members not offered
 booking-ui: My bookings of the responsible user
 booking-ui: Navigation entry and title
 booking-ui: No ID in my bookings
@@ -1016,6 +1027,7 @@ resource-groups: Group without schedule
 resource-groups: Same role twice in a group
 resource-groups: Default that breaks a resource
 resource-management-ui: Add a field to a resource
+resource-management-ui: Add a member to a set
 resource-management-ui: Anonymous visitor
 resource-management-ui: Assign an option
 resource-management-ui: Borrowed by the day
@@ -1029,6 +1041,7 @@ resource-management-ui: Dialog names bookings
 resource-management-ui: Disable self-cancellation
 resource-management-ui: Duplicate a value
 resource-management-ui: Edit a resource
+resource-management-ui: Expand a set
 resource-management-ui: Enter a day price
 resource-management-ui: Error in a closed value
 resource-management-ui: Existing overrides are on
@@ -1058,6 +1071,8 @@ resource-management-ui: Unauthorized user
 resource-management-ui: Validation error
 resource-management-ui: Without permission
 resource-management-ui: Choose between fields with the same label
+resource-management-ui: Member form
+resource-management-ui: No member kind for a new resource
 resource-management-ui: New group
 resource-management-ui: New resource shows group values
 resource-management-ui: Override the opening hours in the form
@@ -1158,11 +1173,21 @@ resources: Without book for others
 resources: Price from the group
 resources: Group change applies
 resources: Access from the group
+resources: Booked resource as member
+resources: Booked resource as set
 resources: Override the access
 resources: Override the opening hours
 resources: Deadline change applies
+resources: Delete a set with members
+resources: Group of the set
+resources: Instances of a set
+resources: Member not bookable
+resources: Member out of its set
+resources: Member without options
 resources: Slot length change applies
 resources: Override turned off
+resources: Set with members as single resource
+resources: Set without members
 resources: Horizon from the group
 resources: Invalid horizon
 resources: Override the booking horizon with no limit

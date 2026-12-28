@@ -80,7 +80,7 @@ public sealed class EventServiceTests : BookingTestBase
             (booking.UserId, booking.Start, booking.End, booking.Total, booking.SendReminder, booking.ResourceId));
         var blocked = Assert.Single(await EventBlockedTimesAsync(id));
         Assert.Equal((printer, (int?)2, "Laser cutter introduction", At(Monday, "12:45"), (DateTime?)At(Monday, "14:15")),
-            (Assert.Single(blocked.Resources).ResourceId, blocked.Instances, blocked.Reason, blocked.Start, blocked.End));
+            (Assert.Single(blocked.Resources).ResourceId, blocked.Resources[0].Instances, blocked.Reason, blocked.Start, blocked.End));
         var ev = (await _service.GetAsync(Admin, id))!;
         Assert.Equal(("assistant", "admin", EventStatus.Scheduled), (ev.Responsible!.UserName, ev.CreatedBy!.UserName, ev.Status));
         Assert.Equal(["3D printer", "Laser cutter"], ev.Resources.Select(r => r.Name));
@@ -160,6 +160,20 @@ public sealed class EventServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Member_is_blocked_but_not_used()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = 2);
+        var left = (await Resources.GetMembersAsync(printer))[0].Id;
+
+        var used = await _service.SaveAsync(Admin, null, null, Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Use(left)), null);
+        Assert.Equal(EventProblemCode.Resource, Assert.Single(used.Problems).Code);
+
+        var blocked = await _service.SaveAsync(Admin, null, null, Input("Intro", At(Monday, "12:00"), At(Monday, "13:00"), Block(left)), null);
+        Assert.Empty(blocked.Problems);
+    }
+
+    [Fact]
     public async Task One_resource_used_and_blocked_in_parts()
     {
         await InitAsync();
@@ -169,7 +183,7 @@ public sealed class EventServiceTests : BookingTestBase
 
         Assert.Equal(printer, Assert.Single(await EventBookingsAsync(id)).ResourceId);
         var blocked = Assert.Single(await EventBlockedTimesAsync(id));
-        Assert.Equal((printer, (int?)1), (Assert.Single(blocked.Resources).ResourceId, blocked.Instances));
+        Assert.Equal((printer, (int?)1), (Assert.Single(blocked.Resources).ResourceId, blocked.Resources[0].Instances));
 
         // Dropping the blocked part keeps the booking and removes the block.
         Assert.True((await ChangeAsync(id, Input("Workshop", At(Monday, "12:45"), At(Monday, "14:15"), Use(printer, 2)))).Succeeded);
@@ -518,7 +532,7 @@ public sealed class EventServiceTests : BookingTestBase
         Assert.True((await ChangeAsync(id, Input("x", At(Monday, "12:00"), At(Monday, "13:00"), Block(printer, 1)))).Succeeded);
         Assert.Empty(await EventBookingsAsync(id));
         Assert.Equal(4, (await EventBookingsAsync(id, includeCancelled: true)).Count);
-        Assert.Equal((int?)1, Assert.Single(await EventBlockedTimesAsync(id)).Instances);
+        Assert.Equal((int?)1, Assert.Single(Assert.Single(await EventBlockedTimesAsync(id)).Resources).Instances);
     }
 
     [Fact]

@@ -42,9 +42,10 @@
                 <MudSelect T="int" SelectedValues="Selected(m)" SelectedValuesChanged="v => SetSelected(m, v)" MultiSelection="true"
                            Label="@L[$"Event_Mode_{m}"]" HelperText="@L[$"Event_Mode_{m}_Help"]" ToStringFunc="ResourceName" Disabled="Locked"
                            data-testid="@($"resources-{m.ToString().ToLowerInvariant()}")">
-                    @foreach (var resource in Resources)
+                    @foreach (var resource in Offered(m))
                     {
-                        <MudSelectItem T="int" Value="resource.Id">@resource.Name</MudSelectItem>
+                        @* Members follow their set (block only). *@
+                        <MudSelectItem T="int" Value="resource.Id" Class="@(resource.SetId is null ? null : "pl-8")">@resource.Name</MudSelectItem>
                     }
                 </MudSelect>
                 @if (Groups.Count > 0 && !Locked)
@@ -231,7 +232,12 @@
     }
 
     private void SelectGroup(EventResourceMode mode, int groupId) =>
-        SetSelected(mode, Selected(mode).Union(Resources.Where(r => r.GroupId == groupId).Select(r => r.Id)));
+        SetSelected(mode, Selected(mode).Union(Offered(mode).Where(r => r.GroupId == groupId && r.SetId is null).Select(r => r.Id)));
+
+    /// <summary>Resources an event can use (bookable ones) or block (all, members below their set).</summary>
+    private IEnumerable<ResourceSummary> Offered(EventResourceMode mode) => mode == EventResourceMode.Use
+        ? Resources.Where(r => r.IsBookable)
+        : Resources;
 
     private void SetAll(EventResourceMode mode, int resourceId, bool all)
     {

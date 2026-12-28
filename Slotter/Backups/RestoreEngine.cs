@@ -179,6 +179,8 @@ public sealed class RestoreEngine
 
         // Resources and groups of backups older than format 10 get group defaults and overrides.
         await Bookables.ResourceSettingsUpgrade.RunAsync(_db, contentLanguage, ct);
+        // A merge can put backup members into live sets and the reverse; counts and groups are kept by ResourceService only.
+        await Bookables.ResourceService.SyncSetsAsync(_db, ct);
         return counts;
     }
 

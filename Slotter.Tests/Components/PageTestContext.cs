@@ -147,7 +147,7 @@ public abstract class PageTestContext : IAsyncLifetime
         resource.DefaultScheduleId = await LabAsync();
         resource.BookableByAll = true;
         configure?.Invoke(resource);
-        var result = await WithAsync<ResourceService, ResourceResult>(s => s.SaveAsync(User, resource));
+        var result = await WithAsync<ResourceService, ResourceResult>(s => Bookables.TestSets.SaveAsync(s, User, resource));
         Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
         return result.Id!.Value;
     }

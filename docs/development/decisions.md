@@ -491,6 +491,12 @@ Format:
 - Decision: Wiki pages are edited with the Radzen HTML editor and stored as HTML, sanitized with an allowlist on every save and again when shown. A plain-text column holds the text without markup for the search (`ILIKE`). Each change of title or content adds a version row; an optimistic revision number rejects concurrent saves. Markdown export converts the stored HTML with ReverseMarkdown (MIT); PDF comes from the browser's print dialog with a print style sheet. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-28-add-wiki/design.md).
 - Consequences: No Markdown editor or renderer to maintain, and editors need no Markdown knowledge. Exported Markdown loses underline and cell merges. Images are not supported. Search is a substring match without ranking, sufficient for a few hundred pages.
 
+## 069 – Sets and members as resources
+- Date: 2026-12-28
+- Status: Accepted
+- Context: Resources with several instances could not tell their units apart, so a broken unit could not be blocked and the maintenance log (#126) had nothing to attach to. Bookings never name a unit and should not.
+- Decision: `Resource.Kind` (single, set, member) and `Resource.SetId`. A set is a bookable resource whose members are resources; `Resources.Instances` stays as a stored count kept by `ResourceService` (members of a set, otherwise 1). One query `Bookable()` and the booking rule `NotBookable` keep members out of booking. A blocked member counts as one blocked instance of its set, once per member. No data migration: existing counts become 1. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-28-add-resource-sets/design.md).
+- Consequences: Operators recreate resources with several instances as sets. Members carry unused booking columns. Blocks, the event log, deletion and the maintenance log use one target type for every resource.
 ## 070 – Projects reuse the wiki editor, versions keep the bill of materials as JSON
 - Date: 2026-12-28
 - Status: Accepted

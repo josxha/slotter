@@ -93,7 +93,7 @@ public abstract class BookingTestBase : IDisposable
         r.DefaultScheduleId = Lab;
         r.BookableByAll = true;
         configure?.Invoke(r);
-        var result = await Resources.SaveAsync(Admin, r);
+        var result = await Bookables.TestSets.SaveAsync(Resources, Admin, r);
         Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Code)));
         return result.Id!.Value;
     }

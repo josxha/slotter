@@ -79,6 +79,7 @@
   ],
   "BlockedTimeResources": [
     "BlockedTimeId",
+    "Instances",
     "ResourceId"
   ],
   "BlockedTimes": [
@@ -88,7 +89,6 @@
     "End",
     "EventId",
     "Id",
-    "Instances",
     "Reason",
     "Start"
   ],
@@ -389,41 +389,6 @@
     "Provider",
     "Status"
   ],
-  "ProjectItems": [
-    "Count",
-    "Description",
-    "Id",
-    "Name",
-    "Position",
-    "ProjectId",
-    "Url"
-  ],
-  "ProjectMembers": [
-    "AddedAt",
-    "ProjectId",
-    "UserId"
-  ],
-  "ProjectVersions": [
-    "AuthorId",
-    "Content",
-    "CreatedAt",
-    "Id",
-    "Items",
-    "Number",
-    "ProjectId",
-    "Title"
-  ],
-  "Projects": [
-    "Content",
-    "CreatedAt",
-    "Id",
-    "OriginalId",
-    "PlainText",
-    "Revision",
-    "Title",
-    "UpdatedAt",
-    "Visibility"
-  ],
   "ResourceGroupRoleSchedules": [
     "GroupId",
     "RoleId",
@@ -504,12 +469,14 @@
     "GroupId",
     "Id",
     "Instances",
+    "Kind",
     "MinDurationMinutes",
     "Name",
     "NormalizedName",
     "Overrides",
     "Price",
     "PriceUnit",
+    "SetId",
     "SlotMinutes",
     "Translations"
   ],
