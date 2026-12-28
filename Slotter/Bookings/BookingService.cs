@@ -95,8 +95,18 @@ public sealed record BookingDetails(
 
     public bool CanCancel => CancelProblem is null;
 
+    /// <summary>Loan state and actions; null for a booking that is not a loan.</summary>
+    public LoanDetails? Loan { get; init; }
+
     public bool IsOwn(string userId) => Booking.UserId == userId;
 }
+
+/// <summary>
+/// A loan on its details page. <see cref="LateFee"/> is the late fee a return now would add; <see cref="HandOverFields"/> are the current
+/// hand-over fields of its resource. <see cref="MayPayManually"/>: the viewer may record a manual payment of an extension.
+/// </summary>
+public sealed record LoanDetails(LoanState State, BookingPerson? HandedOverBy, bool CanHandOver, bool CanExtend, bool CanSetDevices,
+    IReadOnlyList<BookingField> HandOverFields, decimal LateFee, bool MayPayManually);
 
 /// <param name="Payment">Null for bookings with total 0, which have no payment status.</param>
 /// <param name="PaidVia">Name of the budget the booking is charged to; null if not charged.</param>
@@ -105,6 +115,9 @@ public sealed record BookingSummary(int Id, DateTime Start, DateTime End, string
 {
     /// <summary>Open amount of a booking that is not paid.</summary>
     public decimal Open { get; init; }
+
+    /// <summary>State of a loan; null for a booking that is not a loan.</summary>
+    public LoanState? Loan { get; init; }
 }
 
 /// <summary>Current payment status of a booking; <see cref="At"/> and <see cref="By"/> are null while it was never set.</summary>
@@ -797,7 +810,7 @@ public sealed partial class BookingService(
                 : BookingPolicy.LoanCancelProblem(booking.IsLoan, booking.HandedOverAt is not null)
                   ?? BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadline, now),
             booking.EventId is null && BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, now) is null
-                && booking.UserId is not null && booking.ResourceId is not null && !booking.IsCompleted,
+                && booking.UserId is not null && booking.ResourceId is not null && !booking.IsCompleted && booking.HandedOverAt is null,
             booking.EventId is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadline) : null,
             history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields,
                 automatic && c.ActorId is null && c.Kind == BookingChangeKind.Cancelled)).ToList(),
@@ -816,7 +829,23 @@ public sealed partial class BookingService(
                                && (booking.UserId == who.UserId || who.IsStaff),
             CanRefundToWallet = booking.IsCancelled && state.Manual > 0 && booking.BudgetId is null && booking.UserId is not null
                                 && await MayManageWalletsAsync(who.UserId, ct),
+            Loan = booking.IsLoan ? await LoanDetailsAsync(db, who, booking, now, ct) : null,
         };
+    }
+
+    private async Task<LoanDetails> LoanDetailsAsync(ApplicationDbContext db, BookingActor who, Booking booking, DateTime now, CancellationToken ct)
+    {
+        var handedOverBy = booking.HandedOverById is { } byId ? (await PeopleAsync(db, [byId], ct)).GetValueOrDefault(byId) : null;
+        var mayExtend = booking.UserId is not null && (who.IsStaff || booking.ResourceId is not null && booking.UserId == who.UserId);
+        return new LoanDetails(
+            booking.LoanStateAt(now)!.Value,
+            handedOverBy,
+            who.MayComplete && LoanRules.HandOverProblem(booking, now) is null,
+            mayExtend && LoanRules.ExtendProblem(booking, booking.End.AddMinutes(1), now) is null,
+            who.MayComplete && !booking.IsCancelled && !booking.IsCompleted,
+            await GetHandOverFieldsAsync(booking, ct),
+            booking is { HandedOverAt: not null, IsCompleted: false } ? await LateFeeAsync(booking, now, ct) : 0m,
+            who.IsStaff);
     }
 
     /// <summary>Bookings for <paramref name="actor"/> that have not ended, by start.</summary>
@@ -829,7 +858,9 @@ public sealed partial class BookingService(
         var me = UserId(actor);
         var now = clock.Now;
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var query = db.Bookings.AsNoTracking().Where(b => b.UserId == me && b.End > now);
+        // Lent loans stay listed after their end until they are returned.
+        var query = db.Bookings.AsNoTracking().Where(b => b.UserId == me
+            && (b.End > now || (b.IsLoan && b.HandedOverAt != null && b.CompletedAt == null && b.CancelledAt == null)));
         if (until is { } end)
         {
             query = query.Where(b => b.Start < end);
@@ -928,7 +959,7 @@ public sealed partial class BookingService(
         return new BookingPage(items, total);
     }
 
-    private static async Task<List<BookingSummary>> SummariesAsync(ApplicationDbContext db, IQueryable<Booking> query, CancellationToken ct)
+    private async Task<List<BookingSummary>> SummariesAsync(ApplicationDbContext db, IQueryable<Booking> query, CancellationToken ct)
     {
         var bookings = await query.ToListAsync(ct);
         var people = await PeopleAsync(db, bookings.SelectMany(b => new[] { b.UserId, b.BookedById }), ct);
@@ -944,6 +975,7 @@ public sealed partial class BookingService(
                 b.Total > 0 && b.BudgetId is { } budgetId ? budgets.GetValueOrDefault(budgetId) : null)
             {
                 Open = b.Total > 0 ? PaymentRules.State(b.Total, payments.GetValueOrDefault(b.Id)).Open : 0m,
+                Loan = b.LoanStateAt(clock.Now),
             })
             .ToList();
     }

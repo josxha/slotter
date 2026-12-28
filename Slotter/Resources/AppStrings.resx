@@ -7243,4 +7243,103 @@ your loan has ended. Please return it as soon as possible.
   <data name="EmailType_LoanOverdue_Description" xml:space="preserve">
     <value>Sent once when a lent loan passes its end without being returned.</value>
   </data>
+  <data name="Loan_DevicesHelp" xml:space="preserve">
+    <value>One device per line.</value>
+  </data>
+  <data name="Loan_HandOverAction" xml:space="preserve">
+    <value>Hand over</value>
+  </data>
+  <data name="Loan_HandedOver" xml:space="preserve">
+    <value>The loan has been handed over.</value>
+  </data>
+  <data name="Loan_Extend" xml:space="preserve">
+    <value>Extend</value>
+  </data>
+  <data name="Loan_Extended" xml:space="preserve">
+    <value>The loan has been extended.</value>
+  </data>
+  <data name="Loan_Return" xml:space="preserve">
+    <value>Return</value>
+  </data>
+  <data name="Loan_ReturnTitle" xml:space="preserve">
+    <value>Return loan</value>
+  </data>
+  <data name="Loan_Returned" xml:space="preserve">
+    <value>The loan has been returned.</value>
+  </data>
+  <data name="Loan_NewEndDate" xml:space="preserve">
+    <value>New end date</value>
+  </data>
+  <data name="Loan_NewEndTime" xml:space="preserve">
+    <value>New end time</value>
+  </data>
+  <data name="Loan_AddedAmount" xml:space="preserve">
+    <value>Added amount</value>
+  </data>
+  <data name="Loan_AddedAmountInfo" xml:space="preserve">
+    <value>Added amount: {0}</value>
+  </data>
+  <data name="Loan_PayBudget" xml:space="preserve">
+    <value>Charge to {0}</value>
+  </data>
+  <data name="Loan_PayWallet" xml:space="preserve">
+    <value>Pay from wallet (balance {0})</value>
+  </data>
+  <data name="Loan_LateFeeInfo" xml:space="preserve">
+    <value>Late fee: {0}</value>
+  </data>
+  <data name="Loan_WaiveLateFee" xml:space="preserve">
+    <value>Waive late fee</value>
+  </data>
+  <data name="Loan_State" xml:space="preserve">
+    <value>Loan</value>
+  </data>
+  <data name="Loan_EditDevices" xml:space="preserve">
+    <value>Change devices</value>
+  </data>
+  <data name="Loan_WithoutResource" xml:space="preserve">
+    <value>Loan without resource</value>
+  </data>
+  <data name="Loan_ManualPrice" xml:space="preserve">
+    <value>Manual price</value>
+  </data>
+  <data name="LoanState_Reserved" xml:space="preserve">
+    <value>reserved</value>
+  </data>
+  <data name="LoanState_NotPickedUp" xml:space="preserve">
+    <value>not picked up</value>
+  </data>
+  <data name="LoanState_Lent" xml:space="preserve">
+    <value>lent</value>
+  </data>
+  <data name="LoanState_Overdue" xml:space="preserve">
+    <value>overdue</value>
+  </data>
+  <data name="LoanState_Returned" xml:space="preserve">
+    <value>returned</value>
+  </data>
+  <data name="LoanState_Cancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="Nav_Loans" xml:space="preserve">
+    <value>Loans</value>
+  </data>
+  <data name="Loans_Title" xml:space="preserve">
+    <value>Loans</value>
+  </data>
+  <data name="Loans_New" xml:space="preserve">
+    <value>New loan without resource</value>
+  </data>
+  <data name="Loans_None" xml:space="preserve">
+    <value>No loans to hand over, lent or overdue.</value>
+  </data>
+  <data name="Loans_PriceHelp" xml:space="preserve">
+    <value>Leave empty for a free loan.</value>
+  </data>
+  <data name="Loans_UserRequired" xml:space="preserve">
+    <value>Choose a user.</value>
+  </data>
+  <data name="Loans_IntervalRequired" xml:space="preserve">
+    <value>Enter start and end.</value>
+  </data>
 </root>

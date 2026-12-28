@@ -1,0 +1,58 @@
+@page "/loans"
+@attribute [Authorize(Policy = Permissions.CompleteBookings)]
+@inject BookingService Service
+@inject NavigationManager Navigation
+@inject IAuthorizationService Authorization
+
+@* Loans page (spec lending-ui, "Loans page"): loans to hand over today, lent and overdue loans, overdue first. *@
+<AppPageTitle Title="@L["Loans_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Loans_Title"]</MudText>
+    @if (canBookForOthers)
+    {
+        <MudButton Href="loans/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" data-testid="new-loan">
+            @L["Loans_New"]
+        </MudButton>
+    }
+</MudStack>
+<StatusArea/>
+
+<MudTable Items="loans" Hover="true" Dense="true" Loading="loading" RowStyle="cursor:pointer" data-testid="loans"
+          OnRowClick="@((TableRowClickEventArgs<LoanSummary> e) => Navigation.NavigateTo($"bookings/{e.Item!.Id}"))">
+    <HeaderContent>
+        <MudTh>@L["Booking_For"]</MudTh>
+        <MudTh>@L["Booking_Field_Resource"]</MudTh>
+        <MudTh>@L["Booking_Field_Devices"]</MudTh>
+        <MudTh>@L["Booking_Field_Interval"]</MudTh>
+        <MudTh>@L["Loan_State"]</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="@L["Booking_For"]">@(context.User?.Display ?? L["Booking_DeletedUser"])</MudTd>
+        <MudTd DataLabel="@L["Booking_Field_Resource"]">
+            <MudLink Href="@($"bookings/{context.Id}")">@context.Resource</MudLink>
+        </MudTd>
+        <MudTd DataLabel="@L["Booking_Field_Devices"]">@string.Join(", ", context.Devices)</MudTd>
+        <MudTd DataLabel="@L["Booking_Field_Interval"]">@BookingFormat.ShortInterval(context.Start, context.End)</MudTd>
+        <MudTd DataLabel="@L["Loan_State"]"><LoanStateChip State="context.State"/></MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>@L["Loans_None"]</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private List<LoanSummary> loans = [];
+    private bool loading = true;
+    private bool canBookForOthers;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        canBookForOthers = (await Authorization.AuthorizeAsync(user, Permissions.BookForOthers)).Succeeded;
+        loans = await Service.GetLoansAsync(user) ?? [];
+        loading = false;
+    }
+}

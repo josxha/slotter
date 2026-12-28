@@ -40,6 +40,16 @@ public sealed partial class BookingService
     /// <summary>Null for a booking that is not a loan, otherwise whether it was handed over.</summary>
     private static bool? LoanHandedOver(Booking booking) => booking.IsLoan ? booking.HandedOverAt is not null : null;
 
+    /// <summary>Sets the devices; a loan without a resource is named after them in lists, emails and the event log.</summary>
+    private static void SetDevices(Booking booking, List<string> devices)
+    {
+        booking.Devices = devices;
+        if (booking.ResourceId is null)
+        {
+            booking.ResourceName = LoanRules.NameOf(devices);
+        }
+    }
+
     private static string Amount(decimal amount) => PaymentHistory.Amount(amount);
 
     /// <summary>Hand-over fields of the loan's resource in display order; none without a resource.</summary>
@@ -103,7 +113,7 @@ public sealed partial class BookingService
             if (cleaned is not null && !cleaned.SequenceEqual(booking.Devices))
             {
                 changes.Add(new BookingFieldChange(BookingFields.Devices, [.. booking.Devices], cleaned));
-                booking.Devices = cleaned;
+                SetDevices(booking, cleaned);
             }
 
             booking.HandedOverAt = clock.UtcNow;
@@ -158,7 +168,7 @@ public sealed partial class BookingService
         }
 
         db.BookingChanges.Add(Entry(id, actorId, BookingChangeKind.Changed, [new BookingFieldChange(BookingFields.Devices, [.. booking.Devices], cleaned)]));
-        booking.Devices = cleaned;
+        SetDevices(booking, cleaned);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return new BookingResult([], id);
@@ -402,7 +412,7 @@ public sealed partial class BookingService
         var booking = new Booking
         {
             ResourceId = null,
-            ResourceName = "",
+            ResourceName = LoanRules.NameOf(devices),
             UserId = request.UserId,
             BookedById = actorId,
             Start = request.Start,

@@ -587,7 +587,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(b => b.PricePerWeek).HasPrecision(9, 2);
             e.Property(b => b.ManualPrice).HasPrecision(9, 2);
             e.Property(b => b.LateFee).HasPrecision(9, 2);
-            e.Property(b => b.Devices).HasConversion(JsonListConverter<string>(), JsonListComparer<string>()).HasColumnType("jsonb").IsRequired();
+            e.Property(b => b.Devices).HasConversion(JsonListConverter<string>(), JsonListComparer<string>()).HasColumnType("jsonb")
+                .HasDefaultValueSql("'[]'::jsonb").IsRequired();
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.HandedOverById).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<Resource>().WithMany().HasForeignKey(b => b.ResourceId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(b => b.Values).WithOne().HasForeignKey(v => v.BookingId).OnDelete(DeleteBehavior.Cascade);

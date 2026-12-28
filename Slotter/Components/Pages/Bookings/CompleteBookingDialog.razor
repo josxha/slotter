@@ -1,4 +1,5 @@
 @inject BookingService Service
+@inject IOptions<AppOptions> App
 
 @* Completes a booking with the staff answers to its feedback fields; shows the user's feedback given so far. Shared answers to fields for
    either side are prefilled, so staff keep or change them. *@
@@ -11,6 +12,11 @@
                 <MudText Typo="Typo.body2"><strong>@row.Label:</strong> @string.Join("; ", row.Answers)</MudText>
             }
             <AttributeInputs Definitions="definitions" Values="values" Errors="errors" ShowErrors="true"/>
+            @if (LateFee > 0)
+            {
+                <MudText data-testid="late-fee">@L["Loan_LateFeeInfo", CurrencyFormat.Format(LateFee, App.Value.Currency)]</MudText>
+                <MudCheckBox T="bool" @bind-Value="waive" Label="@L["Loan_WaiveLateFee"]" data-testid="waive-late-fee"/>
+            }
             @foreach (var message in general)
             {
                 <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
@@ -20,7 +26,7 @@
     <DialogActions>
         <MudButton OnClick="() => MudDialog.Cancel()">@L["Res_Cancel"]</MudButton>
         <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="CompleteAsync" Disabled="saving" data-testid="complete-confirm">
-            @L["Booking_Complete"]
+            @(IsLoan ? L["Loan_Return"] : L["Booking_Complete"])
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -50,6 +56,13 @@
     private Dictionary<string, string> errors = [];
     private List<string> general = [];
     private bool saving;
+    private bool waive;
+
+    /// <summary>The booking is a loan: completing it returns it.</summary>
+    [Parameter] public bool IsLoan { get; set; }
+
+    /// <summary>Late fee a return now adds; staff may waive it.</summary>
+    [Parameter] public decimal LateFee { get; set; }
 
     protected override void OnInitialized() => values = new Dictionary<string, string?>(Values);
 
@@ -60,7 +73,7 @@
         saving = true;
         try
         {
-            var result = await Service.CompleteAsync(Actor, BookingId, values, Values);
+            var result = await Service.CompleteAsync(Actor, BookingId, values, Values, waiveLateFee: waive);
             if (result.Succeeded)
             {
                 MudDialog.Close(DialogResult.Ok(true));

@@ -7243,4 +7243,103 @@ deine Ausleihe ist abgelaufen. Bitte gib sie so bald wie möglich zurück.
   <data name="EmailType_LoanOverdue_Description" xml:space="preserve">
     <value>Wird einmal gesendet, wenn eine ausgegebene Ausleihe ihr Ende überschreitet, ohne zurückgegeben zu sein.</value>
   </data>
+  <data name="Loan_DevicesHelp" xml:space="preserve">
+    <value>Ein Gerät pro Zeile.</value>
+  </data>
+  <data name="Loan_HandOverAction" xml:space="preserve">
+    <value>Ausgeben</value>
+  </data>
+  <data name="Loan_HandedOver" xml:space="preserve">
+    <value>Die Ausleihe wurde ausgegeben.</value>
+  </data>
+  <data name="Loan_Extend" xml:space="preserve">
+    <value>Verlängern</value>
+  </data>
+  <data name="Loan_Extended" xml:space="preserve">
+    <value>Die Ausleihe wurde verlängert.</value>
+  </data>
+  <data name="Loan_Return" xml:space="preserve">
+    <value>Zurücknehmen</value>
+  </data>
+  <data name="Loan_ReturnTitle" xml:space="preserve">
+    <value>Ausleihe zurücknehmen</value>
+  </data>
+  <data name="Loan_Returned" xml:space="preserve">
+    <value>Die Ausleihe wurde zurückgenommen.</value>
+  </data>
+  <data name="Loan_NewEndDate" xml:space="preserve">
+    <value>Neues Enddatum</value>
+  </data>
+  <data name="Loan_NewEndTime" xml:space="preserve">
+    <value>Neue Endzeit</value>
+  </data>
+  <data name="Loan_AddedAmount" xml:space="preserve">
+    <value>Zusätzlicher Betrag</value>
+  </data>
+  <data name="Loan_AddedAmountInfo" xml:space="preserve">
+    <value>Zusätzlicher Betrag: {0}</value>
+  </data>
+  <data name="Loan_PayBudget" xml:space="preserve">
+    <value>Über {0} abrechnen</value>
+  </data>
+  <data name="Loan_PayWallet" xml:space="preserve">
+    <value>Aus dem Guthaben bezahlen ({0} verfügbar)</value>
+  </data>
+  <data name="Loan_LateFeeInfo" xml:space="preserve">
+    <value>Überziehungsgebühr: {0}</value>
+  </data>
+  <data name="Loan_WaiveLateFee" xml:space="preserve">
+    <value>Überziehungsgebühr erlassen</value>
+  </data>
+  <data name="Loan_State" xml:space="preserve">
+    <value>Ausleihe</value>
+  </data>
+  <data name="Loan_EditDevices" xml:space="preserve">
+    <value>Geräte ändern</value>
+  </data>
+  <data name="Loan_WithoutResource" xml:space="preserve">
+    <value>Ausleihe ohne Ressource</value>
+  </data>
+  <data name="Loan_ManualPrice" xml:space="preserve">
+    <value>Manueller Preis</value>
+  </data>
+  <data name="LoanState_Reserved" xml:space="preserve">
+    <value>reserviert</value>
+  </data>
+  <data name="LoanState_NotPickedUp" xml:space="preserve">
+    <value>nicht abgeholt</value>
+  </data>
+  <data name="LoanState_Lent" xml:space="preserve">
+    <value>ausgegeben</value>
+  </data>
+  <data name="LoanState_Overdue" xml:space="preserve">
+    <value>überfällig</value>
+  </data>
+  <data name="LoanState_Returned" xml:space="preserve">
+    <value>zurückgegeben</value>
+  </data>
+  <data name="LoanState_Cancelled" xml:space="preserve">
+    <value>storniert</value>
+  </data>
+  <data name="Nav_Loans" xml:space="preserve">
+    <value>Ausleihen</value>
+  </data>
+  <data name="Loans_Title" xml:space="preserve">
+    <value>Ausleihen</value>
+  </data>
+  <data name="Loans_New" xml:space="preserve">
+    <value>Neue Ausleihe ohne Ressource</value>
+  </data>
+  <data name="Loans_None" xml:space="preserve">
+    <value>Keine Ausleihen zum Ausgeben, ausgegeben oder überfällig.</value>
+  </data>
+  <data name="Loans_PriceHelp" xml:space="preserve">
+    <value>Leer lassen für eine kostenlose Ausleihe.</value>
+  </data>
+  <data name="Loans_UserRequired" xml:space="preserve">
+    <value>Wähle eine Person.</value>
+  </data>
+  <data name="Loans_IntervalRequired" xml:space="preserve">
+    <value>Gib Beginn und Ende an.</value>
+  </data>
 </root>

@@ -1,0 +1,157 @@
+@inject BookingService Service
+@inject IOptions<AppOptions> App
+
+@* "Extend" (spec lending-ui, "Loan on the details page"): new end, for a loan without a resource the added amount, and the payment of the
+   added amount (spec lending, "Payment of an extension"): wallet, the budget the loan is charged to, or a manual payment by staff. *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2" data-testid="extend-dialog">
+            <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                <MudDatePicker Date="endDate" DateChanged="EndDateChangedAsync" Label="@L["Loan_NewEndDate"]" Editable="true" Style="max-width: 180px"
+                               data-testid="extend-date"/>
+                <MudTimePicker Time="endTime" TimeChanged="EndTimeChangedAsync" Label="@L["Loan_NewEndTime"]" AmPm="false" Editable="true"
+                               Style="max-width: 140px" data-testid="extend-time"/>
+            </MudStack>
+            @if (WithoutResource)
+            {
+                <MudNumericField T="decimal?" Value="addedAmount" ValueChanged="AddedAmountChangedAsync" Label="@L["Loan_AddedAmount"]" Min="0"
+                                 Converter="DecimalConverter.Money" Clearable="true" Style="max-width: 14rem" data-testid="extend-amount"
+                                 Error="@errors.ContainsKey(BookingFields.Price)" ErrorText="@errors.GetValueOrDefault(BookingFields.Price)"/>
+            }
+            else if (added is { } amount)
+            {
+                <MudText data-testid="extend-added">@L["Loan_AddedAmountInfo", Money(amount)]</MudText>
+            }
+            @if (added > 0)
+            {
+                <MudRadioGroup T="ExtensionPaymentKind" @bind-Value="kind" data-testid="extend-payment">
+                    @if (Budget is not null)
+                    {
+                        <MudRadio T="ExtensionPaymentKind" Value="ExtensionPaymentKind.Budget">@L["Loan_PayBudget", Budget]</MudRadio>
+                    }
+                    else
+                    {
+                        <MudRadio T="ExtensionPaymentKind" Value="ExtensionPaymentKind.Wallet" Disabled="@(WalletBalance < added)">
+                            @L["Loan_PayWallet", Money(WalletBalance)]
+                        </MudRadio>
+                        @if (MayPayManually)
+                        {
+                            <MudRadio T="ExtensionPaymentKind" Value="ExtensionPaymentKind.Manual">@L["Payment_Self"]</MudRadio>
+                        }
+                    }
+                </MudRadioGroup>
+                @if (kind == ExtensionPaymentKind.Manual)
+                {
+                    @if (WalletBalance > 0)
+                    {
+                        <MudSwitch T="bool" @bind-Value="useWallet" Color="Color.Primary" Label="@L["Payment_UseWallet", Money(WalletBalance)]"/>
+                    }
+                    <MudTextField T="string" @bind-Value="details" Label="@L["Payment_Details"]" HelperText="@L["Payment_Details_Help"]"
+                                  MaxLength="Slotter.Payments.Payment.DetailsMaxLength" data-testid="payment-details"/>
+                }
+            }
+            @foreach (var message in general)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Res_Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="ExtendAsync" Disabled="saving" data-testid="extend-confirm">
+            @L["Loan_Extend"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter] public System.Security.Claims.ClaimsPrincipal Actor { get; set; } = new();
+
+    [Parameter] public int BookingId { get; set; }
+
+    /// <summary>Current end of the loan.</summary>
+    [Parameter] public DateTime End { get; set; }
+
+    [Parameter] public bool WithoutResource { get; set; }
+
+    /// <summary>Name of the budget the loan is charged to, if any.</summary>
+    [Parameter] public string? Budget { get; set; }
+
+    [Parameter] public decimal WalletBalance { get; set; }
+
+    [Parameter] public bool MayPayManually { get; set; }
+
+    private DateTime? endDate;
+    private TimeSpan? endTime;
+    private decimal? addedAmount;
+    private decimal? added;
+    private ExtensionPaymentKind kind;
+    private bool useWallet;
+    private string? details;
+    private Dictionary<string, string> errors = [];
+    private List<string> general = [];
+    private bool saving;
+
+    private DateTime? NewEnd => endDate is { } date && endTime is { } time ? date.Date + time : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var next = End.AddDays(1);
+        (endDate, endTime) = (next.Date, next.TimeOfDay);
+        kind = Budget is not null ? ExtensionPaymentKind.Budget : WalletBalance > 0 || !MayPayManually ? ExtensionPaymentKind.Wallet : ExtensionPaymentKind.Manual;
+        await UpdateAmountAsync();
+    }
+
+    private async Task EndDateChangedAsync(DateTime? date)
+    {
+        endDate = date;
+        await UpdateAmountAsync();
+    }
+
+    private async Task EndTimeChangedAsync(TimeSpan? time)
+    {
+        endTime = time;
+        await UpdateAmountAsync();
+    }
+
+    private async Task AddedAmountChangedAsync(decimal? amount)
+    {
+        addedAmount = amount;
+        await UpdateAmountAsync();
+    }
+
+    private async Task UpdateAmountAsync() =>
+        added = NewEnd is { } end ? await Service.GetExtensionAmountAsync(BookingId, end, addedAmount) : null;
+
+    private async Task ExtendAsync()
+    {
+        if (NewEnd is not { } end)
+        {
+            general = [L["Booking_Problem_EndNotLater"]];
+            return;
+        }
+
+        saving = true;
+        try
+        {
+            var result = await Service.ExtendAsync(Actor, BookingId, end, new ExtensionPayment(kind, details, useWallet), addedAmount);
+            if (result.Succeeded)
+            {
+                MudDialog.Close(DialogResult.Ok(true));
+                return;
+            }
+
+            errors = result.Problems.Where(p => p.Field == BookingFields.Price).GroupBy(p => p.Field)
+                .ToDictionary(g => g.Key, g => string.Join(" ", g.Select(p => BookingProblemText.Format(L, p))));
+            general = result.Problems.Where(p => p.Field != BookingFields.Price).Select(p => BookingProblemText.Format(L, p)).ToList();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
+}

@@ -234,7 +234,7 @@ public sealed class BookingFieldsSteps(SlotterDriver driver, BookingFieldData da
     {
         await data.UserAsync(userName);
         var booking = (await data.DetailsAsync()).Booking;
-        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId,
+        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId!.Value,
             booking.Values.Select(v => v.ValueId).OfType<int>().ToList(),
             Fields: data.Values((label, value)));
         var result = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(driver.Principal(userName), booking.Id, booking.ChangedAt, request));

@@ -705,7 +705,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     private async Task<BookingResult> ChangeAsync(string actor, int id, Func<Booking, BookingRequest, BookingRequest> change, (DateTime? Value, bool Set) changedAt = default)
     {
         var booking = (await FindAsync(id))!;
-        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId,
+        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId!.Value,
             booking.Values.Where(v => v.ValueId is not null).Select(v => v.ValueId!.Value).ToList(), booking.Note);
         var at = changedAt.Set ? changedAt.Value : booking.ChangedAt;
         return _change = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(driver.Principal(actor), id, at, change(booking, request)));
@@ -802,7 +802,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         // The test clock stands still; time passes between opening and saving.
         driver.Server.SetLocal(driver.Day(0, 9).AddMinutes(1));
         var booking = (await FindAsync(_booking!.Value))!;
-        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId, [], "by admin");
+        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId!.Value, [], "by admin");
         var first = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(admin, booking.Id, _opened, request));
         Assert.True(first.Succeeded);
         await ChangeAsync(staff, _booking.Value, (_, r) => r with { Note = "by staff" }, (_opened, true));

@@ -590,7 +590,7 @@ public sealed class BudgetSteps(SlotterDriver driver, ServiceSteps service)
         await UserAsync(actor, Permissions.BookForOthers, Permissions.ViewBookings);
         var booking = await BookingAsync(_booking!.Value);
         var end = booking.Start.AddHours((double)(Amount(total) / booking.PricePerHour));
-        var request = new BookingRequest(booking.UserId!, booking.Start, end, booking.ResourceId, [], booking.Note, BudgetId: booking.BudgetId,
+        var request = new BookingRequest(booking.UserId!, booking.Start, end, booking.ResourceId!.Value, [], booking.Note, BudgetId: booking.BudgetId,
             BudgetPurpose: booking.BudgetPurpose);
         _change = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(driver.Principal(actor), booking.Id, booking.ChangedAt, request));
         Assert.True(_change.Succeeded, string.Join(", ", _change.Problems.Select(p => $"{p.Code} {p.Reason} {p.Issue}")));
@@ -635,7 +635,7 @@ public sealed class BudgetSteps(SlotterDriver driver, ServiceSteps service)
         await UserAsync(actor, Permissions.BookForOthers, Permissions.ViewBookings);
         var booking = await BookingAsync(_booking!.Value);
         var start = Day(day).ToDateTime(TimeOnly.FromDateTime(booking.Start));
-        var request = new BookingRequest(booking.UserId!, start, start + (booking.End - booking.Start), booking.ResourceId, [], booking.Note,
+        var request = new BookingRequest(booking.UserId!, start, start + (booking.End - booking.Start), booking.ResourceId!.Value, [], booking.Note,
             BudgetId: booking.BudgetId, BudgetPurpose: booking.BudgetPurpose);
         BookingResult? result = null;
         await ActAsync(async () => result = await driver.WithAsync<BookingService, BookingResult>(s =>

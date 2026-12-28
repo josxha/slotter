@@ -869,7 +869,7 @@ public sealed class SlotterDriver
         using var scope = Server.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<Slotter.Data.ApplicationDbContext>();
         var booking = await db.Bookings.Include(b => b.Values).AsNoTracking().SingleAsync(b => b.Id == id);
-        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId,
+        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId!.Value,
             booking.Values.Where(v => v.ValueId != null).Select(v => v.ValueId!.Value).ToList(), note);
         var result = await scope.ServiceProvider.GetRequiredService<BookingService>().ChangeAsync(admin, id, null, request);
         Check(result.Succeeded, $"change booking {id}: {string.Join(", ", result.Problems)}");

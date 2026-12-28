@@ -31,6 +31,13 @@ public static class LoanRules
         return problems;
     }
 
+    /// <summary>Name of a loan without a resource: its devices, cut to the length of a resource name.</summary>
+    public static string NameOf(IReadOnlyCollection<string> devices)
+    {
+        var name = string.Join(", ", devices);
+        return name.Length <= Resource.NameMaxLength ? name : name[..(Resource.NameMaxLength - 1)] + "…";
+    }
+
     /// <summary>A manual price or added amount: at least 0, at most 2 decimals.</summary>
     public static bool IsValidAmount(decimal? amount) => amount is null || ResourceRules.IsValidPrice(amount.Value);
 
