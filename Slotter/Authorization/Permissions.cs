@@ -40,6 +40,9 @@ public static class Permissions
     /// <summary>Book shorter than the minimum duration; the violation is only a warning. Guards no page; checked by the booking service.</summary>
     public const string IgnoreMinimumDuration = "IgnoreMinimumDuration";
 
+    /// <summary>Book further ahead than the booking horizon; the violation is only a warning. Guards no page; checked by the booking service.</summary>
+    public const string IgnoreBookingHorizon = "IgnoreBookingHorizon";
+
     /// <summary>Create, change and delete blocked times. Guards <c>/blocks</c>; checked by the blocked time service.</summary>
     public const string ManageBlockedTimes = "ManageBlockedTimes";
 
@@ -97,7 +100,7 @@ public static class Permissions
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics, CreateBudgets, ManageBudgets, AllowBudgetOverdrafts, ViewAsRoles, ViewAsUsers];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, IgnoreBookingHorizon, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics, CreateBudgets, ManageBudgets, AllowBudgetOverdrafts, ViewAsRoles, ViewAsUsers];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -109,7 +112,7 @@ public static class Permissions
     /// <summary>Permissions grouped for display. Each permission is in exactly one category; UI name from resx <c>PermissionCategory_{Key}</c>.</summary>
     public static readonly IReadOnlyList<(string Key, IReadOnlyList<string> Permissions)> Categories =
     [
-        ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration]),
+        ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, IgnoreBookingHorizon]),
         ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageEventTemplates, ManageOpeningHours, ViewStatistics]),
         ("Budgets", [CreateBudgets, ManageBudgets, AllowBudgetOverdrafts]),
         ("UsersAndRoles", [ManageUsers, ManageRoles, ManageRoleMembers, ViewAsRoles, ViewAsUsers]),

@@ -42,6 +42,7 @@ public sealed record BookingRuleSet(int Grid, int Step, int MinDuration, EndRule
 /// <param name="MayBookWithoutAccess">Holds "book without access".</param>
 /// <param name="MayIgnoreBuffers">Holds "ignore buffer times".</param>
 /// <param name="MayIgnoreMinimumDuration">Holds "ignore minimum duration".</param>
+/// <param name="MayIgnoreBookingHorizon">Holds "ignore booking horizon".</param>
 public sealed record BookingParty(
     string UserId,
     IReadOnlySet<string> RoleIds,
@@ -50,13 +51,21 @@ public sealed record BookingParty(
     bool MayBookForOthers = false,
     bool MayBookWithoutAccess = false,
     bool MayIgnoreBuffers = false,
-    bool MayIgnoreMinimumDuration = false)
+    bool MayIgnoreMinimumDuration = false,
+    bool MayIgnoreBookingHorizon = false)
 {
     /// <summary>Buffer violations are only warnings.</summary>
     public bool IgnoresBuffers => IsAdministrator || MayIgnoreBuffers;
 
     /// <summary>Minimum duration violations are only warnings.</summary>
     public bool IgnoresMinimumDuration => IsAdministrator || MayIgnoreMinimumDuration;
+
+    /// <summary>A start beyond the booking horizon is only a warning.</summary>
+    public bool IgnoresBookingHorizon => IsAdministrator || MayIgnoreBookingHorizon;
+
+    /// <summary>Latest start <paramref name="resource"/> allows for this booking user at <paramref name="now"/>; null = no limit.</summary>
+    public DateTime? LatestStart(Resource resource, DateTime now) =>
+        IgnoresBookingHorizon ? null : resource.LatestStart(now);
 }
 
 /// <summary>

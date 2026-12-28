@@ -460,7 +460,8 @@ public sealed class ResourceService(
             MayBookForOthers: await permissionStore.HasPermissionAsync(userId, Permissions.BookForOthers, ct),
             MayBookWithoutAccess: await permissionStore.HasPermissionAsync(userId, Permissions.BookWithoutAccess, ct),
             MayIgnoreBuffers: await permissionStore.HasPermissionAsync(userId, Permissions.IgnoreBufferTimes, ct),
-            MayIgnoreMinimumDuration: await permissionStore.HasPermissionAsync(userId, Permissions.IgnoreMinimumDuration, ct));
+            MayIgnoreMinimumDuration: await permissionStore.HasPermissionAsync(userId, Permissions.IgnoreMinimumDuration, ct),
+            MayIgnoreBookingHorizon: await permissionStore.HasPermissionAsync(userId, Permissions.IgnoreBookingHorizon, ct));
     }
 
     /// <summary>

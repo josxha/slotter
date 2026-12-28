@@ -400,6 +400,7 @@
   ],
   "ResourceGroups": [
     "BookableByAll",
+    "BookingHorizonMinutes",
     "BufferAfterMinutes",
     "BufferBeforeMinutes",
     "CancellationDeadlineMinutes",
@@ -458,6 +459,7 @@
   ],
   "Resources": [
     "BookableByAll",
+    "BookingHorizonMinutes",
     "BufferAfterMinutes",
     "BufferBeforeMinutes",
     "CancellationDeadlineMinutes",
@@ -467,14 +469,12 @@
     "GroupId",
     "Id",
     "Instances",
-    "Kind",
     "MinDurationMinutes",
     "Name",
     "NormalizedName",
     "Overrides",
     "Price",
     "PriceUnit",
-    "SetId",
     "SlotMinutes",
     "Translations"
   ],

@@ -94,6 +94,12 @@
             @if (DurationOpen && DurationMinutes is not null)
             {
                 <MudPaper Class="pa-4" Outlined="true">
+                    @if (Horizon is { } horizon)
+                    {
+                        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2" data-testid="horizon-note">
+                            @L["Book_Horizon", Slotter.Components.Pages.Bookables.ResourceText.Duration(horizon, L), BookingFormat.DayTime(Clock.Now.AddMinutes(horizon))]
+                        </MudAlert>
+                    }
                     @if (blocked.Count > 0)
                     {
                         <div class="d-flex flex-column gap-1 mb-2" data-testid="blocked-notes">
@@ -252,6 +258,15 @@
 
     /// <summary>Step of the duration in minutes, with the rules of the selected value (see <see cref="BookingSlots.Step"/>).</summary>
     private int Step => BookingSlots.Step(selection.SlotCandidates(), selection.RuleValue());
+
+    /// <summary>
+    /// How far ahead the selection can be booked: the longest booking horizon of the candidates; null if one has none or the booking user
+    /// holds "Ignore booking horizon".
+    /// </summary>
+    private int? Horizon =>
+        overrides.BookingHorizon || selection.SlotCandidates() is not { Count: > 0 } candidates || candidates.Any(r => r.BookingHorizonMinutes is null)
+            ? null
+            : candidates.Max(r => r.BookingHorizonMinutes);
 
     private int MinDuration => BookingSlots.MinDuration(selection.SlotCandidates(), overrides.MinimumDuration, selection.RuleValue());
 

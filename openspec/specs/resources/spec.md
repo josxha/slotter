@@ -351,7 +351,7 @@ If a booking contains a value with booking rules, the duration SHALL be a multip
 - **THEN** "duration not a multiple of the slot length" is reported
 
 ### Requirement: Settings from the group
-A resource SHALL use each group default (see resource-groups, "Group booking defaults") unless it overrides it. Overrides SHALL exist for: price with unit, slot length, minimum duration, end rule, cancellation deadline, buffers (before and after together), booking access, opening hours (default and role schedules together). An override SHALL replace the group's value; nothing SHALL be merged.
+A resource SHALL use each group default (see resource-groups, "Group booking defaults") unless it overrides it. Overrides SHALL exist for: price with unit, slot length, minimum duration, end rule, cancellation deadline, booking horizon, buffers (before and after together), booking access, opening hours (default and role schedules together). An override SHALL replace the group's value; nothing SHALL be merged.
 
 #### Scenario: Access from the group
 - **GIVEN** group "Laser cutting" is restricted to role "Laser" and "Laser cutter" in that group does not override the access
@@ -367,6 +367,11 @@ A resource SHALL use each group default (see resource-groups, "Group booking def
 - **GIVEN** group "3D printing" with default schedule "Lab" and role schedule "Staff" → "Building"; "Prusa MK4" overrides the opening hours with default schedule "Workshop" and no role schedule
 - **WHEN** the applicable schedules of "Prusa MK4" for a holder of "Staff" are determined
 - **THEN** it is only "Workshop"
+
+#### Scenario: Override the booking horizon with no limit
+- **GIVEN** group "Laser cutting" with booking horizon 10080 minutes and "Laser cutter" in that group overrides the booking horizon with an empty value
+- **WHEN** the booking horizon of "Laser cutter" is determined
+- **THEN** "Laser cutter" has no booking horizon
 
 ### Requirement: Group changes apply
 Changing a group default SHALL apply to every resource of the group without that override. Turning an override off SHALL drop the resource's own value, so later changes of the group apply to it.
@@ -390,3 +395,15 @@ Changing a group default SHALL apply to every resource of the group without that
 - **GIVEN** "Laser cutter" overrides the price with 6.00 per hour in group "Laser cutting" with price 5.00 per hour
 - **WHEN** the price override of "Laser cutter" is turned off and the price of "Laser cutting" is changed to 7.00 per hour
 - **THEN** the resource "Laser cutter" has the price 7.00 per hour
+
+### Requirement: Booking horizon
+A resource SHALL have an optional booking horizon in minutes (1–525600): how far ahead of the current time a booking may start. It SHALL come from its group unless overridden. An empty horizon SHALL mean no limit.
+
+#### Scenario: Horizon from the group
+- **GIVEN** group "Laser cutting" with booking horizon 10080 minutes
+- **WHEN** an authorized user creates a resource in "Laser cutting" without changing the horizon
+- **THEN** the resource has the booking horizon 10080 minutes
+
+#### Scenario: Invalid horizon
+- **WHEN** a resource is saved with booking horizon 0
+- **THEN** the save is rejected with a message at the booking horizon

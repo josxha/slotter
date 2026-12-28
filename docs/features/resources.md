@@ -17,6 +17,7 @@ A resource takes its booking settings from its [resource group](resource-groups.
 | Minimum duration | Shortest booking, e.g. 1 hour. |
 | Buffer before and after | Time kept free around each booking, e.g. for cleaning. |
 | Cancellation deadline | Until when users can cancel their own bookings, e.g. 1 day before the start. Without a deadline only staff can cancel. |
+| Booking horizon | How far ahead a booking can start, e.g. 14 days. Empty means no limit. |
 | Opening hours | The [schedule](opening-hours.md) in which the resource can be booked. Roles can get additional hours, e.g. staff in the evening. |
 | End of booking | Whether a booking must end within the opening hours, may run past closing (e.g. a print job), or may end in a later opening (e.g. a loan over the weekend). |
 | Booking access | All signed-in users, or holders of selected roles. |
@@ -49,6 +50,7 @@ Besides booking access, these permissions of a user's [roles](roles.md) decide w
 | Book without access | With "Book for others": book for a user who has no access to the resource or an option value. |
 | Ignore buffer times | Book into the buffer time of another booking, with a warning. |
 | Ignore minimum duration | Book shorter than the minimum duration, with a warning. |
+| Ignore booking horizon | Book further ahead than the booking horizon, with a warning. |
 
 ## Delete a resource
 

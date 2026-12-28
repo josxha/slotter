@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 16;
+    public const int CurrentVersion = 17;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version; new instances on each access, as a step may keep state while one backup is read.</summary>
-    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade(), new AddEventMinimumParticipantsUpgrade(), new ResourceSetsUpgrade()];
+    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade(), new AddEventMinimumParticipantsUpgrade(), new AddBookingHorizonUpgrade(), new ResourceSetsUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -455,13 +455,21 @@ public sealed class AddEventMinimumParticipantsUpgrade : IBackupUpgrade
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }
 
+/// <summary>Version 15 → 16: resource groups and resources got a nullable booking horizon that restores as null (no limit).</summary>
+public sealed class AddBookingHorizonUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 15;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+}
+
 /// <summary>
-/// Version 15 → 16: resources have a kind and a set. Every resource becomes a single resource with one instance, like the database
+/// Version 16 → 17: resources have a kind and a set. Every resource becomes a single resource with one instance, like the database
 /// migration does.
 /// </summary>
 public sealed class ResourceSetsUpgrade : IBackupUpgrade
 {
-    public int FromVersion => 15;
+    public int FromVersion => 16;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
     {

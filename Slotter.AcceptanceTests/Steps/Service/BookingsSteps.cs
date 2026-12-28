@@ -149,10 +149,6 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         await driver.CreateResourceAsync(resource, accessFor: []);
     }
 
-    [When(@"^""(\w+)"" books ""([^""]+)"" for Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
-    public async Task BooksFor(string userName, string resource, string start, string end) =>
-        await BookAsync(userName, resource, service.At(start), service.At(end));
-
     [Then(@"^no booking is saved and ""([^""]+)"" is reported$")]
     public async Task NothingSaved(string message)
     {
@@ -1111,5 +1107,85 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         Assert.Null(booking.UserId);
         Assert.Equal(service.At(start), booking.Start);
         Assert.Equal(service.At(end), booking.End);
+    }
+
+    // --- Booking horizon ---
+
+    /// <summary><paramref name="day"/> of the coming week (or of next week) at <paramref name="time"/>.</summary>
+    private DateTime On(string day, string time, bool nextWeek) => service.At(time, ServiceSteps.Offset(day) + (nextWeek ? 7 : 0));
+
+    [Given(@"^""([^""]+)"" with booking horizon (\d+) minutes and it is Monday (\d\d:\d\d)$")]
+    public async Task WithHorizon(string resource, int minutes, string time)
+    {
+        await ResourceAsync(resource, r => r.BookingHorizonMinutes = minutes);
+        driver.Server.SetLocal(service.At(time));
+    }
+
+    [Given(@"^""([^""]+)"" with booking horizon (\d+) minutes and it is Monday (\d\d:\d\d); ""(\w+)"" holds ""Book resources"" and ""Ignore booking horizon""$")]
+    public async Task WithHorizonAndOverride(string resource, int minutes, string time, string userName)
+    {
+        await WithHorizon(resource, minutes, time);
+        await driver.CreateUserAsync(userName, [Permissions.BookResources, Permissions.IgnoreBookingHorizon], act: false);
+    }
+
+    [Given(@"^""([^""]+)"" with booking horizon (\d+) minutes and it is Monday (\d\d:\d\d); ""(\w+)"" holds ""Book for others"" but not ""Ignore booking horizon""$")]
+    public async Task WithHorizonAndStaff(string resource, int minutes, string time, string userName)
+    {
+        await WithHorizon(resource, minutes, time);
+        await driver.CreateUserAsync(userName, StaffPermissions, act: false);
+    }
+
+    [When(@"^""(\w+)"" books ""([^""]+)"" for (\w+) (\d\d:\d\d)–(\d\d:\d\d)( next week|)$")]
+    public async Task BooksOnDay(string userName, string resource, string day, string start, string end, string nextWeek) =>
+        await BookAsync(userName, resource, On(day, start, nextWeek.Length > 0), On(day, end, nextWeek.Length > 0));
+
+    [When(@"^""(\w+)"" books ""([^""]+)"" for ""(\w+)"" for (\w+) (\d\d:\d\d)–(\d\d:\d\d)( next week|)$")]
+    public async Task BooksForOtherOnDay(string staff, string resource, string userName, string day, string start, string end, string nextWeek) =>
+        await BookAsync(userName, (resource, null), On(day, start, nextWeek.Length > 0), On(day, end, nextWeek.Length > 0), actor: staff);
+
+    [Then(@"^the booking is saved with the warning ""can be booked at most (\d+) days ahead""$")]
+    public void SavedWithHorizonWarning(int days)
+    {
+        Saved();
+        Assert.Contains(_result!.Warnings, w => w is { Code: BookingProblemCode.BeyondHorizon } && w.Count == days * 1440);
+    }
+
+    [Given(@"^""(\w+)"" has ""([^""]+)"" (\w+) (\d\d:\d\d)–(\d\d:\d\d) next week and ""\2"" now has booking horizon (\d+) minutes$")]
+    public async Task BookingThenHorizon(string userName, string resource, string day, string start, string end, int minutes)
+    {
+        await ResourceAsync(resource);
+        await UserAsync(userName);
+        await driver.CreateUserAsync("assistant", StaffPermissions, act: false);
+        _booking = await driver.BookAsync(userName, resource, On(day, start, true), On(day, end, true));
+        var loaded = (await driver.WithAsync<ResourceService, Resource?>(r => r.GetAsync(driver.Resource(resource))))!;
+        loaded.BookingHorizonMinutes = minutes;
+        var saved = await driver.WithAsync<ResourceService, ResourceResult>(async r => await r.SaveAsync(await driver.AdministratorAsync(), loaded));
+        Assert.True(saved.Succeeded, string.Join(", ", saved.Errors.Select(e => e.Code)));
+    }
+
+    [When(@"^""(\w+)"" changes the end to (\d\d:\d\d)$")]
+    public async Task ChangesEndOnly(string staff, string end) =>
+        await ChangeAsync(staff, _booking!.Value, (b, r) => r with { End = b.Start.Date + TimeSpan.Parse(end) });
+
+    [Then(@"^the booking ends at (\d\d:\d\d)$")]
+    public async Task EndsAtTime(string end)
+    {
+        Assert.True(_change!.Succeeded, string.Join(", ", service.Texts(_change.Problems)));
+        var booking = (await FindAsync(_booking!.Value))!;
+        Assert.Equal(TimeSpan.Parse(end), booking.End.TimeOfDay);
+    }
+
+    [When(@"^an event using ""([^""]+)"" (\w+) (\d\d:\d\d)–(\d\d:\d\d) next week is saved$")]
+    public async Task EventNextWeekSaved(string resource, string day, string start, string end)
+    {
+        await driver.CreateUserAsync("assistant", [Permissions.BookResources], act: false);
+        await SaveEventAsync(null, resource, On(day, start, true), On(day, end, true), "assistant");
+    }
+
+    [Then(@"^the event's booking is saved$")]
+    public async Task EventBookingSavedAnyTime()
+    {
+        Assert.True(_event!.Succeeded, string.Join(", ", service.Texts(_event.Problems)));
+        Assert.Null((await FindAsync(await EventBookingAsync()))!.UserId);
     }
 }

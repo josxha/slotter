@@ -5,6 +5,7 @@ using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Bookables;
 using Slotter.OpeningHours;
+using Slotter.Time;
 using static Microsoft.Playwright.Assertions;
 
 namespace Slotter.AcceptanceTests.Steps;
@@ -90,6 +91,52 @@ public sealed partial class ResourceSteps
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
         await Expect(page.GetByText(driver.Text("Res_Form_Saved"), new() { Exact = true })).ToBeVisibleAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/resource-groups$"));
+    }
+
+    [Given(@"^""([^""]+)"" in group ""([^""]+)"" without booking horizon$")]
+    public async Task InGroupWithoutHorizon(string name, string group)
+    {
+        await driver.CreateResourceInGroupAsync(name, await SaveGroupAsync(group, g => g.Defaults.BookingHorizonMinutes = null));
+        driver.Subject = name;
+    }
+
+    [When(@"^the user turns on ""([^""]+)"" for ""([^""]+)"", enters (\d+) days and saves$")]
+    public async Task OverridesHorizonInForm(string toggle, string name, int days)
+    {
+        var page = await OpenEditAsync(name);
+        var control = page.GetByLabel(toggle, new() { Exact = true });
+        await control.CheckAsync();
+        await Expect(control).ToBeCheckedAsync();
+        await EnterDaysAsync(page, "booking horizon", days);
+        await SaveSuccessfullyAsync(page);
+    }
+
+    [When(@"^the user opens ""([^""]+)"", enters the booking horizon (\d+) days and saves$")]
+    public async Task SetsGroupHorizon(string group, int days)
+    {
+        var id = await SaveGroupAsync(group, _ => { });
+        await driver.ActAsync();
+        var page = await driver.GotoAsync($"/resource-groups/{id}");
+        await Expect(page.GetByLabel(driver.Text("Res_Form_Name"), new() { Exact = true })).ToHaveValueAsync(group);
+        await EnterDaysAsync(page, "booking horizon", days);
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
+        await Expect(page.GetByText(driver.Text("Res_Form_Saved"), new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/resource-groups$"));
+    }
+
+    [Then(@"^the group ""([^""]+)"" has the booking horizon (\d+) minutes$")]
+    public async Task GroupHasHorizon(string group, int minutes)
+    {
+        await using var db = await driver.DbAsync();
+        Assert.Equal(minutes, (await db.ResourceGroups.SingleAsync(g => g.Name == group)).Defaults.BookingHorizonMinutes);
+    }
+
+    private async Task EnterDaysAsync(IPage page, string field, int days)
+    {
+        await SlotterDriver.FillAsync(NumberField(page, field), days.ToString(driver.Culture));
+        await UnitField(page, field).ClickAsync();
+        await page.GetByRole(AriaRole.Option, new() { Name = UnitText(TimeUnit.Days), Exact = true }).ClickAsync();
+        await Expect(UnitField(page, field)).ToHaveValueAsync(UnitText(TimeUnit.Days));
     }
 
     [Then(@"^the form shows ""(\w+)"" without a schedule input$")]

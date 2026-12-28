@@ -12,7 +12,7 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261227235839_ResourceSets")]
+[Migration("20261228001817_ResourceSets")]
 partial class ResourceSets
 {
     /// <inheritdoc />
@@ -2239,6 +2239,10 @@ partial class ResourceSets
                             .HasColumnType("boolean")
                             .HasColumnName("BookableByAll");
 
+                        b1.Property<int?>("BookingHorizonMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("BookingHorizonMinutes");
+
                         b1.Property<int>("BufferAfterMinutes")
                             .HasColumnType("integer")
                             .HasColumnName("BufferAfterMinutes");
@@ -2307,6 +2311,10 @@ partial class ResourceSets
                         b1.Property<bool>("BookableByAll")
                             .HasColumnType("boolean")
                             .HasColumnName("BookableByAll");
+
+                        b1.Property<int?>("BookingHorizonMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("BookingHorizonMinutes");
 
                         b1.Property<int>("BufferAfterMinutes")
                             .HasColumnType("integer")

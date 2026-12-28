@@ -725,7 +725,7 @@ public sealed partial class BookingUiSteps(SlotterDriver driver)
     public async Task DetailsWarning(string text)
     {
         var page = await driver.PageAsync();
-        await StartButton(page, At("12:00")).ClickAsync();
+        await StartButton(page, At("12:00", _warningDay)).ClickAsync();
         var warning = page.GetByTestId("booking-warning");
         await Expect(warning).ToContainTextAsync(text);
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Book_Save") })).ToBeEnabledAsync();

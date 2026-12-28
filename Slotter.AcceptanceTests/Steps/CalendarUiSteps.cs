@@ -803,6 +803,37 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await page.Mouse.UpAsync();
     }
 
+    [Given(@"^""([^""]+)"" with booking horizon (\d+) minutes( and minimum duration \d+ minutes|) is free all day and it is Monday (\d\d:\d\d)$")]
+    public async Task FreeWithHorizon(string resource, int minutes, string minimum, string time)
+    {
+        var minDuration = minimum.Length == 0 ? (int?)null : int.Parse(minimum.Split(' ', StringSplitOptions.RemoveEmptyEntries)[3], CultureInfo.InvariantCulture);
+        await driver.CreateResourceAsync(resource, configure: r =>
+        {
+            r.BookingHorizonMinutes = minutes;
+            r.MinDurationMinutes = minDuration;
+        });
+        driver.Server.SetLocal(At(time));
+        _resource = resource;
+    }
+
+    [When(@"^""(\w+)"" clicks the slot (\d\d:\d\d) on (\w+) next week$")]
+    public async Task ClicksSlotNextWeek(string userName, string time, string day)
+    {
+        if (!driver.HasUser(userName))
+        {
+            await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
+        }
+
+        var date = At("00:00", Service.ServiceSteps.Offset(day) + 7);
+        await driver.SignInAsync(userName);
+        var page = await driver.GotoAsync(Url(date, "day"));
+        await ExpectSelectableAsync(page);
+        var box = (await Slot(Rows(page, _resource!), date + TimeSpan.Parse(time, CultureInfo.InvariantCulture)).BoundingBoxAsync())!;
+        await page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
+        await page.Mouse.DownAsync();
+        await page.Mouse.UpAsync();
+    }
+
     [When(@"^""(\w+)"" presses the slot (\d\d:\d\d)$")]
     public async Task PressesSlot(string userName, string time) => await PressAsync(await OpenAsUserAsync(userName), time);
 
@@ -820,13 +851,14 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await page.Mouse.UpAsync();
     }
 
-    [Then(@"^the booking page opens with ""([^""]+)"", Monday (\d\d:\d\d)–(\d\d:\d\d)$")]
-    public async Task BookingPageOpens(string resource, string start, string end)
+    [Then(@"^the booking page opens with ""([^""]+)"", Monday( next week|) (\d\d:\d\d)–(\d\d:\d\d)$")]
+    public async Task BookingPageOpens(string resource, string week, string start, string end)
     {
+        var offset = week.Length == 0 ? 0 : 7;
         var page = await driver.PageAsync();
-        await Expect(page).ToHaveURLAsync(new Regex(Regex.Escape(BookUrl(resource, start, end)) + "$"));
+        await Expect(page).ToHaveURLAsync(new Regex(Regex.Escape(BookUrl(resource, start, end, offset)) + "$"));
         await Expect(page.GetByText(driver.Text("Book_Details"), new() { Exact = true })).ToBeVisibleAsync();
-        await Expect(page.GetByText(driver.Period(At(start), At(end)), new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(page.GetByText(driver.Period(At(start, offset), At(end, offset)), new() { Exact = true })).ToBeVisibleAsync();
     }
 
     [Then(@"^the selection ends at (\d\d:\d\d)$")]
@@ -1280,8 +1312,8 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
 
     private static string Url(DateTime date, string view) => $"/calendar?date={date:yyyy-MM-dd}&view={view}";
 
-    private string BookUrl(string resource, string start, string end) =>
-        $"/book?resource={driver.Resource(resource)}&start={At(start):yyyy-MM-ddTHH:mm}&end={At(end):yyyy-MM-ddTHH:mm}";
+    private string BookUrl(string resource, string start, string end, int offset = 0) =>
+        $"/book?resource={driver.Resource(resource)}&start={At(start, offset):yyyy-MM-ddTHH:mm}&end={At(end, offset):yyyy-MM-ddTHH:mm}";
 
     /// <summary>Opens the calendar of <paramref name="date"/> as the acting user.</summary>
     private async Task<IPage> OpenAsync(DateTime date, string view)

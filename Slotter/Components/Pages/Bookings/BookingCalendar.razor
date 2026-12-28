@@ -137,6 +137,10 @@ else
 
     [SupplyParameterFromQuery(Name = "resource")] public int[]? ResourceParameter { get; set; }
 
+    /// <summary>CSS class of a slot: free slots after the latest start under the booking horizon are "late" and cannot start a selection.</summary>
+    private static string SlotClass(CalendarResource resource, int index) =>
+        !resource.FreeSlots[index] ? "cal-slot" : resource.CanStartAt(index) ? "cal-slot free" : "cal-slot free late";
+
     private List<NamedItem<int>> groups = [];
     private List<NamedItem<int>> resourceList = [];
     private readonly HashSet<string> focusKeys = [];
@@ -609,7 +613,7 @@ else
                 @for (var i = 0; i < resource.Slots.Count; i++)
                 {
                     var slot = resource.Slots[i];
-                    <div class="@(resource.FreeSlots[i] ? "cal-slot free" : "cal-slot")" data-i="@i" title="@CalendarLayout.SlotSchedules(resource, slot)"
+                    <div class="@SlotClass(resource, i)" data-i="@i" title="@CalendarLayout.SlotSchedules(resource, slot)"
                          data-start="@slot.ToString(SlotFormat, CultureInfo.InvariantCulture)"
                          style="left: @Pct(day, slot); width: @Width(day, slot, slot.AddMinutes(resource.SlotMinutes))"></div>
                 }
