@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Reqnroll;
@@ -305,6 +306,14 @@ public sealed class ProjectSteps(SlotterDriver driver, ProjectData projects, Ser
     {
         var viewer = await projects.MakerAsync(userName);
         _found = await projects.WithAsync(s => s.SearchAsync(viewer, null, onlyMine: true));
+    }
+
+    [When(@"^""(\w+)"" searches the projects of member ""(\w+)"" without search term$")]
+    public async Task SearchesMember(string userName, string member)
+    {
+        var viewer = await projects.MakerAsync(userName);
+        var memberId = (await projects.MakerAsync(member)).FindFirstValue(ClaimTypes.NameIdentifier);
+        _found = await projects.WithAsync(s => s.SearchAsync(viewer, null, onlyMine: false, memberId));
     }
 
     [Then(@"^the result is ""([^""]+)""$")]

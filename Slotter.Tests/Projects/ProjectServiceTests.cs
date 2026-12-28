@@ -395,6 +395,67 @@ public sealed class ProjectServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Search_is_limited_to_the_projects_of_a_member()
+    {
+        await SetUpAsync();
+        await CreateAsync(Jdoe, "Laser-cut box");
+        await CreateAsync(Anna, "Printed enclosure");
+        await CreateAsync(Anna, "Private shelf", visibility: ProjectVisibility.SignedIn);
+
+        Assert.Equal(["Laser-cut box"], (await _service.SearchAsync(P(Ben), null, false, Jdoe.Id)).Select(p => p.Title));
+        Assert.Equal(["Printed enclosure"], (await _service.SearchAsync(Visitor, null, false, Anna.Id)).Select(p => p.Title));
+        Assert.Empty(await _service.SearchAsync(P(Jdoe), null, true, Anna.Id));
+    }
+
+    [Fact]
+    public async Task Form_saves_member_changes_with_the_page()
+    {
+        await SetUpAsync();
+        var id = await CreateAsync(Jdoe, "Laser-cut box");
+
+        var project = await EditAsync(Jdoe, id);
+        Assert.True((await _service.SaveAsync(P(Jdoe), project, [Jdoe.Id, Anna.Id])).Succeeded);
+        var stored = await EditAsync(Jdoe, id);
+        Assert.Equal(new[] { Anna.Id, Jdoe.Id }.Order(), stored.Members.Select(m => m.UserId).Order());
+        // Member changes alone add no version.
+        Assert.Single(await VersionsAsync(id));
+
+        stored.Content = "<p>New</p>";
+        Assert.True((await _service.SaveAsync(P(Jdoe), stored, [Anna.Id])).Succeeded);
+        Assert.Equal([Anna.Id], (await EditAsync(Anna, id)).Members.Select(m => m.UserId));
+        Assert.Equal(2, (await VersionsAsync(id)).Count);
+
+        Assert.Equal(
+            [EventTypes.Projects.Created, EventTypes.Projects.MemberAdded, EventTypes.Projects.Changed, EventTypes.Projects.MemberRemoved],
+            (await F.EventsAsync()).Where(e => e.Category == EventCategory.Projects).OrderBy(e => e.Id).Select(e => e.Type));
+    }
+
+    [Fact]
+    public async Task Form_without_members_anonymizes_and_rejects_unknown_users()
+    {
+        await SetUpAsync();
+        var id = await CreateAsync(Jdoe, "Laser-cut box");
+
+        var rejected = await _service.SaveAsync(P(Jdoe), await EditAsync(Jdoe, id), [Jdoe.Id, "missing"]);
+        Assert.Equal(new ProjectIssue(ProjectIssueCode.UserNotFound, ProjectFields.Members), Assert.Single(rejected.Errors));
+
+        Assert.True((await _service.SaveAsync(P(Jdoe), await EditAsync(Jdoe, id), [])).Succeeded);
+        Assert.Empty((await ViewAsync(P(Ben), id)).Members);
+        Assert.All(await VersionsAsync(id), v => Assert.Null(v.AuthorName));
+    }
+
+    [Fact]
+    public async Task New_project_always_has_its_creator_as_member()
+    {
+        await SetUpAsync();
+        var result = await _service.SaveAsync(P(Jdoe), new Project { Title = "Laser-cut box", Content = "<p>Box</p>" }, [Anna.Id]);
+        Assert.True(result.Succeeded);
+        Assert.Equal(new[] { Anna.Id, Jdoe.Id }.Order(), (await EditAsync(Jdoe, result.Id)).Members.Select(m => m.UserId).Order());
+        Assert.Equal([EventTypes.Projects.Created, EventTypes.Projects.MemberAdded],
+            (await F.EventsAsync()).Where(e => e.Category == EventCategory.Projects).OrderBy(e => e.Id).Select(e => e.Type));
+    }
+
+    [Fact]
     public async Task User_search_needs_two_characters()
     {
         await SetUpAsync();

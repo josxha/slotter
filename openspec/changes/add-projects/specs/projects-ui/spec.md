@@ -13,7 +13,7 @@ The navigation SHALL show "Projects" among the entries for daily work, leading t
 - **THEN** the navigation has a "Projects" entry
 
 ### Requirement: Project list
-The page `/projects` SHALL show the project pages the viewer may read as a grid of cards, each with title, members, date of the last change and, for rebuilds, the title of the original when readable. It SHALL offer a search field, a member filter with a user field, and, for signed-in users, "Only my projects". Holders of "Create projects" SHALL be offered "New project".
+The page `/projects` SHALL show the project pages the viewer may read as a grid of cards, each with title, members, date of the last change and, for rebuilds, the title of the original when readable. It SHALL offer a search field and, for signed-in users, a member filter with a user field and "Only my projects". Holders of "Create projects" SHALL be offered "New project".
 
 #### Scenario: Rebuild marked
 - **GIVEN** the public project "Laser-cut box" and its public rebuild "Laser-cut box v2"

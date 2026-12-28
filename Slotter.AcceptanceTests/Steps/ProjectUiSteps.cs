@@ -54,10 +54,35 @@ public sealed class ProjectUiSteps(SlotterDriver driver, NavigationSteps navigat
     public async Task ShownAsRebuild(string rebuild, string original)
     {
         var page = await driver.PageAsync();
-        var row = page.GetByTestId("project-row").Filter(new() { Has = page.GetByRole(AriaRole.Link, new() { Name = rebuild, Exact = true }) });
+        var row = page.GetByTestId("project-card").Filter(new() { Has = page.GetByRole(AriaRole.Link, new() { Name = rebuild, Exact = true }) });
         await Expect(row.GetByTestId("project-rebuild-of")).ToContainTextAsync(original);
-        await Expect(page.GetByTestId("project-row").Filter(new() { Has = page.GetByRole(AriaRole.Link, new() { Name = original, Exact = true }) }).GetByTestId("project-rebuild-of"))
+        await Expect(page.GetByTestId("project-card").Filter(new() { Has = page.GetByRole(AriaRole.Link, new() { Name = original, Exact = true }) }).GetByTestId("project-rebuild-of"))
             .ToHaveCountAsync(0);
+    }
+
+    [Given(@"^the public projects ""([^""]+)"" with member ""(\w+)"" and ""([^""]+)"" with member ""(\w+)""$")]
+    public async Task TwoProjects(string first, string firstMember, string second, string secondMember)
+    {
+        await projects.CreateAsync(first, members: [firstMember]);
+        await projects.CreateAsync(second, members: [secondMember]);
+    }
+
+    [When(@"^""(\w+)"" filters `/projects` by member ""(\w+)""$")]
+    public async Task FiltersByMember(string userName, string member)
+    {
+        await navigation.UserOpens(userName, "/projects");
+        var page = await driver.PageAsync();
+        await Expect(page.GetByTestId("project-card")).ToHaveCountAsync(2);
+        await page.GetByTestId("project-member-filter").FillAsync(member);
+        await page.GetByRole(AriaRole.Option).Filter(new() { HasText = member }).ClickAsync();
+    }
+
+    [Then(@"^only ""([^""]+)"" is shown$")]
+    public async Task OnlyShown(string title)
+    {
+        var cards = (await driver.PageAsync()).GetByTestId("project-card");
+        await Expect(cards).ToHaveCountAsync(1);
+        await Expect(Link(cards, title)).ToBeVisibleAsync();
     }
 
     [Then(@"^""New project"" is not offered$")]
@@ -129,20 +154,24 @@ public sealed class ProjectUiSteps(SlotterDriver driver, NavigationSteps navigat
 
     // --- Members ---
 
-    [When(@"^""(\w+)"" adds ""(\w+)"" on the project page ""([^""]+)""$")]
+    [When(@"^""(\w+)"" adds ""(\w+)"" in the form of ""([^""]+)"" and saves$")]
     public async Task AddsMember(string userName, string member, string title)
     {
         await projects.MakerAsync(member);
-        await OpensPage(userName, title);
+        await navigation.UserOpens(userName, Href(projects.Id(title)) + "/edit");
         var page = await driver.PageAsync();
         await page.GetByTestId("project-add-member").FillAsync(member);
         await page.GetByRole(AriaRole.Option).Filter(new() { HasText = member }).ClickAsync();
+        await Expect(page.GetByTestId("project-member")).ToHaveCountAsync(2);
+        await page.GetByTestId("project-save").ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex(@"/projects/\d+$"));
     }
 
-    [Then(@"^""(\w+)"" is shown as member$")]
-    public async Task ShownAsMember(string userName)
+    [Then(@"^the project page ""([^""]+)"" shows ""(\w+)"" as member$")]
+    public async Task ShownAsMember(string title, string userName)
     {
         var page = await driver.PageAsync();
+        await Expect(page.GetByTestId("project-title")).ToHaveTextAsync(title);
         await Expect(page.GetByTestId("project-member").Filter(new() { HasText = userName })).ToHaveCountAsync(1);
         await Expect(page.GetByTestId("project-member")).ToHaveCountAsync(2);
     }

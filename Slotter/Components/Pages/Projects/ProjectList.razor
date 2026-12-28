@@ -21,6 +21,10 @@
                   data-testid="project-search"/>
     @if (signedIn)
     {
+        <MudAutocomplete T="BookingPerson" Value="member" ValueChanged="MemberChanged" Label="@L["Project_FilterMember"]"
+                         SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength"
+                         DebounceInterval="300" Clearable="true" ResetValueOnEmptyText="true" Adornment="Adornment.None"
+                         Placeholder="@L["UserSearch_Placeholder"]" Style="max-width: 24rem" data-testid="project-member-filter"/>
         <MudCheckBox T="bool" Value="onlyMine" ValueChanged="OnlyMineChanged" Label="@L["Project_OnlyMine"]" Color="Color.Primary"
                      data-testid="project-only-mine"/>
     }
@@ -36,24 +40,24 @@ else if (projects.Count == 0)
 }
 else
 {
-    <MudTable Items="projects" Dense="true" Hover="true" Breakpoint="Breakpoint.Sm" data-testid="project-list">
-        <HeaderContent>
-            <MudTh>@L["Project_Field_Title"]</MudTh>
-            <MudTh>@L["Project_Members"]</MudTh>
-            <MudTh>@L["Project_LastChangedColumn"]</MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd DataLabel="@L["Project_Field_Title"]" data-testid="project-row">
-                <MudLink Href="@ProjectText.Href(context.Id)" Class="break-words">@context.Title</MudLink>
-                @if (context.Original is { } original)
-                {
-                    <MudText Typo="Typo.caption" Class="d-block" data-testid="project-rebuild-of">@L["Project_RebuildOf", original.Title]</MudText>
-                }
-            </MudTd>
-            <MudTd DataLabel="@L["Project_Members"]">@ProjectText.Members(context.Members, L)</MudTd>
-            <MudTd DataLabel="@L["Project_LastChangedColumn"]">@WikiText.Time(Clock.ToLocal(context.UpdatedAt))</MudTd>
-        </RowTemplate>
-    </MudTable>
+    <MudGrid data-testid="project-list">
+        @foreach (var project in projects)
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <MudCard Outlined="true" Class="h-100" data-testid="project-card">
+                    <MudCardContent>
+                        <MudLink Href="@ProjectText.Href(project.Id)" Typo="Typo.h6" Class="break-words">@project.Title</MudLink>
+                        @if (project.Original is { } original)
+                        {
+                            <MudText Typo="Typo.caption" Class="d-block" data-testid="project-rebuild-of">@L["Project_RebuildOf", original.Title]</MudText>
+                        }
+                        <MudText Typo="Typo.body2" Class="mt-2 break-words" data-testid="project-card-members">@ProjectText.Members(project.Members, L)</MudText>
+                        <MudText Typo="Typo.caption" Class="d-block mt-1">@L["Project_LastChanged", WikiText.Time(Clock.ToLocal(project.UpdatedAt))]</MudText>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        }
+    </MudGrid>
 }
 
 @code {
@@ -62,6 +66,7 @@ else
     private IReadOnlyList<ProjectSummary>? projects;
     private string? term;
     private bool onlyMine;
+    private BookingPerson? member;
     private bool mayCreate;
     private bool signedIn;
 
@@ -85,5 +90,13 @@ else
         await LoadAsync();
     }
 
-    private async Task LoadAsync() => projects = await Service.SearchAsync((await AuthState).User, term, onlyMine);
+    private async Task MemberChanged(BookingPerson? value)
+    {
+        member = value;
+        await LoadAsync();
+    }
+
+    private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? value, CancellationToken ct) => await Service.SearchUsersAsync(value, ct);
+
+    private async Task LoadAsync() => projects = await Service.SearchAsync((await AuthState).User, term, onlyMine, member?.Id);
 }

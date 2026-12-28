@@ -987,6 +987,7 @@ projects: Original deleted
 projects: Shared project kept
 projects: Sole member deleted
 projects: Member added
+projects: Filtered by member
 projects-ui: No public project
 projects-ui: Signed in
 projects-ui: Rebuild marked
@@ -997,6 +998,7 @@ projects-ui: Not a member
 projects-ui: Save
 projects-ui: Rebuild form prefilled
 projects-ui: Add member
+projects-ui: Member filter
 projects-ui: History listed
 projects-ui: German
 resource-groups: Assign a group

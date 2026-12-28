@@ -85,9 +85,10 @@ public sealed class ProjectService(
 
     /// <summary>
     /// Readable projects whose title or text contains <paramref name="term"/> ignoring case (all for an empty term), newest change first;
-    /// with <paramref name="onlyMine"/> only those the viewer is a member of.
+    /// with <paramref name="onlyMine"/> only those the viewer is a member of, with <paramref name="memberId"/> only those of that member.
     /// </summary>
-    public async Task<IReadOnlyList<ProjectSummary>> SearchAsync(ClaimsPrincipal viewer, string? term, bool onlyMine, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ProjectSummary>> SearchAsync(ClaimsPrincipal viewer, string? term, bool onlyMine, string? memberId = null,
+        CancellationToken ct = default)
     {
         var userId = UserId(viewer);
         if (onlyMine && userId is null)
@@ -107,6 +108,11 @@ public sealed class ProjectService(
         if (onlyMine)
         {
             query = query.Where(p => p.Members.Any(m => m.UserId == userId));
+        }
+
+        if (memberId is not null)
+        {
+            query = query.Where(p => p.Members.Any(m => m.UserId == memberId));
         }
 
         var projects = await query.OrderByDescending(p => p.UpdatedAt).ThenByDescending(p => p.Id)
@@ -192,6 +198,14 @@ public sealed class ProjectService(
         return (draft, new ProjectLink(original.Id, original.Title));
     }
 
+    /// <summary>The users <paramref name="ids"/> as the member field shows them, sorted by name.</summary>
+    public async Task<List<BookingPerson>> PeopleAsync(IEnumerable<string> ids, CancellationToken ct = default)
+    {
+        var list = ids.ToList();
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return Sorted(list, await PeopleAsync(db, list, ct));
+    }
+
     /// <summary>Active users matching <paramref name="term"/>, for the member field.</summary>
     public async Task<List<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct = default)
     {
@@ -209,7 +223,12 @@ public sealed class ProjectService(
     /// project. <see cref="Project.Revision"/> of <paramref name="input"/> is the revision the user opened; a newer stored revision rejects the
     /// save. <see cref="Project.OriginalId"/> of an existing project is not changed.
     /// </summary>
-    public async Task<ProjectResult> SaveAsync(ClaimsPrincipal actor, Project input, CancellationToken ct = default)
+    /// <param name="memberIds">
+    /// The members after the save, as the form shows them; null keeps the members. A new project always has the actor as member. Without
+    /// remaining members, the authors of all versions are removed.
+    /// </param>
+    public async Task<ProjectResult> SaveAsync(ClaimsPrincipal actor, Project input, IReadOnlyCollection<string>? memberIds = null,
+        CancellationToken ct = default)
     {
         var userId = UserId(actor);
         var isNew = input.Id == 0;
@@ -250,33 +269,69 @@ public sealed class ProjectService(
             return ProjectResult.Fail(ProjectIssueCode.NotFound);
         }
 
+        var currentIds = entity?.Members.Select(m => m.UserId).ToList() ?? [];
+        var desiredIds = (memberIds ?? currentIds).Distinct().ToList();
+        if (isNew && !desiredIds.Contains(userId))
+        {
+            desiredIds.Insert(0, userId);
+        }
+
+        var addedIds = desiredIds.Except(currentIds).ToList();
+        var removedIds = currentIds.Except(desiredIds).ToList();
+        var added = new List<BookingPerson>();
+        foreach (var id in addedIds)
+        {
+            if (!await db.Users.AnyAsync(u => u.Id == id && !u.IsDeactivated, ct) || await UserSearch.PersonAsync(db, id, ct) is not { } person)
+            {
+                issues.Add(new ProjectIssue(ProjectIssueCode.UserNotFound, ProjectFields.Members));
+                break;
+            }
+
+            added.Add(person);
+        }
+
         if (issues.Count > 0)
         {
             return new ProjectResult(issues);
+        }
+
+        var removed = new List<BookingPerson>();
+        foreach (var id in removedIds)
+        {
+            removed.Add(await UserSearch.PersonAsync(db, id, ct) ?? new BookingPerson(id, id, null));
         }
 
         var now = clock.UtcNow;
         if (entity is null)
         {
             entity = new Project { OriginalId = input.OriginalId, CreatedAt = now };
-            entity.Members.Add(new ProjectMember { UserId = userId, AddedAt = now });
             db.Projects.Add(entity);
         }
+
+        var membersChanged = !isNew && (addedIds.Count > 0 || removedIds.Count > 0);
+        entity.Members.RemoveAll(m => removedIds.Contains(m.UserId));
+        entity.Members.AddRange(addedIds.Select(id => new ProjectMember { UserId = id, AddedAt = now }));
 
         var items = input.Items.Select(ProjectRules.Snapshot).ToList();
         var contentChanged = isNew || entity.Title != input.Title || entity.Content != input.Content
                              || !ProjectRules.SameItems(entity.Items.OrderBy(i => i.Position).Select(ProjectRules.Snapshot).ToList(), items);
-        if (!contentChanged && entity.Visibility == input.Visibility)
+        var pageChanged = contentChanged || entity.Visibility != input.Visibility;
+        if (!pageChanged && !membersChanged)
         {
             // Nothing changed: keep the revision so other open forms stay valid, and record nothing.
             return new ProjectResult([], entity.Id);
         }
 
-        entity.Title = input.Title;
-        entity.Content = input.Content;
-        entity.PlainText = WikiHtml.ToPlainText(input.Content);
-        entity.Visibility = input.Visibility;
-        entity.Revision++;
+        if (pageChanged)
+        {
+            // Member changes alone keep the revision, like member changes outside the form.
+            entity.Title = input.Title;
+            entity.Content = input.Content;
+            entity.PlainText = WikiHtml.ToPlainText(input.Content);
+            entity.Visibility = input.Visibility;
+            entity.Revision++;
+        }
+
         if (contentChanged)
         {
             SetItems(db, entity, items);
@@ -289,9 +344,28 @@ public sealed class ProjectService(
             await AddVersionAsync(db, entity, userId, ct);
         }
 
+        if (!isNew && entity.Members.Count == 0 && removedIds.Count > 0)
+        {
+            await AnonymizeAsync(db, [entity.Id], ct);
+        }
+
         await tx.CommitAsync(ct);
-        var type = !isNew ? EventTypes.Projects.Changed : entity.OriginalId is null ? EventTypes.Projects.Created : EventTypes.Projects.Rebuilt;
-        await RecordAsync(actor, type, entity);
+        if (pageChanged)
+        {
+            var type = !isNew ? EventTypes.Projects.Changed : entity.OriginalId is null ? EventTypes.Projects.Created : EventTypes.Projects.Rebuilt;
+            await RecordAsync(actor, type, entity);
+        }
+
+        foreach (var person in isNew ? added.Where(p => p.Id != userId) : added)
+        {
+            await RecordAsync(actor, EventTypes.Projects.MemberAdded, entity, person);
+        }
+
+        foreach (var person in removed)
+        {
+            await RecordAsync(actor, EventTypes.Projects.MemberRemoved, entity, person);
+        }
+
         return new ProjectResult([], entity.Id);
     }
 

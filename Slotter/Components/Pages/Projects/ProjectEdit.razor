@@ -5,6 +5,7 @@
 @inject ProjectService Service
 @inject StatusMessages Status
 @inject NavigationManager Navigation
+@inject IDialogService DialogService
 
 <AppPageTitle Title="@Heading"/>
 
@@ -37,6 +38,27 @@ else if (model is not null)
                     </MudRadio>
                 </MudRadioGroup>
             </MudStack>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true" data-testid="project-members-form">
+            <MudText Typo="Typo.h6" Class="mb-2">@L["Project_Members"]</MudText>
+            <MudAutocomplete T="BookingPerson" @ref="memberSearch" Label="@L["Project_AddMember"]" HelperText="@L["Project_MembersHelp"]"
+                             SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe" ValueChanged="AddMember" Clearable="true"
+                             MinCharacters="UserSearch.MinLength" DebounceInterval="300" ResetValueOnEmptyText="true"
+                             Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]" data-testid="project-add-member"
+                             Error="@HasError(ProjectFields.Members)" ErrorText="@ErrorText(ProjectFields.Members)"/>
+            @if (members.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Class="mt-2" data-testid="project-no-members">@L["Project_NoMembers"]</MudText>
+            }
+            <MudChipSet T="string" data-testid="project-member-chips">
+                @foreach (var member in members)
+                {
+                    @* The creator of a new project is always a member. *@
+                    <MudChip T="string" Value="member.Id" Text="@member.Display" OnClose="@(IsNew && member.Id == userId ? null : RemoveMember)"
+                             data-testid="project-member"/>
+                }
+            </MudChipSet>
         </MudPaper>
 
         <MudPaper Class="pa-4" Outlined="true">
@@ -116,6 +138,12 @@ else if (model is not null)
     private List<ProjectIssue> errors = [];
     private bool notFound;
     private bool saving;
+    private List<BookingPerson> members = [];
+    private List<string> savedMemberIds = [];
+    private string? userId;
+    private MudAutocomplete<BookingPerson>? memberSearch;
+
+    private bool IsNew => Id is null;
 
     private string Heading => RebuildOf is not null ? L["Project_Form_TitleRebuild"] : Id is null ? L["Project_Form_TitleNew"] : L["Project_Form_TitleEdit"];
 
@@ -127,6 +155,7 @@ else if (model is not null)
         errors = [];
         original = null;
         var user = (await AuthState).User;
+        userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
         if (RebuildOf is { } originalId)
         {
             var draft = await Service.GetRebuildDraftAsync(user, originalId);
@@ -142,7 +171,27 @@ else if (model is not null)
         }
 
         notFound = model is null;
+        savedMemberIds = model?.Members.Select(m => m.UserId).ToList() ?? [];
+        members = await Service.PeopleAsync(IsNew && userId is not null ? [userId] : savedMemberIds);
     }
+
+    private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        (await Service.SearchUsersAsync(term, ct)).Where(p => members.All(m => m.Id != p.Id));
+
+    private async Task AddMember(BookingPerson? person)
+    {
+        if (person is not null && members.All(m => m.Id != person.Id))
+        {
+            members.Add(person);
+        }
+
+        if (memberSearch is not null)
+        {
+            await memberSearch.ClearAsync();
+        }
+    }
+
+    private void RemoveMember(MudChip<string> chip) => members.RemoveAll(m => m.Id == chip.Value);
 
     private void Add() => model!.Items.Add(new ProjectItem());
 
@@ -162,10 +211,26 @@ else if (model is not null)
 
     private async Task SaveAsync()
     {
+        var memberIds = members.Select(m => m.Id).ToList();
+        if (!IsNew && savedMemberIds.Count > 0)
+        {
+            var leaving = userId is not null && savedMemberIds.Contains(userId) && !memberIds.Contains(userId);
+            if (leaving || memberIds.Count == 0)
+            {
+                var confirmed = await DialogService.ShowMessageBoxAsync(L["Project_Members"],
+                    memberIds.Count == 0 ? L["Project_SaveNoMembersConfirm"] : L["Project_SaveLeaveConfirm"],
+                    yesText: L["Project_Save"], cancelText: L["Project_Cancel"]);
+                if (confirmed != true)
+                {
+                    return;
+                }
+            }
+        }
+
         saving = true;
         try
         {
-            var result = await Service.SaveAsync((await AuthState).User, model!);
+            var result = await Service.SaveAsync((await AuthState).User, model!, memberIds);
             errors = result.Errors.ToList();
             if (!result.Succeeded)
             {

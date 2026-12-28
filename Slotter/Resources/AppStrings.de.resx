@@ -6663,9 +6663,6 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Project_NoMembers" xml:space="preserve">
     <value>Keine Mitglieder</value>
   </data>
-  <data name="Project_LastChangedColumn" xml:space="preserve">
-    <value>Letzte Änderung</value>
-  </data>
   <data name="Project_LastChanged" xml:space="preserve">
     <value>Zuletzt geändert {0}</value>
   </data>
@@ -6734,39 +6731,6 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="Project_AddMember" xml:space="preserve">
     <value>Mitglied hinzufügen</value>
-  </data>
-  <data name="Project_RemoveMember" xml:space="preserve">
-    <value>{0} entfernen</value>
-  </data>
-  <data name="Project_RemoveMemberTitle" xml:space="preserve">
-    <value>Mitglied entfernen</value>
-  </data>
-  <data name="Project_RemoveMemberConfirm" xml:space="preserve">
-    <value>{0} aus diesem Projekt entfernen?</value>
-  </data>
-  <data name="Project_RemoveLastMemberConfirm" xml:space="preserve">
-    <value>{0} entfernen? Das Projekt hat dann keine Mitglieder mehr und die Autoren im Verlauf werden entfernt.</value>
-  </data>
-  <data name="Project_Remove" xml:space="preserve">
-    <value>Entfernen</value>
-  </data>
-  <data name="Project_MemberAdded" xml:space="preserve">
-    <value>{0} wurde hinzugefügt.</value>
-  </data>
-  <data name="Project_MemberRemoved" xml:space="preserve">
-    <value>{0} wurde entfernt.</value>
-  </data>
-  <data name="Project_Leave" xml:space="preserve">
-    <value>Projekt verlassen</value>
-  </data>
-  <data name="Project_LeaveConfirm" xml:space="preserve">
-    <value>Dieses Projekt verlassen? Du kannst es dann nicht mehr ändern.</value>
-  </data>
-  <data name="Project_LeaveLastConfirm" xml:space="preserve">
-    <value>Du bist das letzte Mitglied. Dieses Projekt verlassen? Es hat dann keine Mitglieder mehr und die Autoren im Verlauf werden entfernt.</value>
-  </data>
-  <data name="Project_Left" xml:space="preserve">
-    <value>Du hast das Projekt verlassen.</value>
   </data>
   <data name="Project_Delete_Title" xml:space="preserve">
     <value>Projekt löschen</value>
@@ -6887,5 +6851,17 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="Project_Issue_NotAllowed" xml:space="preserve">
     <value>Du darfst dieses Projekt nicht ändern.</value>
+  </data>
+  <data name="Project_FilterMember" xml:space="preserve">
+    <value>Mitglied</value>
+  </data>
+  <data name="Project_MembersHelp" xml:space="preserve">
+    <value>Mitglieder können das Projekt bearbeiten, seine Mitglieder ändern und es löschen. Änderungen gelten beim Speichern.</value>
+  </data>
+  <data name="Project_SaveLeaveConfirm" xml:space="preserve">
+    <value>Du hast dich als Mitglied entfernt. Speichern und das Projekt verlassen? Du kannst es dann nicht mehr ändern.</value>
+  </data>
+  <data name="Project_SaveNoMembersConfirm" xml:space="preserve">
+    <value>Das Projekt hat dann keine Mitglieder mehr und die Autoren im Verlauf werden entfernt. Speichern?</value>
   </data>
 </root>

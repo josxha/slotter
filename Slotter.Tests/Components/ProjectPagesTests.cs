@@ -64,16 +64,22 @@ public sealed class ProjectPagesTests : PageTestContext
         var page = RenderPage<ProjectList>();
 
         page.WaitForElement("[data-testid='project-list']");
-        Assert.Equal(["Printed enclosure", "Laser-cut box v2Rebuild of Laser-cut box", "Laser-cut box"],
-            page.FindAll("[data-testid='project-row']").Select(r => r.TextContent.Trim().Replace("\n", "").Replace("  ", "")));
+        Assert.Equal(["Printed enclosure", "Laser-cut box v2", "Rebuild of Laser-cut box", "Laser-cut box"],
+            page.FindAll("[data-testid='project-card'] a, [data-testid='project-card'] [data-testid='project-rebuild-of']").Select(e => e.TextContent.Trim()));
         Assert.NotNull(page.Find("[data-testid='project-new']"));
 
         await TypeAsync(page, "Search projects", "petg");
-        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='project-row']")));
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='project-card']")));
 
         await TypeAsync(page, "Search projects", "");
         await ChooseAsync(page, "Only my projects");
-        page.WaitForAssertion(() => Assert.Equal(["Laser-cut box"], page.FindAll("[data-testid='project-row'] a").Select(a => a.TextContent.Trim())));
+        page.WaitForAssertion(() => Assert.Equal(["Laser-cut box"], page.FindAll("[data-testid='project-card'] a").Select(a => a.TextContent.Trim())));
+
+        await ChooseAsync(page, "Only my projects");
+        await page.InvokeAsync(() => page.FindComponent<MudBlazor.MudAutocomplete<BookingPerson>>().Instance.ValueChanged
+            .InvokeAsync(new BookingPerson(_anna.Id, "anna", null)));
+        page.WaitForAssertion(() => Assert.Equal(["Printed enclosure", "Laser-cut box v2"],
+            page.FindAll("[data-testid='project-card'] a").Select(a => a.TextContent.Trim())));
 
         await TypeAsync(page, "Search projects", "nothing like this");
         page.WaitForElement("[data-testid='project-empty']");
@@ -106,7 +112,8 @@ public sealed class ProjectPagesTests : PageTestContext
         Assert.Equal(["jdoe"], Texts(page, "project-member"));
         Assert.Equal("Laser-cut box v2", page.Find("[data-testid='project-rebuilds'] a").TextContent.Trim());
         Assert.NotNull(page.Find("[data-testid='project-edit']"));
-        Assert.NotNull(page.Find("[data-testid='project-leave']"));
+        // Members are changed only in the form.
+        Assert.Empty(page.FindAll("[data-testid='project-add-member']"));
 
         var rebuildPage = RenderView(rebuild);
         Assert.Equal($"projects/{box}", rebuildPage.Find("[data-testid='project-original'] a").GetAttribute("href"));
@@ -122,34 +129,47 @@ public sealed class ProjectPagesTests : PageTestContext
 
         Assert.Empty(page.FindAll("[data-testid='project-edit']"));
         Assert.Empty(page.FindAll("[data-testid='project-delete']"));
-        Assert.Empty(page.FindAll("[data-testid='project-leave']"));
-        Assert.Empty(page.FindAll("[data-testid='project-add-member']"));
         Assert.NotNull(page.Find("[data-testid='project-rebuild']"));
         Assert.NotNull(RenderView(9999).Find("[data-testid='project-not-found']"));
     }
 
     [Fact]
-    public async Task Members_are_added_removed_and_the_last_member_leaves()
+    public async Task Members_are_changed_in_the_form_and_saved_with_it()
     {
         var box = await CreateAsync(_jdoe, "Laser-cut box");
-        var page = RenderView(box);
+        var form = RenderPage<ProjectEdit>(p => p.Add(x => x.Id, box));
+        form.WaitForElement("[data-testid='project-members-form']");
 
-        await page.InvokeAsync(() => page.FindComponent<MudBlazor.MudAutocomplete<BookingPerson>>().Instance.ValueChanged
+        await form.InvokeAsync(() => form.FindComponent<MudBlazor.MudAutocomplete<BookingPerson>>().Instance.ValueChanged
             .InvokeAsync(new BookingPerson(_anna.Id, "anna", null)));
-        page.WaitForAssertion(() => Assert.Equal(["anna", "jdoe"], Texts(page, "project-member")));
-        Assert.Contains("anna was added.", StatusMessages());
+        form.WaitForAssertion(() => Assert.Equal(2, form.FindAll("[data-testid='project-member']").Count));
+        Assert.Single((await StoredAsync(box)).Members);
+        await ClickAsync(form, "Save");
+        form.WaitForAssertion(() => Assert.EndsWith($"/projects/{box}", Navigation.Uri));
+        Assert.Equal(new[] { _anna.Id, _jdoe.Id }.Order(), (await StoredAsync(box)).Members.Select(m => m.UserId).Order());
 
-        var remove = ClickAsync(page, "Remove anna");
-        await AnswerDialogAsync("Remove");
-        await remove;
-        page.WaitForAssertion(() => Assert.Equal(["jdoe"], Texts(page, "project-member")));
+        // Removing yourself asks before saving.
+        form = RenderPage<ProjectEdit>(p => p.Add(x => x.Id, box));
+        form.WaitForElement("[data-testid='project-members-form']");
+        form.WaitForAssertion(() => Assert.Equal(2, form.FindAll("[data-testid='project-member']").Count));
+        var own = form.FindComponents<MudBlazor.MudChip<string>>().Single(c => c.Instance.Value == _jdoe.Id);
+        await form.InvokeAsync(() => own.Instance.OnClose.InvokeAsync(own.Instance));
+        form.WaitForAssertion(() => Assert.Single(form.FindAll("[data-testid='project-member']")));
+        var save = ClickAsync(form, "Save");
+        await AnswerDialogAsync("Save");
+        await save;
+        await EventuallyAsync(async () => (await StoredAsync(box)).Members.Select(m => m.UserId).SequenceEqual([_anna.Id]));
+        Assert.Equal([_anna.Id], (await StoredAsync(box)).Members.Select(m => m.UserId));
+    }
 
-        var leave = ClickAsync(page, "Leave project");
-        await AnswerDialogAsync("Leave project");
-        await leave;
-        page.WaitForElement("[data-testid='project-no-members']");
-        Assert.Empty((await StoredAsync(box)).Members);
-        Assert.Empty(page.FindAll("[data-testid='project-edit']"));
+    [Fact]
+    public async Task New_project_keeps_its_creator_as_member()
+    {
+        var form = RenderPage<ProjectEdit>();
+        form.WaitForElement("[data-testid='project-members-form']");
+        var creator = Assert.Single(form.FindAll("[data-testid='project-member']"));
+        Assert.Contains("jdoe", creator.TextContent);
+        Assert.Null(creator.QuerySelector("button"));
     }
 
     [Fact]
