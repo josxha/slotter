@@ -22,4 +22,4 @@
 
 ## 5. Docs
 
-- [ ] 5.1 Resources, blocks and calendar feature pages, decision log entry (verify: Zensical strict build)
+- [x] 5.1 Resources, blocks and calendar feature pages, decision log entry (verify: Zensical strict build)

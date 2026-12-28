@@ -2,7 +2,7 @@
 
 ## Context
 
-`Resource.Instances` is a count read by the booking conflict check, events, blocks, the calendar layout and statistics. Blocks block "all" or a number of instances of each of their resources. Bookings never reference an instance. The unmerged change `add-instance-names` (PR 217) added names per instance; Joscha chose separate member resources instead so that members get their own page, blocks and maintenance log (#126).
+`Resource.Instances` is a count read by the booking conflict check, events, blocks, the calendar layout and statistics. Blocks block "all" or a number of instances of each of their resources. Bookings never reference an instance. The unmerged change `add-instance-names` (PR 217) added names per instance; the proposal review chose separate member resources instead so that members get their own page, blocks and maintenance log (#126).
 
 ## Goals / Non-Goals
 
@@ -38,7 +38,7 @@ One shared query (`Resources.Bookable()`) excludes members; the booking page, ca
 - Alternative: a separate member record (name, description, set). Rejected: blocks, the event log, deletion, backups and the coming maintenance log (#126) would need a second target type; a member leaving its set would have to be recreated. Cost of the chosen way: unused booking columns on members, kept empty by `ResourceService`.
 
 ### Migration and backups
-One migration adds `Kind` and `SetId` and sets `Instances = 1` for all resources (no data migration, agreed with Joscha). Backup format +1; the upgrade from the previous format sets `Instances` to 1 and `Kind` to `Single`. If another open change also raises the format, the second to merge renumbers. Resetting all migrations is allowed but not needed.
+One migration adds `Kind` and `SetId` and sets `Instances = 1` for all resources (no data migration, agreed in the proposal review). Backup format +1; the upgrade from the previous format sets `Instances` to 1 and `Kind` to `Single`. Resetting all migrations is allowed but not needed.
 
 ## Risks / Trade-offs
 

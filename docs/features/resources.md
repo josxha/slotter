@@ -11,7 +11,7 @@ A resource takes its booking settings from its [resource group](resource-groups.
 | Setting | Meaning |
 |---|---|
 | Name and group | The name users see, and the [resource group](resource-groups.md) it belongs to. |
-| Instances | How many identical units can be booked at the same time, e.g. 2 printers of the same model. |
+| Kind | Single resource, set or member of a set, see [Sets](#sets). |
 | Price | Per hour or per day, in the instance currency. 0 for free resources. |
 | Slot length | Bookings start and end on this grid, e.g. every 30 minutes. With 1 day the resource is lent by the day. |
 | Minimum duration | Shortest booking, e.g. 1 hour. |
@@ -23,9 +23,19 @@ A resource takes its booking settings from its [resource group](resource-groups.
 | Options | [Options](resource-options.md) chosen when booking, e.g. "Material", optional or required. |
 | Booking fields | [Questions](booking-fields.md) from the list of booking fields, asked when booking or as feedback. |
 
-Name, instances, options and booking fields belong to the resource; all other settings come from the group unless overridden.
+Name, options and booking fields belong to the resource; all other settings come from the group unless overridden.
 
 **Copy** on a resource starts a new resource with the same settings.
+
+## Sets
+
+A set bundles resources that users book without choosing one, e.g. 4 printers of the same model or the seats of a room. Users book the set; each booking takes one of its members, but not a specific one.
+
+- The set holds all booking settings, options and booking fields. Its members have only a name and a description and take the group of their set.
+- The set can be booked as often at the same time as it has members. Members cannot be booked themselves and do not appear on the booking page or in the calendar.
+- Each member has its own page and can be [blocked](blocks.md) on its own, e.g. a broken printer. The set then has one free unit less.
+- **Add member** on the form of a set creates a new member. An existing resource without upcoming bookings can also become a member, and a member can leave its set as a single resource.
+- A set can be deleted only after its members are removed or moved.
 
 ## Who may book
 

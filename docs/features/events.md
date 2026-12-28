@@ -28,7 +28,7 @@ When an event with limited places is full, **Join waiting list** takes the place
 2. Enter name, description, start and end. Any time is possible; slots and minimum durations of the resources do not apply.
 3. Optionally limit the places and set a fee per participant, and assign the event to a [budget](budgets.md) that pays its resource bookings and receives the paid fees.
 4. Select the responsible user.
-5. Select the resources the event uses and those it blocks, with all or some of their instances. A resource can be both, e.g. one printer used and a second one kept free.
+5. Select the resources the event uses and those it blocks, with all or some members of a set. A resource can be both, e.g. one printer used and a second one kept free. Members of a set can be blocked, but not used.
 6. Choose who may register: nobody, all signed-in users, or holders of selected roles, e.g. a basic introduction as prerequisite for an advanced one. Optionally add questions and roles that participants get on completion; you and the responsible user must hold these roles.
 7. Optionally set a minimum number of participants and a deadline before the start, e.g. 4 participants 2 days before.
 8. Save.
