@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Slotter.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261228132825_AddWallets : Migration
+public partial class _20261228142140_AddWallets : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -21,6 +21,14 @@ public partial class _20261228132825_AddWallets : Migration
 
         migrationBuilder.AddColumn<decimal>(
             name: "ManualAmount",
+            table: "Payments",
+            type: "numeric(11,2)",
+            precision: 11,
+            scale: 2,
+            nullable: true);
+
+        migrationBuilder.AddColumn<decimal>(
+            name: "WalletAmount",
             table: "Payments",
             type: "numeric(11,2)",
             precision: 11,
@@ -113,6 +121,10 @@ public partial class _20261228132825_AddWallets : Migration
 
         migrationBuilder.DropColumn(
             name: "ManualAmount",
+            table: "Payments");
+
+        migrationBuilder.DropColumn(
+            name: "WalletAmount",
             table: "Payments");
 
         migrationBuilder.UpdateData(

@@ -34,6 +34,12 @@ public static class PaymentRules
         return new PaymentState(total > 0 && open == 0 ? PaymentStatus.Paid : PaymentStatus.NotPaid, wallet, manual, open);
     }
 
+    /// <summary>State of an item with <paramref name="total"/> by its newest payment entry <paramref name="latest"/>.</summary>
+    public static PaymentState State(decimal total, Payment? latest) => State(total, Wallet(latest), latest);
+
+    /// <summary>Wallet sum of <paramref name="latest"/>; 0 without entry, for a budget charge and for entries from before wallets.</summary>
+    public static decimal Wallet(Payment? latest) => latest is null || latest.BudgetId is not null ? 0m : latest.WalletAmount ?? 0m;
+
     /// <summary>
     /// Manual sum of <paramref name="latest"/>. Entries from before wallets carry no sum: paid then means the whole rest, not paid nothing.
     /// </summary>

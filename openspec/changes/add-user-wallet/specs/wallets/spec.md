@@ -92,12 +92,18 @@ Joining a waiting list with the wallet balance SHALL pay the fee from the wallet
 - **THEN** the fee is refunded to the wallet of "jdoe"
 
 ### Requirement: Changing a paid booking
-When a booking changes and its payments exceed the new total, the excess SHALL be refunded to the wallet of the booking's user, also if it was paid manually. A higher total SHALL leave the difference open. Turning off "Use wallet balance" or choosing a budget SHALL refund the payments from the wallet.
+When a booking changes and its payments exceed the new total, the excess SHALL be refunded to the wallet of the booking's user, also if it was paid manually. A higher total SHALL leave the difference open; with "Use wallet balance" on, the wallet SHALL pay it as far as its balance allows. Turning off "Use wallet balance" SHALL refund the payments from the wallet; choosing a budget SHALL refund all payments, manual ones included, to the wallet.
 
 #### Scenario: Longer booking
 - **GIVEN** "jdoe" has a booking with total 12.00 paid from the wallet
+- **AND** the wallet of "jdoe" has balance 5.00
 - **WHEN** "assistant" extends the booking so that its total is 20.00
-- **THEN** the booking is "not paid" with 12.00 from the wallet and 8.00 open
+- **THEN** the booking is "not paid" with 17.00 from the wallet and 3.00 open
+
+#### Scenario: Budget after a manual payment
+- **GIVEN** "jdoe" has a booking with total 12.00 marked "paid"
+- **WHEN** "assistant" changes the booking to a budget
+- **THEN** the wallet of "jdoe" gets a refund of 12.00
 
 #### Scenario: Shorter booking
 - **GIVEN** "jdoe" has a booking with total 12.00 paid from the wallet
@@ -125,12 +131,12 @@ Every transaction SHALL be recorded in the event log as "wallet credited", "wall
 - **THEN** the event log contains "wallet credited" naming "office", "jdoe" and 50.00
 
 ### Requirement: Viewing a wallet
-Every user SHALL view their own wallet with balance and transactions. Holders of "Manage wallets" SHALL view every wallet. Others SHALL get "not found".
+Every user SHALL view their own wallet with balance and transactions. Holders of "Manage wallets" SHALL view every wallet. Others SHALL get the access denied page (see wallets-ui).
 
-#### Scenario: Someone else's wallet
-- **GIVEN** "ben" holds no permission
-- **WHEN** "ben" opens the wallet of "jdoe"
-- **THEN** "not found" is shown
+#### Scenario: Staff view a wallet
+- **GIVEN** "office" holds "Manage wallets" and the wallet of "jdoe" has balance 12.00
+- **WHEN** "office" opens the wallet of "jdoe"
+- **THEN** the wallet shows balance 12.00
 
 ### Requirement: Wallets of deleted accounts
 Deleting an account SHALL delete its wallet and transactions. Bookings and registrations that remain SHALL keep their payment status.

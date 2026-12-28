@@ -4,6 +4,7 @@ using Reqnroll;
 using Slotter.AcceptanceTests.Support;
 using Slotter.Authorization;
 using Slotter.Bookings;
+using Slotter.Budgets;
 using Slotter.Data;
 using Slotter.EventLog;
 using Slotter.Events;
@@ -495,8 +496,46 @@ public sealed class WalletSteps(SlotterDriver driver, ServiceSteps service)
         _viewed = await driver.WithAsync<WalletService, WalletView?>(s => s.GetAsync(driver.Principal(viewer), userId));
     }
 
-    [Then(@"^""not found"" is shown$")]
-    public void NotFound() => Assert.Null(_viewed);
+    [Given(@"^""(\w+)"" holds ""Manage wallets"" and the wallet of ""(\w+)"" has balance (\d+\.\d\d)$")]
+    public async Task StaffAndBalance(string staff, string userName, string balance)
+    {
+        await UserAsync(staff);
+        await SetBalanceAsync(userName, Amount(balance));
+    }
+
+    [Then(@"^the wallet shows balance (\d+\.\d\d)$")]
+    public void ShowsBalance(string balance)
+    {
+        Assert.NotNull(_viewed);
+        Assert.Equal(Amount(balance), _viewed.Balance);
+    }
+
+    [Given(@"^""(\w+)"" has a booking with total (\d+\.\d\d) marked ""paid""$")]
+    public async Task MarkedPaid(string userName, string total)
+    {
+        await BookedAsync(userName, Amount(total), false);
+        await MarkPaidAsync();
+    }
+
+    [When(@"^""(\w+)"" changes the booking to a budget$")]
+    public async Task ChangesToBudget(string actor)
+    {
+        const string userName = "jdoe";
+        _before = await BalanceAsync(userName);
+        await UserAsync(actor);
+        var userId = await UserAsync(userName);
+        var admin = await driver.AdministratorAsync();
+        var input = new BudgetInput("Drone prototype", null, userId, [userId], 500m, new DateOnly(2030, 1, 1), new DateOnly(2030, 12, 31), false,
+            BudgetPurposeMode.None);
+        var budget = await driver.WithAsync<BudgetService, BudgetResult>(s => s.CreateAsync(admin, input));
+        Assert.True(budget.Succeeded, string.Join(", ", budget.Problems.Select(p => p.Code)));
+        var details = (await driver.WithAsync<BookingService, BookingDetails?>(s => s.GetAsync(admin, _booking!.Value)))!;
+        var request = new BookingRequest(userId, details.Booking.Start, details.Booking.End, driver.Resource(Laser), [], null, BudgetId: budget.Id);
+        _bookingResult = await driver.WithAsync<BookingService, BookingResult>(s =>
+            s.ChangeAsync(driver.Principal(actor), _booking!.Value, details.Booking.ChangedAt, request));
+        Assert.True(_bookingResult.Succeeded, string.Join(", ", _bookingResult.Problems.Select(p => p.Code)));
+        Assert.Equal("Drone prototype", (await PaymentAsync()).Budget);
+    }
 
     [When(@"^an administrator deletes ""(\w+)""$")]
     public async Task AdminDeletes(string userName)

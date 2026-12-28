@@ -57,12 +57,13 @@ public sealed class WalletRefundInterceptor : SaveChangesInterceptor
 
         foreach (var entry in db.ChangeTracker.Entries<EventRegistration>())
         {
-            if (entry.State == EntityState.Modified && entry.Entity is { UserId: { } userId } r
+            // Every path that ends a registration sets CancelledAt (UTC); anonymizing clears the user and refunds nothing.
+            if (entry.State == EntityState.Modified && entry.Entity is { UserId: { } userId, CancelledAt: { } at } r
                 && r.Status is EventRegistrationStatus.Cancelled or EventRegistrationStatus.WaitingEnded
                 && entry.OriginalValues.GetValue<EventRegistrationStatus>(nameof(EventRegistration.Status))
                     is EventRegistrationStatus.Registered or EventRegistrationStatus.Waiting)
             {
-                ended.Add((PaymentSubject.Registration(r.Id), userId, r.Fee ?? 0m, r.CancelledById, r.CancelledAt ?? DateTime.UtcNow));
+                ended.Add((PaymentSubject.Registration(r.Id), userId, r.Fee ?? 0m, r.CancelledById, at));
             }
         }
 
@@ -90,16 +91,12 @@ public sealed class WalletRefundInterceptor : SaveChangesInterceptor
             var latest = await PaymentLedger.LatestAsync(db, subject, ct);
             var manual = PaymentRules.Manual(latest, total, paid);
             WalletLedger.Add(db, userId, WalletTransactionKind.Refund, paid, subject, actorId, at);
-            var before = PaymentRules.State(total, paid, latest);
             var after = PaymentRules.State(total, 0m, new Payment { ManualAmount = manual });
-            if (latest is null || before.Status != after.Status || latest.ManualAmount != manual)
+            db.Payments.Add(new Payment
             {
-                db.Payments.Add(new Payment
-                {
-                    BookingId = subject.BookingId, EventRegistrationId = subject.RegistrationId, Status = after.Status, At = at, ById = actorId,
-                    ManualAmount = manual, Details = latest?.Details,
-                });
-            }
+                BookingId = subject.BookingId, EventRegistrationId = subject.RegistrationId, Status = after.Status, At = at, ById = actorId,
+                ManualAmount = manual, WalletAmount = 0m, Details = latest?.Details,
+            });
 
             db.EventLogEntries.Add(new EventLogEntry
             {

@@ -43,3 +43,8 @@ The navigation SHALL show "Wallet" among the daily entries to users whose wallet
 - **WHEN** "office" opens the wallet page of "jdoe"
 - **AND** "office" selects "Credit", enters 50.00 and reason "Cash top-up" and saves
 - **THEN** the page shows balance 50.00 and the transaction "Cash top-up"
+
+#### Scenario: Someone else's wallet
+- **GIVEN** "ben" holds no permission
+- **WHEN** "ben" opens the wallet page of "jdoe"
+- **THEN** the access denied page is shown

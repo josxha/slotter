@@ -42,4 +42,11 @@ public static class PaymentQueries
                                && p.Status == PaymentStatus.Paid
                                && !db.Payments.Any(q => q.BookingId == p.BookingId && q.Id > p.Id))
             .Select(p => p.BookingId!.Value);
+
+    /// <summary>Bookings whose newest entry has a wallet sum above 0 ("paid from the wallet").</summary>
+    public static IQueryable<int> WalletPaidBookingIds(ApplicationDbContext db) =>
+        db.Payments.Where(p => p.BookingId != null
+                               && p.WalletAmount > 0
+                               && !db.Payments.Any(q => q.BookingId == p.BookingId && q.Id > p.Id))
+            .Select(p => p.BookingId!.Value);
 }

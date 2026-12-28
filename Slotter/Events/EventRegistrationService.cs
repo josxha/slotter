@@ -334,7 +334,7 @@ public sealed class EventRegistrationService(
                 Budget = own.BudgetId is { } budgetId ? (await BudgetCharges.NamesAsync(db, [budgetId], ct)).GetValueOrDefault(budgetId) : null,
                 Purpose = own.BudgetPurpose,
                 Payment = own.Fee is > 0 ? await PaymentLedger.StateAsync(db, PaymentSubject.Registration(own.Id), own.Fee.Value, ct) : PaymentState.None,
-                Refunded = await RefundedAsync(db, own.Id, ct),
+                Refunded = await RefundedAsync(db, own, ct),
             },
             EventRegistrationRules.RegisterProblem(state, user, now),
             EventRegistrationRules.CancelOwnProblem(state, own?.Status, now) is null,
@@ -351,8 +351,10 @@ public sealed class EventRegistrationService(
         };
     }
 
-    private static Task<decimal> RefundedAsync(ApplicationDbContext db, int registrationId, CancellationToken ct) =>
-        db.WalletTransactions.Where(t => t.EventRegistrationId == registrationId && t.Kind == WalletTransactionKind.Refund).SumAsync(t => t.Amount, ct);
+    /// <summary>Refunds of the current registration; registering again reuses the row, so earlier refunds are left out.</summary>
+    private static Task<decimal> RefundedAsync(ApplicationDbContext db, EventRegistration registration, CancellationToken ct) =>
+        db.WalletTransactions.Where(t => t.EventRegistrationId == registration.Id && t.Kind == WalletTransactionKind.Refund
+                                         && t.At >= registration.RegisteredAt).SumAsync(t => t.Amount, ct);
 
     /// <summary>True if the user may open the event page (see <see cref="EventRegistrationRules.CanView"/>), for links.</summary>
     public async Task<IReadOnlySet<int>> ViewableAsync(string userId, IReadOnlyCollection<int> eventIds, CancellationToken ct = default)
@@ -1216,11 +1218,15 @@ public sealed class EventRegistrationService(
             .GroupBy(p => p.EventRegistrationId!.Value)
             .Select(g => g.OrderByDescending(p => p.Id).First())
             .ToDictionaryAsync(p => p.EventRegistrationId!.Value, ct);
-        var wallet = await WalletLedger.PaidForRegistrationsAsync(db, registrationIds, ct);
-        var refunded = await db.WalletTransactions.AsNoTracking()
-            .Where(t => t.EventRegistrationId != null && registrationIds.Contains(t.EventRegistrationId.Value) && t.Kind == WalletTransactionKind.Refund)
-            .GroupBy(t => t.EventRegistrationId!.Value)
-            .ToDictionaryAsync(g => g.Key, g => g.Sum(t => t.Amount), ct);
+        // Registering again reuses the row: only refunds since the current registration count.
+        var registeredAt = list.ToDictionary(r => r.Id, r => r.RegisteredAt);
+        var refunded = (await db.WalletTransactions.AsNoTracking()
+                .Where(t => t.EventRegistrationId != null && registrationIds.Contains(t.EventRegistrationId.Value) && t.Kind == WalletTransactionKind.Refund)
+                .Select(t => new { Id = t.EventRegistrationId!.Value, t.At, t.Amount })
+                .ToListAsync(ct))
+            .Where(t => t.At >= registeredAt[t.Id])
+            .GroupBy(t => t.Id)
+            .ToDictionary(g => g.Key, g => g.Sum(t => t.Amount));
         var budgets = await BudgetCharges.NamesAsync(db, list.Select(r => r.BudgetId), ct);
         var ids = list.SelectMany(r => new[] { r.UserId, r.CancelledById }).OfType<string>().Distinct().ToList();
         var users = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
@@ -1234,7 +1240,7 @@ public sealed class EventRegistrationService(
                 {
                     Budget = r.BudgetId is { } budgetId ? budgets.GetValueOrDefault(budgetId) : null,
                     Purpose = r.BudgetPurpose,
-                    Payment = r.Fee is > 0 ? PaymentRules.State(r.Fee.Value, wallet.GetValueOrDefault(r.Id), latest.GetValueOrDefault(r.Id)) : PaymentState.None,
+                    Payment = r.Fee is > 0 ? PaymentRules.State(r.Fee.Value, latest.GetValueOrDefault(r.Id)) : PaymentState.None,
                     PaymentDetails = latest.GetValueOrDefault(r.Id)?.Details,
                     Refunded = refunded.GetValueOrDefault(r.Id),
                 };

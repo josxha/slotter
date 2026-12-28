@@ -415,6 +415,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(p => p.Status).HasConversion<string>().HasMaxLength(16);
             e.Property(p => p.Provider).HasMaxLength(Slotter.Payments.Payment.ProviderMaxLength);
             e.Property(p => p.ManualAmount).HasPrecision(11, 2);
+            e.Property(p => p.WalletAmount).HasPrecision(11, 2);
             e.Property(p => p.Details).HasMaxLength(Slotter.Payments.Payment.DetailsMaxLength);
             e.HasIndex(p => new { p.BookingId, p.Id });
             e.HasIndex(p => new { p.EventRegistrationId, p.Id });

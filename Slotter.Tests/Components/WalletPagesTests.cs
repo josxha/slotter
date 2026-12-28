@@ -4,7 +4,9 @@ using Slotter.Authorization;
 using Slotter.Bookings;
 using Slotter.Components.Pages.Bookings;
 using Slotter.Components.Pages.Wallets;
+using Slotter.Components.Pages.Events;
 using Slotter.Data;
+using Slotter.Events;
 using Slotter.Payments;
 using Slotter.Tests.Authorization;
 using Slotter.Wallets;
@@ -229,5 +231,49 @@ public sealed class WalletPagesTests : PageTestContext
         Assert.Equal(15m, await BalanceAsync(_jdoe));
         Assert.Equal(PaymentStatus.Paid, await DbAsync(db => db.Payments.Where(p => p.BookingId == saved!.Value.Id).OrderByDescending(p => p.Id)
             .Select(p => p.Status).FirstAsync()));
+    }
+
+    [Fact]
+    public async Task Participant_pays_from_the_event_page_and_staff_refund_the_manual_rest_after_cancelling()
+    {
+        UseOnRendererSide<EventActions>();
+        var from = Monday.AddDays(1).AddHours(13);
+        var input = new EventInput("Workshop", null, from, from.AddHours(2), 8, 20m, _admin.Id, [], new EventRegistrationInput(true));
+        var saved = await WithAsync<EventService, EventResult>(s => s.SaveAsync(AccessControlFixture.Principal(_admin), null, null, input, null));
+        var ev = saved.Id!.Value;
+        var registered = await WithAsync<EventRegistrationService, RegistrationResult>(s =>
+            s.RegisterAsync(AccessControlFixture.Principal(_jdoe), ev, new Dictionary<string, string?>(), true));
+        Assert.True(registered.Succeeded);
+        await CreditAsync(_jdoe, 15m);
+
+        await ActAsAsync(_jdoe);
+        var page = RenderPage<EventPage>(p => p.Add(x => x.Id, ev));
+        page.WaitForElement("[data-testid='pay-from-wallet']");
+        await page.InvokeAsync(() => page.Find("button[data-testid='pay-from-wallet']").ClickAsync(new()));
+        await EventuallyAsync(async () => await BalanceAsync(_jdoe) == 0m);
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-testid='pay-from-wallet']")));
+
+        // The wallet is empty now: paying again reports the problem.
+        var again = await WithAsync<EventRegistrationService, RegistrationResult>(s => s.PayFromWalletAsync(AccessControlFixture.Principal(_jdoe), ev));
+        Assert.False(again.Succeeded);
+
+        var id = await DbAsync(db => db.EventRegistrations.Where(r => r.EventId == ev).Select(r => r.Id).SingleAsync());
+        Assert.True((await WithAsync<EventRegistrationService, RegistrationResult>(s =>
+            s.SetPaidAsync(AccessControlFixture.Principal(_admin), id, true, details: "Card 7731"))).Succeeded);
+        Assert.True((await WithAsync<EventRegistrationService, RegistrationResult>(s =>
+            s.CancelOwnAsync(AccessControlFixture.Principal(_jdoe), ev))).Succeeded);
+        Assert.Equal(15m, await BalanceAsync(_jdoe));
+
+        await ActAsAsync(_admin);
+        page = RenderPage<EventPage>(p => p.Add(x => x.Id, ev));
+        page.WaitForElement("[data-testid='participants']");
+        var showCancelled = page.FindAll("label.mud-switch").Single(l => l.TextContent.Contains("Show cancelled")).QuerySelector("input")!;
+        await page.InvokeAsync(() => showCancelled.ChangeAsync(new() { Value = true }));
+        page.WaitForElement("[data-testid='refund-to-wallet']");
+        var refund = page.InvokeAsync(() => page.Find("[data-testid='refund-to-wallet']").ClickAsync(new()));
+        await AnswerDialogAsync("Refund to wallet");
+        await refund;
+
+        await EventuallyAsync(async () => await BalanceAsync(_jdoe) == 20m);
     }
 }

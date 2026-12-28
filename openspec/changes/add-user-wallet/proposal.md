@@ -14,7 +14,7 @@ Users can pay bookings and event fees only in person or from a budget. Money tha
 - An open amount can be paid from the wallet later on the booking or event page.
 - "Mark as paid" records a manual payment of the open amount with optional "Payment details" (e.g. a transaction ID), shown to staff and in the history. "Mark as not paid" removes manual payments.
 - Cancelling refunds the wallet part to the wallet: cancelled bookings, cancelled or removed registrations, cancelled events, waiting-list entries that leave or wait in vain. Joining a waiting list via wallet pays at once.
-- A change that lowers a booking's total below its payments refunds the excess to the wallet; a higher total leaves the difference open.
+- A change that lowers a booking's total below its payments refunds the excess to the wallet; a higher total leaves the difference open, or the wallet pays it while "Use wallet balance" is on.
 - New: holders of "Manage wallets" can refund the manual payments of a cancelled booking or registration to the user's wallet, once ("refunded to wallet").
 - "All bookings" filters also by "paid from the wallet".
 - Pages: `/wallet` (own wallet, navigation entry "Wallet" for users with a transaction), `/wallets` (users with balance, search) and `/wallets/{user}` for holders of "Manage wallets".

@@ -151,8 +151,9 @@ public sealed partial class BookingService
     private Task RecordWalletAsync(ClaimsPrincipal actor, IReadOnlyCollection<WalletMove> moves, CancellationToken ct) =>
         WalletEvents.RecordAsync(events, dbFactory, EventActor.From(actor), moves, ct);
 
-    private async Task<bool> MayManageWalletsAsync(string userId, CancellationToken ct) =>
-        await permissions.IsAdministratorAsync(userId, ct) || await permissions.HasPermissionAsync(userId, Permissions.ManageWallets, ct);
+    /// <summary>Administrators hold every permission, so the permission check covers them.</summary>
+    private Task<bool> MayManageWalletsAsync(string userId, CancellationToken ct) =>
+        permissions.HasPermissionAsync(userId, Permissions.ManageWallets, ct);
 
     /// <summary>Why booking <paramref name="booking"/> takes no payment: cancelled, total 0 or charged to a budget.</summary>
     private static BookingProblemCode? PaymentProblem(Booking booking) => booking switch
@@ -201,15 +202,16 @@ public sealed partial class BookingService
     }
 
     /// <summary>
-    /// Payments to settle when <paramref name="booking"/> (already changed in memory) had <paramref name="before"/>: choosing a budget or
-    /// turning off "Use wallet balance" refunds the wallet part; an excess over a lower total goes back to the wallet, the wallet part first;
-    /// turning on "Use wallet balance" pays the open amount.
+    /// Payments to settle when <paramref name="booking"/> (already changed in memory) had <paramref name="before"/>: choosing a budget refunds all
+    /// payments, turning off "Use wallet balance" the wallet part; an excess over a lower total goes back to the wallet, the wallet part first;
+    /// with "Use wallet balance" on, the wallet pays the open amount as far as its balance allows.
     /// </summary>
     private static WalletSettlement Settle(Booking booking, PaymentState before, bool useWallet)
     {
-        if (booking.BudgetId is not null || booking.Total <= 0 && before.Wallet == 0 && before.Manual == 0)
+        if (booking.BudgetId is not null)
         {
-            return new WalletSettlement(before.Wallet, 0m, false);
+            // The budget pays the whole total: wallet and manual payments go back to the wallet.
+            return new WalletSettlement(before.Wallet, before.Manual, false);
         }
 
         if (!useWallet)
@@ -219,7 +221,7 @@ public sealed partial class BookingService
         }
 
         var (fromWallet, manualExcess) = PaymentRules.Excess(booking.Total, before.Wallet, before.Manual);
-        return new WalletSettlement(fromWallet, manualExcess, before.Wallet == 0 && booking.Total > before.Manual);
+        return new WalletSettlement(fromWallet, manualExcess, booking.Total > before.Wallet + before.Manual);
     }
 
     /// <summary>Carries out <paramref name="settlement"/> in the caller's transaction after the change was saved; returns the transactions.</summary>
@@ -248,7 +250,7 @@ public sealed partial class BookingService
 
         if (settlement.Pay)
         {
-            var paid = await WalletLedger.PayAsync(db, userId, subject, Math.Max(0m, booking.Total - before.Manual), actorId, at, ct);
+            var paid = await WalletLedger.PayAsync(db, userId, subject, booking.Total - before.Wallet - before.Manual, actorId, at, ct);
             if (paid > 0)
             {
                 moves.Add(new WalletMove(userId, WalletTransactionKind.Payment, paid));

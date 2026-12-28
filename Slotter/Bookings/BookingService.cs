@@ -369,7 +369,8 @@ public sealed partial class BookingService(
             fields = BookingHistory.Compare(before, BookingHistory.Snapshot(booking, localizer));
             fields.AddRange(await ChargeChangesAsync(db, booking, oldBudget, oldPurpose, actorId, ct));
             var settlement = Settle(booking, paymentBefore, request.UseWallet);
-            if (settlement.Pay && booking.UserId is { } walletUser && await WalletProblemAsync(db, walletUser, ct) is { } wallet)
+            // An empty wallet blocks only turning the wallet on; a booking already paid from it keeps the rest open.
+            if (settlement.Pay && paymentBefore.Wallet == 0 && booking.UserId is { } walletUser && await WalletProblemAsync(db, walletUser, ct) is { } wallet)
             {
                 return new BookingResult([wallet]);
             }
@@ -770,8 +771,7 @@ public sealed partial class BookingService(
         var history = await db.BookingChanges.AsNoTracking().Where(c => c.BookingId == id)
             .OrderByDescending(c => c.At).ThenByDescending(c => c.Id).ToListAsync(ct);
         var payment = booking.Total > 0 ? await PaymentQueries.LatestOfBookingAsync(db, id, ct) : null;
-        var subject = PaymentSubject.Booking(id);
-        var state = booking.Total > 0 ? PaymentRules.State(booking.Total, await WalletLedger.PaidAsync(db, subject, ct), payment) : PaymentState.None;
+        var state = booking.Total > 0 ? PaymentRules.State(booking.Total, payment) : PaymentState.None;
         var refunded = await db.WalletTransactions.Where(t => t.BookingId == id && t.Kind == WalletTransactionKind.Refund).SumAsync(t => t.Amount, ct);
         var balance = booking.UserId is { } owner ? await WalletLedger.BalanceAsync(db, owner, ct) : 0m;
         var people = await PeopleAsync(db,
@@ -913,7 +913,7 @@ public sealed partial class BookingService(
 
         if (filter.PaidFromWallet)
         {
-            var fromWallet = WalletLedger.BookingsPaidFromWallet(db);
+            var fromWallet = PaymentQueries.WalletPaidBookingIds(db);
             query = query.Where(b => fromWallet.Contains(b.Id));
         }
 
@@ -929,7 +929,6 @@ public sealed partial class BookingService(
         var links = await EventLinksAsync(db, bookings.Select(b => b.EventId), ct);
         var priced = bookings.Where(b => b.Total > 0).Select(b => b.Id).ToList();
         var payments = await PaymentQueries.LatestOfBookingsAsync(db, priced, ct);
-        var wallet = await WalletLedger.PaidForBookingsAsync(db, priced, ct);
         var budgets = await BudgetCharges.NamesAsync(db, bookings.Select(b => b.BudgetId), ct);
         return bookings
             .Select(b => new BookingSummary(b.Id, b.Start, b.End, BookingFormat.ResourceName(b),
@@ -938,7 +937,7 @@ public sealed partial class BookingService(
                 b.Total > 0 ? payments.GetValueOrDefault(b.Id)?.Status ?? PaymentStatus.NotPaid : null,
                 b.Total > 0 && b.BudgetId is { } budgetId ? budgets.GetValueOrDefault(budgetId) : null)
             {
-                Open = b.Total > 0 ? PaymentRules.State(b.Total, wallet.GetValueOrDefault(b.Id), payments.GetValueOrDefault(b.Id)).Open : 0m,
+                Open = b.Total > 0 ? PaymentRules.State(b.Total, payments.GetValueOrDefault(b.Id)).Open : 0m,
             })
             .ToList();
     }

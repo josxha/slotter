@@ -389,7 +389,8 @@
     "Id",
     "ManualAmount",
     "Provider",
-    "Status"
+    "Status",
+    "WalletAmount"
   ],
   "ResourceGroupRoleSchedules": [
     "GroupId",

@@ -15,10 +15,10 @@ public static class PaymentLedger
 
     /// <summary>Current state of <paramref name="subject"/> with <paramref name="total"/>.</summary>
     public static async Task<PaymentState> StateAsync(ApplicationDbContext db, PaymentSubject subject, decimal total, CancellationToken ct) =>
-        PaymentRules.State(total, await WalletLedger.PaidAsync(db, subject, ct), await LatestAsync(db, subject, ct));
+        PaymentRules.State(total, await LatestAsync(db, subject, ct));
 
     /// <summary>
-    /// Adds a payment entry when the status, the manual sum or the details of <paramref name="subject"/> changed. <paramref name="manual"/>
+    /// Adds a payment entry when the status, the wallet sum, the manual sum or the details of <paramref name="subject"/> changed. <paramref name="manual"/>
     /// replaces the manual sum when given, <paramref name="details"/> the details when <paramref name="setDetails"/> is true.
     /// <paramref name="before"/> is the state before wallet transactions the caller already saved. Saves.
     /// </summary>
@@ -27,23 +27,24 @@ public static class PaymentLedger
     {
         var latest = await LatestAsync(db, subject, ct);
         var wallet = await WalletLedger.PaidAsync(db, subject, ct);
-        before ??= PaymentRules.State(total, wallet, latest);
+        before ??= PaymentRules.State(total, latest);
         if (latest is { Status: PaymentStatus.Paid, BudgetId: not null })
         {
-            return new PaymentSync(before, PaymentRules.State(total, wallet, latest), latest.Details, latest.Details);
+            return new PaymentSync(before, PaymentRules.State(total, latest), latest.Details, latest.Details);
         }
 
         var entry = new Payment
         {
             BookingId = subject.BookingId, EventRegistrationId = subject.RegistrationId, At = at, ById = actorId,
-            ManualAmount = manual ?? PaymentRules.Manual(latest, total, wallet), Details = setDetails ? details : latest?.Details,
+            ManualAmount = manual ?? PaymentRules.Manual(latest, total, wallet), WalletAmount = wallet, Details = setDetails ? details : latest?.Details,
         };
         var after = PaymentRules.State(total, wallet, entry);
         entry.Status = after.Status;
         var result = new PaymentSync(before, after, latest?.Details, entry.Details);
         var unchanged = latest is null
-            ? entry is { Status: PaymentStatus.NotPaid, ManualAmount: 0, Details: null }
-            : latest.Status == entry.Status && PaymentRules.Manual(latest, total, wallet) == entry.ManualAmount && latest.Details == entry.Details;
+            ? entry is { Status: PaymentStatus.NotPaid, ManualAmount: 0, WalletAmount: 0, Details: null }
+            : latest.Status == entry.Status && PaymentRules.Manual(latest, total, wallet) == entry.ManualAmount
+              && PaymentRules.Wallet(latest) == wallet && latest.Details == entry.Details;
         if (!unchanged)
         {
             db.Payments.Add(entry);

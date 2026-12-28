@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261228132825_AddWallets")]
-partial class _20261228132825_AddWallets
+[Migration("20261228142140_AddWallets")]
+partial class _20261228142140_AddWallets
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2089,6 +2089,10 @@ partial class _20261228132825_AddWallets
                     .IsRequired()
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
+
+                b.Property<decimal?>("WalletAmount")
+                    .HasPrecision(11, 2)
+                    .HasColumnType("numeric(11,2)");
 
                 b.HasKey("Id");
 

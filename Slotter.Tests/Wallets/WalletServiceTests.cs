@@ -218,7 +218,7 @@ public sealed class WalletServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Changing_a_booking_refunds_the_excess_and_leaves_a_higher_total_open()
+    public async Task Changing_a_booking_refunds_the_excess_and_the_wallet_pays_a_higher_total()
     {
         await SetUpAsync();
         await CreditAsync(Jdoe, 30m);
@@ -229,10 +229,15 @@ public sealed class WalletServiceTests : BookingTestBase
         Assert.Equal(18m, await BalanceAsync(Jdoe));
         Assert.Equal((PaymentStatus.Paid, 12m), ((await PaymentAsync(id)).Status, (await PaymentAsync(id)).Wallet));
 
+        // "Use wallet balance" stays on: the wallet pays the higher total as far as the balance allows.
         Assert.True((await ChangeAsync(Assistant, id, Booking(Jdoe, hours: 3))).Succeeded);
         var longer = await PaymentAsync(id);
-        Assert.Equal((PaymentStatus.NotPaid, 12m, 24m), (longer.Status, longer.Wallet, longer.Open));
-        Assert.Equal(18m, await BalanceAsync(Jdoe));
+        Assert.Equal((PaymentStatus.NotPaid, 30m, 6m), (longer.Status, longer.Wallet, longer.Open));
+        Assert.Equal(0m, await BalanceAsync(Jdoe));
+
+        // An empty wallet does not block a change of a booking already paid from it; the rest stays open.
+        Assert.True((await ChangeAsync(Assistant, id, Booking(Jdoe, hours: 4))).Succeeded);
+        Assert.Equal((30m, 18m), ((await PaymentAsync(id)).Wallet, (await PaymentAsync(id)).Open));
 
         Assert.True((await ChangeAsync(Assistant, id, Booking(Jdoe, hours: 3, useWallet: false))).Succeeded);
         Assert.Equal(30m, await BalanceAsync(Jdoe));
@@ -347,5 +352,48 @@ public sealed class WalletServiceTests : BookingTestBase
         Assert.Null(await DbAsync(db => db.WalletTransactions.Where(t => t.UserId == Jdoe.Id && t.Kind == WalletTransactionKind.Credit)
             .Select(t => t.ById).SingleAsync()));
         Assert.Equal(PaymentStatus.Paid, (await PaymentAsync(booking, AdminUser)).Status);
+
+        // The wallet part is kept on the payment: deleting the booker keeps the started booking paid.
+        F.Time.SetLocal(At(Monday, "15:00"));
+        Assert.True((await users.DeleteAsync(Admin, Jdoe.Id, deleteOwnedData: false)).Succeeded);
+        var kept = await PaymentAsync(booking, AdminUser);
+        Assert.Equal((PaymentStatus.Paid, 12m, 0m), (kept.Status, kept.Wallet, kept.Open));
+    }
+
+    [Fact]
+    public async Task Choosing_a_budget_refunds_wallet_and_manual_payments()
+    {
+        await SetUpAsync();
+        var budgets = Scope.ServiceProvider.GetRequiredService<Slotter.Budgets.BudgetService>();
+        var budget = (await budgets.CreateAsync(Admin, new Slotter.Budgets.BudgetInput("Drone prototype", null, Jdoe.Id, [Jdoe.Id], 500m,
+            DateOnly.FromDateTime(Monday), DateOnly.FromDateTime(Monday.AddMonths(6)), false, Slotter.Budgets.BudgetPurposeMode.None))).Id!.Value;
+        await CreditAsync(Jdoe, 5m);
+        var id = await BookAsync(Jdoe, Booking(Jdoe));
+        Assert.True((await Bookings.SetPaidAsync(P(Assistant), id, true, details: "Card 7731")).Succeeded);
+        Assert.Equal((5m, 7m), ((await PaymentAsync(id)).Wallet, (await PaymentAsync(id)).Manual));
+
+        var changed = await ChangeAsync(Assistant, id, Booking(Jdoe) with { BudgetId = budget });
+        Assert.True(changed.Succeeded, string.Join(", ", changed.Problems));
+
+        Assert.Equal(12m, await BalanceAsync(Jdoe));
+        var payment = await PaymentAsync(id);
+        Assert.Equal((PaymentStatus.Paid, "Drone prototype", 0m), (payment.Status, payment.Budget, payment.Open));
+    }
+
+    [Fact]
+    public async Task Registering_again_shows_only_refunds_of_the_current_registration()
+    {
+        await SetUpAsync();
+        await CreditAsync(Jdoe, 20m);
+        var ev = await EventAsync();
+        Assert.True((await _registrations.RegisterAsync(P(Jdoe), ev, NoAnswers, true, new RegistrationCharge(null, null, true))).Succeeded);
+        F.Time.Advance(TimeSpan.FromMinutes(5));
+        Assert.True((await _registrations.CancelOwnAsync(P(Jdoe), ev)).Succeeded);
+        Assert.Equal(20m, (await _registrations.GetPageAsync(P(Jdoe), ev))!.Own!.Refunded);
+
+        F.Time.Advance(TimeSpan.FromMinutes(5));
+        Assert.True((await _registrations.RegisterAsync(P(Jdoe), ev, NoAnswers, true)).Succeeded);
+        Assert.Equal(0m, (await _registrations.GetPageAsync(P(Jdoe), ev))!.Own!.Refunded);
+        Assert.Equal(0m, (await _registrations.GetPageAsync(Admin, ev))!.Participants.Single().Refunded);
     }
 }

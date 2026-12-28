@@ -9,8 +9,8 @@ public enum PaymentStatus
 /// <summary>
 /// One change of the payment status of a booking or an event registration (exactly one of <see cref="BookingId"/> and
 /// <see cref="EventRegistrationId"/> is set). The current status is the newest entry; without entries it is <see cref="PaymentStatus.NotPaid"/>.
-/// Payments from the wallet are <see cref="Slotter.Wallets.WalletTransaction"/>s; an entry is added whenever they or the manual payment change
-/// the status (see <see cref="PaymentRules"/>).
+/// Payments from the wallet are <see cref="Slotter.Wallets.WalletTransaction"/>s; an entry is added whenever they, the manual payment or the
+/// status change, and keeps the wallet sum (see <see cref="PaymentRules"/>).
 /// </summary>
 public class Payment
 {
@@ -43,6 +43,12 @@ public class Payment
     /// then covers the whole amount, a <see cref="PaymentStatus.NotPaid"/> entry nothing.
     /// </summary>
     public decimal? ManualAmount { get; set; }
+
+    /// <summary>
+    /// Sum paid from the wallet at this entry (payments minus refunds). Kept on the entry so that the status stays when the wallet's
+    /// transactions are deleted with the account or not restored. Null on entries written before wallets: nothing from the wallet.
+    /// </summary>
+    public decimal? WalletAmount { get; set; }
 
     /// <summary>Payment details entered with the last manual payment, e.g. a transaction ID.</summary>
     public string? Details { get; set; }
