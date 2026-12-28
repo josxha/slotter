@@ -210,7 +210,7 @@ else if (attempt is not null)
     private async Task SubmitAsync()
     {
         var unanswered = attempt!.Questions.Select((q, i) => (q, i))
-            .Where(x => !IsAnswered(x.q.Type, answers[x.i], x.q.Parts.Count)).Select(x => x.i + 1).ToList();
+            .Where(x => !QuizAttemptRules.IsAnswered(x.q.Type, answers[x.i], x.q.Parts.Count)).Select(x => x.i + 1).ToList();
         var message = unanswered.Count == 0
             ? L["Quiz_Submit_Confirm"]
             : L["Quiz_Submit_ConfirmUnanswered", string.Join(", ", unanswered)];
@@ -235,14 +235,6 @@ else if (attempt is not null)
             busy = false;
         }
     }
-
-    /// <summary>Same rule as <see cref="QuizAttemptRules.IsAnswered"/> on the answers shown.</summary>
-    internal static bool IsAnswered(QuizQuestionType type, IReadOnlyList<int>? answer, int parts) => type switch
-    {
-        QuizQuestionType.Ordering => true,
-        QuizQuestionType.Dropdown => answer is not null && answer.Count == parts && answer.All(c => c >= 0),
-        _ => answer is { Count: > 0 },
-    };
 
     private string SolutionText(AttemptQuestionView question, IReadOnlyList<int> solution) => question.Type switch
     {

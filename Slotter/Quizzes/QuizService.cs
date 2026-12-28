@@ -295,6 +295,7 @@ public sealed class QuizService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await db.QuizQuestions.FirstOrDefaultAsync(q => q.Id == id, ct) is not { } question)
         {
             return QuizResult.Fail(QuizIssueCode.NotFound);
@@ -302,6 +303,7 @@ public sealed class QuizService(
 
         db.QuizQuestions.Remove(question);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         await RecordAsync(actor, EventTypes.Quizzes.QuestionDeleted, SubjectTypes.QuizQuestion, id, SubjectName(question.Text));
         return new QuizResult([], id);
     }
@@ -330,7 +332,7 @@ public sealed class QuizService(
             .ToList();
     }
 
-    /// <summary>All quizzes by name, for the required quiz of events; empty for users who may not manage events or event templates.</summary>
+    /// <summary>All quizzes by name, for the required quiz field of the event and template forms (their pages check the permission).</summary>
     public async Task<List<QuizOption>> OptionsAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -550,10 +552,12 @@ public sealed class QuizService(
             validUntil = submitted.AddMinutes(validity);
         }
 
-        var user = own && !results ? null : await UserSearch.PersonAsync(db, attempt.UserId, ct);
+        // The own attempt is shown as to any taker: no user, and no solution while it is open.
         var submittedYet = attempt.SubmittedAt is not null;
+        var user = own ? null : await UserSearch.PersonAsync(db, attempt.UserId, ct);
+        var withSolution = results && (submittedYet || !own);
         return new AttemptView(attempt.Id, quiz.Id, quiz.Name, user, attempt.StartedAt, attempt.SubmittedAt, attempt.Score, attempt.PassMark,
-            attempt.Passed, validUntil, attempt.Questions.Select(q => View(q, submittedYet, results)).ToList());
+            attempt.Passed, validUntil, attempt.Questions.Select(q => View(q, submittedYet, withSolution)).ToList());
     }
 
     private static AttemptQuestionView View(AttemptQuestion q, bool submitted, bool withSolution) =>
@@ -576,6 +580,7 @@ public sealed class QuizService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         var attempt = await db.QuizAttempts.FirstOrDefaultAsync(a => a.Id == attemptId && a.UserId == userId && a.SubmittedAt == null, ct);
         var list = answer?.ToList();
         if (attempt is null || index < 0 || index >= attempt.Questions.Count || !QuizAttemptRules.FitsAnswer(attempt.Questions[index], list))
@@ -587,6 +592,7 @@ public sealed class QuizService(
         questions[index] = questions[index] with { Answer = list };
         attempt.Questions = questions;
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return true;
     }
 
@@ -683,6 +689,7 @@ public sealed class QuizService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await db.QuizAttempts.FirstOrDefaultAsync(a => a.Id == attemptId, ct) is not { } attempt)
         {
             return QuizResult.Fail(QuizIssueCode.NotFound);
@@ -692,6 +699,7 @@ public sealed class QuizService(
         var person = await UserSearch.PersonAsync(db, attempt.UserId, ct) ?? new BookingPerson(attempt.UserId, attempt.UserId, null);
         db.QuizAttempts.Remove(attempt);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Quizzes, EventTypes.Quizzes.AttemptDeleted, EventActor.From(actor),
             new EventSubject(SubjectTypes.Quiz, attempt.QuizId.ToString(CultureInfo.InvariantCulture), quiz),
             new Dictionary<string, string> { [EventDetailKeys.UserName] = person.UserName, [EventDetailKeys.UserId] = person.Id }));

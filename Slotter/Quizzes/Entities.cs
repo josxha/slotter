@@ -118,16 +118,13 @@ public class QuizPool
 /// </summary>
 public sealed record AttemptPart(string Text, bool Correct, int Order, int? Choice);
 
-/// <summary>A question as drawn into an attempt, with the answer given.</summary>
-/// <param name="QuestionId">The stored question; it may be changed or deleted later without changing the attempt.</param>
+/// <summary>A question as drawn into an attempt, with the answer given. Later changes to the stored question do not change it.</summary>
 /// <param name="Answer">
 /// Indexes into <see cref="Parts"/> (single and multiple choice: the chosen options; ordering: the parts in the order given) or, for
 /// dropdown, per part the chosen index into <see cref="Choices"/> (-1 = none). Null = not answered.
 /// </param>
 /// <param name="Correct">Set when the attempt is submitted.</param>
 public sealed record AttemptQuestion(
-    int QuestionId,
-    int PoolId,
     QuizQuestionType Type,
     string Text,
     List<AttemptPart> Parts,

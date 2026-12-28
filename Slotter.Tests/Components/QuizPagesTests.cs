@@ -193,15 +193,4 @@ public sealed class QuizPagesTests : PageTestContext
         var wrong = RenderPage<AttemptPage>(p => p.Add(x => x.QuizId, quizId + 1).Add(x => x.Id, start.AttemptId));
         wrong.WaitForAssertion(() => Assert.Contains("The attempt was not found.", wrong.Markup));
     }
-
-    [Fact]
-    public void Unanswered_questions_follow_the_rules() =>
-        Assert.Equal([true, false, true, false, true],
-        [
-            AttemptPage.IsAnswered(QuizQuestionType.Ordering, null, 3),
-            AttemptPage.IsAnswered(QuizQuestionType.Dropdown, [0, -1], 2),
-            AttemptPage.IsAnswered(QuizQuestionType.Dropdown, [0, 1], 2),
-            AttemptPage.IsAnswered(QuizQuestionType.SingleChoice, null, 2),
-            AttemptPage.IsAnswered(QuizQuestionType.MultipleChoice, [1], 2),
-        ]);
 }

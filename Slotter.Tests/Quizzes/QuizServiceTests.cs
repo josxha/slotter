@@ -237,6 +237,46 @@ public sealed class QuizServiceTests : BookingTestBase
     }
 
     [Fact]
+    public async Task Result_viewers_take_their_own_attempt_without_the_solution()
+    {
+        await SetUpAsync();
+        var laser = await PoolAsync("Laser basics", 4);
+        var id = await QuizAsync("Laser safety", laser, 2);
+
+        var start = await _service.StartAsync(P(Anna), id);
+        var open = (await _service.GetAttemptAsync(P(Anna), start.AttemptId))!;
+        Assert.Null(open.User);
+        Assert.All(open.Questions, q => Assert.Null(q.Solution));
+        var right = open.Questions[0].Parts.ToList().IndexOf("Right");
+        Assert.True(await _service.SaveAnswerAsync(P(Anna), start.AttemptId, 0, [right]));
+        Assert.True(await _service.SubmitAsync(P(Anna), start.AttemptId));
+
+        var submitted = (await _service.GetAttemptAsync(P(Anna), start.AttemptId))!;
+        Assert.Equal(50, submitted.Score);
+        Assert.Equal([right], submitted.Questions[0].Solution);
+    }
+
+    [Fact]
+    public async Task Answers_saved_at_the_same_time_and_during_submit_are_kept()
+    {
+        await SetUpAsync();
+        var laser = await PoolAsync("Laser basics", 6);
+        var id = await QuizAsync("Laser safety", laser, 6);
+        var start = await _service.StartAsync(P(Jdoe), id);
+
+        Assert.All(await Task.WhenAll(Enumerable.Range(0, 6).Select(i => _service.SaveAnswerAsync(P(Jdoe), start.AttemptId, i, [0]))), Assert.True);
+        Assert.All((await _service.GetAttemptAsync(P(Jdoe), start.AttemptId))!.Questions, q => Assert.Equal([0], q.Answer));
+
+        var saves = Enumerable.Range(0, 6).Select(i => _service.SaveAnswerAsync(P(Jdoe), start.AttemptId, i, [1])).ToList();
+        var submit = _service.SubmitAsync(P(Jdoe), start.AttemptId);
+        await Task.WhenAll([.. saves, submit]);
+        Assert.True(await submit);
+        var result = (await _service.GetAttemptAsync(P(Jdoe), start.AttemptId))!;
+        Assert.All(result.Questions, q => Assert.NotNull(q.Correct));
+        Assert.Equal(result.Score, result.Questions.Count(q => q.Correct == true) * 100 / 6);
+    }
+
+    [Fact]
     public async Task Attempt_limit_and_wait_time_apply_until_an_attempt_is_deleted()
     {
         await SetUpAsync();

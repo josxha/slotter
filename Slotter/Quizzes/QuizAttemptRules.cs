@@ -119,16 +119,19 @@ public static class QuizAttemptRules
             var part = question.Parts[i];
             return new AttemptPart(part.Text, part.Correct, i, part.Choice is { } c && c >= 0 && c < newChoiceIndex.Length ? newChoiceIndex[c] : null);
         }).ToList();
-        return new AttemptQuestion(question.Id, question.PoolId, question.Type, question.Text, parts,
+        return new AttemptQuestion(question.Type, question.Text, parts,
             choiceOrder.Select(i => question.Choices[i]).ToList());
     }
 
     /// <summary>Whether the question has an answer to submit; an ordering question always has one (the order shown).</summary>
-    public static bool IsAnswered(AttemptQuestion question) => question.Type switch
+    public static bool IsAnswered(AttemptQuestion question) => IsAnswered(question.Type, question.Answer, question.Parts.Count);
+
+    /// <summary>Whether <paramref name="answer"/> to a question of <paramref name="type"/> with <paramref name="parts"/> options or items is complete.</summary>
+    public static bool IsAnswered(QuizQuestionType type, IReadOnlyList<int>? answer, int parts) => type switch
     {
         QuizQuestionType.Ordering => true,
-        QuizQuestionType.Dropdown => question.Answer is { } a && a.Count == question.Parts.Count && a.All(c => c >= 0),
-        _ => question.Answer is { Count: > 0 },
+        QuizQuestionType.Dropdown => answer is not null && answer.Count == parts && answer.All(c => c >= 0),
+        _ => answer is { Count: > 0 },
     };
 
     /// <summary>Whether the answer of <paramref name="question"/> is fully correct; unanswered counts as wrong.</summary>

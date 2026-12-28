@@ -65,9 +65,10 @@ public sealed class QuizAttemptRulesTests
         var second = Enumerable.Range(11, 3).Select(i => Question(i, QuizQuestionType.MultipleChoice, poolId: 2)).ToList();
         var drawn = QuizAttemptRules.Draw([(4, first), (5, second)], new Random(1));
         Assert.Equal(7, drawn.Count);
-        Assert.Equal(4, drawn.Count(q => q.PoolId == 1));
-        Assert.Equal(3, drawn.Count(q => q.PoolId == 2));
-        Assert.Equal(drawn.Count, drawn.Select(q => q.QuestionId).Distinct().Count());
+        var ids = drawn.Select(q => int.Parse(q.Text["Question ".Length..], System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        Assert.Equal(4, ids.Count(i => i <= 10));
+        Assert.Equal(3, ids.Count(i => i > 10));
+        Assert.Equal(drawn.Count, ids.Distinct().Count());
         Assert.All(drawn, q => Assert.Single(q.Parts, p => p.Correct));
         Assert.All(drawn, q => Assert.Null(q.Answer));
     }
@@ -99,7 +100,7 @@ public sealed class QuizAttemptRulesTests
     }
 
     private static AttemptQuestion Shown(QuizQuestionType type, List<int>? answer, params (bool Correct, int Order, int? Choice)[] parts) =>
-        new(1, 1, type, "Question", parts.Select((p, i) => new AttemptPart($"Part {i}", p.Correct, p.Order, p.Choice)).ToList(), ["A", "B"], answer);
+        new(type, "Question", parts.Select((p, i) => new AttemptPart($"Part {i}", p.Correct, p.Order, p.Choice)).ToList(), ["A", "B"], answer);
 
     [Fact]
     public void Answers_are_checked_per_type()
@@ -123,6 +124,8 @@ public sealed class QuizAttemptRulesTests
         Assert.False(QuizAttemptRules.IsAnswered(Shown(QuizQuestionType.Dropdown, [1, -1], dropdown)));
         Assert.True(QuizAttemptRules.IsAnswered(Shown(QuizQuestionType.Dropdown, [1, 1], dropdown)));
         Assert.False(QuizAttemptRules.IsAnswered(Shown(QuizQuestionType.SingleChoice, [], choice)));
+        Assert.False(QuizAttemptRules.IsAnswered(QuizQuestionType.SingleChoice, null, 2));
+        Assert.True(QuizAttemptRules.IsAnswered(QuizQuestionType.MultipleChoice, [1], 2));
         Assert.False(QuizAttemptRules.IsCorrect(Shown((QuizQuestionType)99, [0], choice)));
     }
 
