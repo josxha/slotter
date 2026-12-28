@@ -965,7 +965,10 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         await driver.CreateUserAsync("assistant", [Permissions.BookForOthers, Permissions.ViewBookings], act: false);
     }
 
-    [When(@"^""(\w+)"" marks it as paid(?: with payment details ""([^""]+)"")?$")]
+    [When(@"^""(\w+)"" marks it as paid$")]
+    public Task MarksPaidPlain(string userName) => MarksPaidWithDetails(userName, null);
+
+    [When(@"^""(\w+)"" marks it as paid with payment details ""([^""]+)""$")]
     public async Task MarksPaidWithDetails(string userName, string? details) =>
         _payment = await driver.WithAsync<BookingService, BookingResult>(s =>
             s.SetPaidAsync(driver.Principal(userName), _booking!.Value, true, details: string.IsNullOrEmpty(details) ? null : details));

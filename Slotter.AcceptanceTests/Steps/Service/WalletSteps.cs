@@ -224,7 +224,10 @@ public sealed class WalletSteps(SlotterDriver driver, ServiceSteps service)
         _walletResult = await driver.WithAsync<WalletService, WalletResult>(s => s.DebitAsync(driver.Principal(actor), userId, Amount(amount), reason));
     }
 
-    [When(@"^""(\w+)"" credits (\d+\.\d\d) to the wallet of ""(\w+)""(?: with reason ""([^""]+)"")?$")]
+    [When(@"^""(\w+)"" credits (\d+\.\d\d) to the wallet of ""(\w+)""$")]
+    public Task CreditsWithoutReason(string actor, string amount, string userName) => Credits(actor, amount, userName, null);
+
+    [When(@"^""(\w+)"" credits (\d+\.\d\d) to the wallet of ""(\w+)"" with reason ""([^""]+)""$")]
     public async Task Credits(string actor, string amount, string userName, string? reason)
     {
         await UserAsync(actor);
@@ -336,7 +339,10 @@ public sealed class WalletSteps(SlotterDriver driver, ServiceSteps service)
 
     // --- Refunds ---
 
-    [Given(@"^""(\w+)"" has a booking with total (\d+\.\d\d) paid from the wallet(?: and the wallet has balance (\d+\.\d\d))?$")]
+    [Given(@"^""(\w+)"" has a booking with total (\d+\.\d\d) paid from the wallet$")]
+    public Task PaidBookingEmptyWallet(string userName, string total) => PaidBooking(userName, total, null);
+
+    [Given(@"^""(\w+)"" has a booking with total (\d+\.\d\d) paid from the wallet and the wallet has balance (\d+\.\d\d)$")]
     public async Task PaidBooking(string userName, string total, string? balance)
     {
         var after = string.IsNullOrEmpty(balance) ? 0m : Amount(balance);

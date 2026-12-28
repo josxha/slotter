@@ -1327,6 +1327,7 @@ wallets: Someone else's wallet
 wallets: Top-up at the desk
 wallets: Waiting in vain
 wallets: Without permission
+wallets-ui: Without permission
 event-management-ui: Default period shown
 event-management-ui: Events of a period
 event-management-ui: Past events
