@@ -111,7 +111,7 @@ The resource list SHALL be sortable by name, group, price, instances, default sc
 - **THEN** the order is "Sewing machine", "Prusa MK4", "Laser cutter"
 
 ### Requirement: Durations with unit
-The resource form SHALL take the slot length, minimum duration, buffer before, buffer after and cancellation deadline each as a number and a unit in one field. The units SHALL be "minutes", "hours" and "days". A stored value SHALL be shown in the largest unit that divides it without remainder. The rules of each field (see resources) SHALL apply to the value converted to minutes.
+The resource form SHALL take the slot length, minimum duration, buffer before, buffer after, cancellation deadline and booking horizon each as a number and a unit in one field. The units SHALL be "minutes", "hours" and "days". A stored value SHALL be shown in the largest unit that divides it without remainder. The rules of each field (see resources) SHALL apply to the value converted to minutes.
 
 #### Scenario: Two days
 - **WHEN** the user enters the cancellation deadline 2 days for "Laser cutter" and saves
@@ -271,7 +271,7 @@ The resource form and the group form SHALL offer "New booking field", which adds
 - **THEN** no field "Paid by" exists
 
 ### Requirement: Overrides in the resource form
-The resource form SHALL offer "Overrides price", "Overrides slot length", "Overrides minimum duration", "Overrides end of booking", "Overrides cancellation deadline", "Overrides buffers", "Overrides booking access" and "Overrides opening hours", each off for new resources. While off, the group's value SHALL be shown without input; while on, the inputs SHALL be shown, starting with the group's value.
+The resource form SHALL offer "Overrides price", "Overrides slot length", "Overrides minimum duration", "Overrides end of booking", "Overrides cancellation deadline", "Overrides booking horizon", "Overrides buffers", "Overrides booking access" and "Overrides opening hours", each off for new resources. While off, the group's value SHALL be shown without input; while on, the inputs SHALL be shown, starting with the group's value.
 
 #### Scenario: New resource shows group values
 - **GIVEN** group "3D printing" with default schedule "Lab"
@@ -288,9 +288,18 @@ The resource form SHALL offer "Overrides price", "Overrides slot length", "Overr
 - **WHEN** the user turns off "Overrides price" and saves
 - **THEN** "Laser cutter" has the price 5.00 per hour
 
+#### Scenario: Override the booking horizon in the form
+- **GIVEN** "Laser cutter" in group "Laser cutting" without booking horizon
+- **WHEN** the user turns on "Overrides booking horizon" for "Laser cutter", enters 14 days and saves
+- **THEN** "Laser cutter" has the booking horizon 20160 minutes
+
 ### Requirement: Group form
-An authorized user SHALL create and edit a group in one form with name, description, booking fields and all group booking defaults: price with unit, slot length, minimum duration, end rule, cancellation deadline, buffers, booking access (all or role selection), default schedule and role schedules. Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist.
+An authorized user SHALL create and edit a group in one form with name, description, booking fields and all group booking defaults: price with unit, slot length, minimum duration, end rule, cancellation deadline, booking horizon, buffers, booking access (all or role selection), default schedule and role schedules. Validation errors SHALL be shown at the field and nothing SHALL be saved while errors exist.
 
 #### Scenario: Set the opening hours of a group
 - **WHEN** the user opens "3D printing", selects the default schedule "Building" and saves
 - **THEN** every resource of "3D printing" without an opening hours override uses "Building"
+
+#### Scenario: Set the booking horizon of a group
+- **WHEN** the user opens "3D printing", enters the booking horizon 28 days and saves
+- **THEN** the group "3D printing" has the booking horizon 40320 minutes
