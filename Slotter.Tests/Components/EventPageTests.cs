@@ -148,7 +148,7 @@ public sealed class EventPageTests : PageTestContext
 
         await ActAsAsync(_ben);
         page = Render(id);
-        Assert.Matches(@"^Awaiting payment until .+, €15\.00 open\. Pay it before the deadline;",
+        Assert.Matches(@"^Awaiting payment until .+, €15\.00 open\. Pay it before the deadline,",
             System.Text.RegularExpressions.Regex.Replace(page.Find("[data-testid='awaiting-payment']").TextContent, @"\s+", " ").Trim());
 
         Clock.Advance(TimeSpan.FromDays(1));

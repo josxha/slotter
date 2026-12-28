@@ -49,7 +49,7 @@ Staff with "Book for others" can change their own bookings and, with "View booki
 
 ## Payment status
 
-Slotter does not collect payments. For bookings with a price, staff with "Book for others" mark them as paid or not paid, e.g. after payment at the desk. The status shows in the lists and the history. Bookings charged to a [budget](budgets.md) count as paid via the budget.
+Slotter does not collect payments. For bookings with a price, staff with "Book for others" mark them as paid or not paid. The status shows in the lists and the history. Bookings charged to a [budget](budgets.md) count as paid via the budget.
 
 A booking with a price is valid only once it is paid. Until then it **awaits payment**: it holds the resource, and the booking page shows the deadline, the open amount and how to pay. Bookings paid in full when saved, by a budget or the [wallet](wallets.md), and free bookings are confirmed at once. A booking that is not paid by the deadline is cancelled automatically with the reason "not paid in time" and the resource is free again. The deadline is set by the operator ([Configuration](../get-started/configuration.md#payments)), but never later than the start. **All bookings** can be filtered by "awaiting payment".
 
