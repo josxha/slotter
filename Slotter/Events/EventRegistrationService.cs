@@ -66,6 +66,12 @@ public sealed record OwnRegistration(
 
     /// <summary>Refunded to the wallet.</summary>
     public decimal Refunded { get; init; }
+
+    /// <summary>Payment deadline (UTC) while the registration awaits payment; null otherwise.</summary>
+    public DateTime? AwaitingUntil { get; init; }
+
+    /// <summary>Cancelled by the system because the fee was not paid in time.</summary>
+    public bool ExpiredUnpaid { get; init; }
 }
 
 /// <summary>A registration in the participant list.</summary>
@@ -96,6 +102,9 @@ public sealed record Participant(
 
     /// <summary>Refunded to the wallet.</summary>
     public decimal Refunded { get; init; }
+
+    /// <summary>Payment deadline (UTC) while the registration awaits payment; null otherwise.</summary>
+    public DateTime? AwaitingUntil { get; init; }
 }
 
 /// <summary>What the event page shows to the current user.</summary>
@@ -154,6 +163,9 @@ public sealed record MyRegistration(
 {
     /// <summary>A waiting-list entry ended because registration closed (not left or removed).</summary>
     public bool RegistrationClosed { get; init; }
+
+    /// <summary>Payment deadline (UTC) while the registration awaits payment; null otherwise.</summary>
+    public DateTime? AwaitingUntil { get; init; }
 }
 
 /// <summary>Event questions as booking attribute definitions, so answers are checked and shown like booking attributes.</summary>
@@ -192,7 +204,8 @@ public sealed class EventRegistrationService(
     RegistrationEmailSender emails,
     LocalClock clock,
     IEventRecorder events,
-    Microsoft.Extensions.Localization.IStringLocalizer<Resources.AppStrings> localizer)
+    Microsoft.Extensions.Localization.IStringLocalizer<Resources.AppStrings> localizer,
+    Microsoft.Extensions.Options.IOptionsMonitor<PaymentOptions> payments)
 {
     public const int SearchMaxLength = 100;
 
@@ -321,6 +334,8 @@ public sealed class EventRegistrationService(
                 Purpose = own.BudgetPurpose,
                 Payment = own.Fee is > 0 ? await PaymentLedger.StateAsync(db, PaymentSubject.Registration(own.Id), own.Fee.Value, ct) : PaymentState.None,
                 Refunded = await RefundedAsync(db, own, ct),
+                AwaitingUntil = own.IsAwaitingPayment ? own.PaymentDueAt : null,
+                ExpiredUnpaid = own.ExpiredUnpaid,
             },
             EventRegistrationRules.RegisterProblem(state, user, now),
             EventRegistrationRules.CancelOwnProblem(state, own?.Status, now) is null,
@@ -477,6 +492,8 @@ public sealed class EventRegistrationService(
             registration.ReminderSentAt = null;
             registration.CompletedAt = null;
             registration.CompletedById = null;
+            registration.ConfirmedAt = null;
+            registration.PaymentDueAt = null;
             registration.Answers = waitingList ? [] : EventQuestions.Answers(loaded.Questions, answers);
             registration.BudgetId = waitingList ? null : charge?.BudgetId;
             registration.BudgetPurpose = waitingList ? null : await BudgetCharges.StoredPurposeAsync(db, charge?.BudgetId, charge?.Purpose, ct);
@@ -506,6 +523,11 @@ public sealed class EventRegistrationService(
                 walletMove = await PayAsync(db, registration, userId, ct);
             }
 
+            if (!waitingList)
+            {
+                await SetConfirmationAsync(db, registration, loaded, ct);
+            }
+
             await tx.CommitAsync(ct);
             ev = loaded;
         }
@@ -532,6 +554,91 @@ public sealed class EventRegistrationService(
         }
 
         return RegistrationResult.Ok;
+    }
+
+    /// <summary>
+    /// Confirms a registration saved now if nothing is open (no fee, budget charge, wallet covers it), otherwise sets its payment deadline
+    /// (see <see cref="PaymentConfirmation"/>). Saves.
+    /// </summary>
+    private async Task SetConfirmationAsync(ApplicationDbContext db, EventRegistration registration, Event ev, CancellationToken ct)
+    {
+        var fee = registration.Fee ?? 0m;
+        var state = fee > 0 ? await PaymentLedger.StateAsync(db, PaymentSubject.Registration(registration.Id), fee, ct) : PaymentState.None;
+        if (PaymentConfirmation.ConfirmedWhenSaved(fee, state))
+        {
+            registration.ConfirmedAt = clock.UtcNow;
+        }
+        else
+        {
+            registration.PaymentDueAt = PaymentConfirmation.Deadline(clock.UtcNow, clock.ToUtc(ev.Start), payments.CurrentValue.Deadline);
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Cancels registrations still awaiting payment at their deadline, without acting user ("not paid in time"); wallet payments are refunded
+    /// by <see cref="Wallets.WalletRefundInterceptor"/> and the freed place is announced by <see cref="ProcessAsync"/>. Records each
+    /// cancellation and emails the user. Returns the number of cancelled registrations.
+    /// </summary>
+    public async Task<int> ExpireUnpaidAsync(CancellationToken ct = default)
+    {
+        var now = clock.UtcNow;
+        List<EventRegistration> expired;
+        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        {
+            // Read without the write lock first; most minutes have nothing to do.
+            if (!await db.EventRegistrations.AnyAsync(r => r.Status == EventRegistrationStatus.Registered && r.ConfirmedAt == null
+                                                           && r.PaymentDueAt <= now, ct))
+            {
+                return 0;
+            }
+
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            expired = await db.EventRegistrations.Include(r => r.Event)
+                .Where(r => r.Status == EventRegistrationStatus.Registered && r.ConfirmedAt == null && r.PaymentDueAt <= now)
+                .ToListAsync(ct);
+            foreach (var registration in expired)
+            {
+                registration.Status = EventRegistrationStatus.Cancelled;
+                registration.CancelledAt = now;
+                registration.CancelledById = null;
+                registration.CancellationReason = null;
+            }
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+
+        foreach (var registration in expired)
+        {
+            await RecordAsync(null, EventTypes.Resources.RegistrationPaymentExpired, registration.Event!, registration.UserId, null, ct);
+            await emails.SendPaymentExpiredAsync(registration.Event!, registration, ct);
+        }
+
+        return expired.Count;
+    }
+
+    /// <summary>Records "registration confirmed" and emails the user for each registration that <paramref name="confirmed"/> names.</summary>
+    private async Task NotifyConfirmedAsync(IReadOnlyCollection<PaymentSubject> confirmed, ClaimsPrincipal? actor, CancellationToken ct)
+    {
+        foreach (var subject in confirmed.Where(s => s.RegistrationId is not null).Distinct())
+        {
+            EventRegistration? registration;
+            await using (var db = await dbFactory.CreateDbContextAsync(ct))
+            {
+                registration = await db.EventRegistrations.AsNoTracking().Include(r => r.Event)
+                    .FirstOrDefaultAsync(r => r.Id == subject.RegistrationId, ct);
+            }
+
+            if (registration?.Event is null)
+            {
+                continue;
+            }
+
+            await RecordAsync(actor, EventTypes.Resources.RegistrationConfirmed, registration.Event, registration.UserId, null, ct);
+            await emails.SendConfirmedAsync(registration.Event, registration, ct);
+        }
     }
 
     /// <summary>The current user leaves the waiting list before the start.</summary>
@@ -885,6 +992,7 @@ public sealed class EventRegistrationService(
         }
 
         WalletMove? move;
+        List<PaymentSubject> confirmed;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -916,6 +1024,7 @@ public sealed class EventRegistrationService(
 
             move = await PayAsync(db, registration, userId, ct);
             await tx.CommitAsync(ct);
+            confirmed = [.. db.Confirmed];
         }
 
         if (move is not null)
@@ -923,6 +1032,7 @@ public sealed class EventRegistrationService(
             await WalletEvents.RecordAsync(events, dbFactory, EventActor.From(actor), [move], ct);
         }
 
+        await NotifyConfirmedAsync(confirmed, actor, ct);
         return RegistrationResult.Ok;
     }
 
@@ -1067,6 +1177,7 @@ public sealed class EventRegistrationService(
                     r.CancellationReason ?? (r.Event.Status == EventStatus.Cancelled ? r.Event.CancellationReason : null)),
                 Automatic = r.Event.CancelledAutomatically && r.CancellationReason == null && r.CancelledById == null
                             && r.CancelledAt == r.Event.CancelledAt,
+                AwaitingUntil = r.Status == EventRegistrationStatus.Registered && r.ConfirmedAt == null ? r.PaymentDueAt : null,
                 Closed = r.Status == EventRegistrationStatus.WaitingEnded && r.CancelledById == null && r.CancellationReason == null
                          && r.Event.Status != EventStatus.Cancelled,
             })
@@ -1075,6 +1186,7 @@ public sealed class EventRegistrationService(
             {
                 CancellationReason = x.Automatic ? EventFormat.CancellationReason(null, true, localizer) : x.Item.CancellationReason,
                 RegistrationClosed = x.Closed,
+                AwaitingUntil = x.AwaitingUntil,
             })
             .ToList();
     }
@@ -1135,6 +1247,7 @@ public sealed class EventRegistrationService(
         }
 
         EventRegistration registration;
+        List<PaymentSubject> confirmed;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -1157,6 +1270,7 @@ public sealed class EventRegistrationService(
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             registration = loaded;
+            confirmed = [.. db.Confirmed];
         }
 
         if (logType is not null)
@@ -1169,6 +1283,7 @@ public sealed class EventRegistrationService(
             await after(registration, actorId);
         }
 
+        await NotifyConfirmedAsync(confirmed, actor, ct);
         return RegistrationResult.Ok;
     }
 
@@ -1255,6 +1370,7 @@ public sealed class EventRegistrationService(
                     Payment = r.Fee is > 0 ? PaymentRules.State(r.Fee.Value, latest.GetValueOrDefault(r.Id)) : PaymentState.None,
                     PaymentDetails = latest.GetValueOrDefault(r.Id)?.Details,
                     Refunded = refunded.GetValueOrDefault(r.Id),
+                    AwaitingUntil = r.IsAwaitingPayment ? r.PaymentDueAt : null,
                 };
             })
             .ToList();

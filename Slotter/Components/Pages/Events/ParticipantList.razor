@@ -69,7 +69,7 @@
                             {
                                 <MudText Typo="Typo.caption" Class="d-block" data-testid="participant-payment">
                                     <Slotter.Components.Pages.Bookings.PaymentLines State="context.Item.Payment" Details="@context.Item.PaymentDetails"
-                                                                                  Refunded="context.Item.Refunded"/>
+                                                                                  Refunded="context.Item.Refunded" DueAt="context.Item.AwaitingUntil"/>
                                 </MudText>
                             }
                             @if (Page.CanManageWallets && context.Item.Status == EventRegistrationStatus.Cancelled && context.Item.Payment.Manual > 0)

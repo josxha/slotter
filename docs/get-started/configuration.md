@@ -176,6 +176,14 @@ Bookings__Attributes__1__Choices__1__Label="Cost center"
 
 Behavior: [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md).
 
+## Payments
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Payments:Deadline` | `1.00:00:00` (24 hours) | Time after saving within which a booking or registration with a price must be paid, as a .NET time span (`d.hh:mm:ss`, e.g. `02:00:00` for two hours). Never later than the start. Must be above 0. |
+
+Behavior: [payment confirmation spec](https://github.com/josxha/slotter/blob/main/openspec/changes/require-payment-to-confirm/specs/payment-confirmation/spec.md).
+
 ## Calendar subscription
 
 | Key | Default | Meaning |

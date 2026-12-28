@@ -105,6 +105,17 @@ public class ConfigurationTests
     }
 
     [Fact]
+    public void Payment_deadline_defaults_to_24_hours_binds_and_must_be_positive()
+    {
+        using var defaults = Build([]);
+        Assert.Equal(TimeSpan.FromHours(24), defaults.GetRequiredService<IOptions<Slotter.Payments.PaymentOptions>>().Value.Deadline);
+        using var two = Build(new() { ["Payments:Deadline"] = "02:00:00" });
+        Assert.Equal(TimeSpan.FromHours(2), two.GetRequiredService<IOptions<Slotter.Payments.PaymentOptions>>().Value.Deadline);
+        using var zero = Build(new() { ["Payments:Deadline"] = "00:00:00" });
+        Assert.Throws<OptionsValidationException>(() => zero.GetRequiredService<IOptions<Slotter.Payments.PaymentOptions>>().Value);
+    }
+
+    [Fact]
     public void Email_is_disabled_by_default()
     {
         using var sp = Build([]);

@@ -42,7 +42,7 @@ public sealed class BookingEmailTests() : BookingTestBase
 
         var mail = Assert.Single(F.Emails.Sent);
         Assert.Equal((EmailTypes.BookingConfirmation, "jdoe@example.org"), (mail.Type, mail.To.Address));
-        Assert.Equal($"Booking confirmed: {English(At(Monday, "13:00"), At(Monday, "14:30"))}", mail.Subject);
+        Assert.Equal($"Booking saved: {English(At(Monday, "13:00"), At(Monday, "14:30"))}", mail.Subject);
         Assert.Contains("Prusa MK4 (Material: PLA)", mail.TextBody);
         Assert.Contains("Total: €2.25", mail.TextBody);
         Assert.Contains("Note: <b>first</b> print", mail.TextBody);
@@ -136,20 +136,24 @@ public sealed class BookingEmailTests() : BookingTestBase
         await InitAsync();
         var laser = await CreateResourceAsync("Laser cutter");
         var ui = CultureInfo.CurrentUICulture;
+        int id;
         try
         {
             CultureInfo.CurrentUICulture = new CultureInfo("de");
-            await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
+            id = await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
         }
         finally
         {
             CultureInfo.CurrentUICulture = ui;
         }
 
+        // Reminders only for confirmed bookings.
+        Assert.True((await Bookings.SetPaidAsync(P(Assistant), id, true)).Succeeded);
+        F.Emails.Sent.RemoveAll(m => m.Type == EmailTypes.BookingConfirmed);
         F.Time.SetLocal(At(Monday, "13:00"));
         Assert.Equal(1, await Reminders.SendDueAsync());
 
-        Assert.Equal(["Buchung bestätigt: Dienstag, 5. Januar 2027, 13:00–14:00", "Erinnerung: Buchung Dienstag, 5. Januar 2027, 13:00–14:00"],
+        Assert.Equal(["Buchung gespeichert: Dienstag, 5. Januar 2027, 13:00–14:00", "Erinnerung: Buchung Dienstag, 5. Januar 2027, 13:00–14:00"],
             F.Emails.Sent.Select(m => m.Subject));
         Assert.Contains("Gesamt: 5,00 €", F.Emails.Sent[1].TextBody);
     }
@@ -158,7 +162,7 @@ public sealed class BookingEmailTests() : BookingTestBase
     public async Task Preferred_culture_of_the_recipient_wins_over_the_booking_culture()
     {
         await InitAsync();
-        var laser = await CreateResourceAsync("Laser cutter");
+        var laser = await CreateResourceAsync("Laser cutter", r => r.Price = 0m);
         await PreferAsync(Jdoe, "en");
 
         var id = await InCultureAsync("de", () => BookAsync(Assistant, Request(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser)));
@@ -166,7 +170,7 @@ public sealed class BookingEmailTests() : BookingTestBase
         Assert.Equal(1, await Reminders.SendDueAsync());
 
         Assert.Equal("de", (await LoadAsync(id))!.Culture);
-        Assert.Equal([$"Booking confirmed: {English(At(Tuesday, "13:00"), At(Tuesday, "14:00"))}",
+        Assert.Equal([$"Booking saved: {English(At(Tuesday, "13:00"), At(Tuesday, "14:00"))}",
             $"Reminder: booking {English(At(Tuesday, "13:00"), At(Tuesday, "14:00"))}"], F.Emails.Sent.Select(m => m.Subject));
         Assert.Contains("Booked by: Sam Assistant (assistant)", F.Emails.Sent[0].TextBody);
     }
@@ -175,7 +179,7 @@ public sealed class BookingEmailTests() : BookingTestBase
     public async Task Reminder_the_day_before_once()
     {
         await InitAsync();
-        var laser = await CreateResourceAsync("Laser cutter");
+        var laser = await CreateResourceAsync("Laser cutter", r => r.Price = 0m);
         await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
         F.Emails.Sent.Clear();
 
@@ -219,7 +223,7 @@ public sealed class BookingEmailTests() : BookingTestBase
     public async Task Server_was_down_at_the_reminder_time()
     {
         await InitAsync();
-        var laser = await CreateResourceAsync("Laser cutter");
+        var laser = await CreateResourceAsync("Laser cutter", r => r.Price = 0m);
         await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
 
         F.Time.SetLocal(At(Monday, "14:00"));
@@ -230,7 +234,7 @@ public sealed class BookingEmailTests() : BookingTestBase
     public async Task Reminders_due_while_email_was_disabled_are_not_sent_later()
     {
         await InitAsync();
-        var laser = await CreateResourceAsync("Laser cutter");
+        var laser = await CreateResourceAsync("Laser cutter", r => r.Price = 0m);
         await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
         F.Email.Enabled = false;
 
@@ -247,7 +251,7 @@ public sealed class BookingEmailTests() : BookingTestBase
     public async Task Start_moved_reminder_is_sent_again()
     {
         await InitAsync();
-        var laser = await CreateResourceAsync("Laser cutter");
+        var laser = await CreateResourceAsync("Laser cutter", r => r.Price = 0m);
         var id = await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
         F.Time.SetLocal(At(Monday, "13:00"));
         Assert.Equal(1, await Reminders.SendDueAsync());
@@ -278,7 +282,7 @@ public sealed class BookingEmailTests() : BookingTestBase
     public async Task Change_or_cancel_during_a_reminder_send_is_not_overwritten()
     {
         await InitAsync();
-        var laser = await CreateResourceAsync("Laser cutter", r => r.Instances = 2);
+        var laser = await CreateResourceAsync("Laser cutter", r => (r.Instances, r.Price) = (2, 0m));
         var moved = await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
         var cancelled = await BookAsync(Anna, At(Tuesday, "13:30"), At(Tuesday, "14:30"), laser);
         F.Emails.Sent.Clear();
@@ -305,7 +309,7 @@ public sealed class BookingEmailTests() : BookingTestBase
     {
         await InitAsync();
         F.Bookings.ReminderLeadMinutes = 0;
-        var laser = await CreateResourceAsync("Laser cutter");
+        var laser = await CreateResourceAsync("Laser cutter", r => r.Price = 0m);
         await BookAsync(Jdoe, At(Tuesday, "13:00"), At(Tuesday, "14:00"), laser);
         F.Time.SetLocal(At(Monday, "13:00"));
         Assert.Equal(0, await Reminders.SendDueAsync());

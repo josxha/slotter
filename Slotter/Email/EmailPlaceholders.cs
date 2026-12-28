@@ -28,11 +28,13 @@ public static class EmailPlaceholders
     public static readonly IReadOnlyList<(string Key, IReadOnlyList<string> Types)> Groups =
     [
         ("Accounts", [EmailTypes.ConfirmEmail, EmailTypes.PasswordReset, EmailTypes.PasswordResetCode, EmailTypes.Invitation, EmailTypes.RegistrationAttempt]),
-        ("Bookings", [EmailTypes.BookingConfirmation, EmailTypes.BookingReminder, EmailTypes.BookingChanged, EmailTypes.BookingCancelled]),
+        ("Bookings", [EmailTypes.BookingConfirmation, EmailTypes.BookingConfirmed, EmailTypes.BookingReminder, EmailTypes.BookingChanged, EmailTypes.BookingCancelled,
+            EmailTypes.BookingPaymentExpired]),
         ("Events", [EmailTypes.EventAssigned, EmailTypes.EventCancelled, EmailTypes.EventReminder,
             EmailTypes.EventRegistered, EmailTypes.EventRegistrationNotice, EmailTypes.EventRegistrationCancelledNotice,
             EmailTypes.EventRegistrationRemoved, EmailTypes.EventRegistrationEventCancelled, EmailTypes.WaitingListJoined,
-            EmailTypes.WaitingListPlaceFree, EmailTypes.WaitingListEnded, EmailTypes.WaitingListRemoved]),
+            EmailTypes.WaitingListPlaceFree, EmailTypes.WaitingListEnded, EmailTypes.WaitingListRemoved, EmailTypes.EventRegistrationConfirmed,
+            EmailTypes.EventRegistrationPaymentExpired]),
         ("Announcements", [EmailTypes.Announcement]),
     ];
 

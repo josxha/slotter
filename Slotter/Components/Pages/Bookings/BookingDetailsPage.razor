@@ -82,7 +82,16 @@ else
             <MudAlert Severity="Severity.Warning">
                 @(details.CancelledAutomatically
                     ? L["Booking_CancelledAutomaticallyInfo", Local(b.CancelledAt!.Value)]
-                    : L["Booking_CancelledInfo", Local(b.CancelledAt!.Value), details.CancelledBy?.Display ?? L["Booking_DeletedUser"]])
+                    : b.ExpiredUnpaid
+                        ? L["Booking_CancelledUnpaidInfo", Local(b.CancelledAt!.Value)]
+                        : L["Booking_CancelledInfo", Local(b.CancelledAt!.Value), details.CancelledBy?.Display ?? L["Booking_DeletedUser"]])
+            </MudAlert>
+        }
+        @if (b.IsAwaitingPayment && details.Payment is { } due)
+        {
+            <MudAlert Severity="Severity.Warning" data-testid="awaiting-payment">
+                @L["Payment_AwaitingUntil", Local(b.PaymentDueAt!.Value), Money(due.Open)]
+                @(" ")@(details.CanPayFromWallet ? L["Payment_HowToPay_Wallet"] : L["Payment_HowToPay_Manual"])
             </MudAlert>
         }
         @if (details.Event is { } ev)

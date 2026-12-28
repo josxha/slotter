@@ -8,6 +8,7 @@ using Slotter.Configuration;
 using Slotter.Data;
 using Slotter.Email;
 using Slotter.Localization;
+using Slotter.Payments;
 using Slotter.Resources;
 
 namespace Slotter.Events;
@@ -24,7 +25,8 @@ public sealed class RegistrationEmailSender(
     EmailTemplateRenderer renderer,
     IStringLocalizer<AppStrings> localizer,
     IOptionsMonitor<AppOptions> app,
-    IOptionsMonitor<EmailOptions> emailOptions)
+    IOptionsMonitor<EmailOptions> emailOptions,
+    LocalClock clock)
 {
     /// <summary>Confirmation to the participant and notice to the responsible user.</summary>
     public async Task SendRegisteredAsync(Event ev, EventRegistration registration, CancellationToken ct = default)
@@ -82,6 +84,15 @@ public sealed class RegistrationEmailSender(
         SendToParticipantAsync(EmailTypes.WaitingListRemoved, ev, registration,
             () => registration.CancellationReason is { } reason ? [$"{localizer["Event_Field_CancellationReason"]}: {reason}"] : [], ct);
 
+    /// <summary>To a participant whose registration awaiting payment became confirmed.</summary>
+    public Task<bool> SendConfirmedAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
+        SendToParticipantAsync(EmailTypes.EventRegistrationConfirmed, ev, registration, null, ct);
+
+    /// <summary>To a participant whose registration was cancelled because it was not paid in time.</summary>
+    public Task<bool> SendPaymentExpiredAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
+        SendToParticipantAsync(EmailTypes.EventRegistrationPaymentExpired, ev, registration,
+            () => [$"{localizer["Event_Field_CancellationReason"]}: {localizer["Payment_NotPaidInTime"].Value}"], ct);
+
     /// <summary>Reminder to the participant.</summary>
     public Task<bool> SendReminderAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
         SendToParticipantAsync(EmailTypes.EventReminder, ev, registration, null, ct);
@@ -109,6 +120,13 @@ public sealed class RegistrationEmailSender(
             if (registration.Fee is { } fee && fee > 0)
             {
                 lines.Add($"{localizer["Event_Field_Fee"]}: {CurrencyFormat.Format(fee, app.CurrentValue.Currency)}");
+            }
+
+            if (type is EmailTypes.EventRegistered && registration.IsAwaitingPayment)
+            {
+                var open = (await PaymentLedger.StateAsync(db, PaymentSubject.Registration(registration.Id), registration.Fee ?? 0m, ct)).Open;
+                lines.Add(localizer["Payment_AwaitingUntil", BookingFormat.DayTime(clock.ToLocal(registration.PaymentDueAt!.Value)),
+                    CurrencyFormat.Format(open, app.CurrentValue.Currency)]);
             }
 
             lines.AddRange(registration.Answers.Select(a => $"{a.Label}: {EventAnswerFormat.Text(a, localizer)}"));

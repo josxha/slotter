@@ -25,8 +25,9 @@ public sealed class BookingEmailSender(
     /// <param name="booking">With items, values, attributes and field values.</param>
     /// <param name="actedBy">Display name of the user who booked, changed or cancelled, if not the recipient.</param>
     /// <param name="blockedTime">The blocked time that caused a cancellation, if any.</param>
+    /// <param name="due">Deadline and open amount of a booking awaiting payment; the email then states them.</param>
     public async Task<bool> SendAsync(string type, Booking booking, ApplicationUser recipient, string? actedBy,
-        BlockedTimeCause? blockedTime = null, CancellationToken ct = default)
+        BlockedTimeCause? blockedTime = null, CancellationToken ct = default, Payments.PaymentDue? due = null)
     {
         if (!emailOptions.CurrentValue.Enabled || string.IsNullOrWhiteSpace(recipient.Email))
         {
@@ -41,7 +42,7 @@ public sealed class BookingEmailSender(
             {
                 ["RecipientName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email,
                 ["Interval"] = BookingFormat.Interval(booking.Start, booking.End),
-                ["Details"] = Details(type, booking, actedBy, blockedTime),
+                ["Details"] = Details(type, booking, actedBy, blockedTime, due),
             };
             var link = app.CurrentValue.Link($"bookings/{booking.Id.ToString(CultureInfo.InvariantCulture)}");
             message = renderer.Render(to, type, values, link);
@@ -51,7 +52,7 @@ public sealed class BookingEmailSender(
     }
 
     /// <summary>One line per field: interval, resource, total, note, attributes, acting user, blocked time.</summary>
-    private string Details(string type, Booking booking, string? actedBy, BlockedTimeCause? blockedTime)
+    private string Details(string type, Booking booking, string? actedBy, BlockedTimeCause? blockedTime, Payments.PaymentDue? due)
     {
         var lines = new List<string>
         {
@@ -69,6 +70,11 @@ public sealed class BookingEmailSender(
         if (actedBy is not null)
         {
             lines.Add($"{localizer[$"Email_{type}_ActedBy"]}: {actedBy}");
+        }
+
+        if (due is not null)
+        {
+            lines.Add(localizer["Payment_AwaitingUntil", BookingFormat.DayTime(due.Deadline), CurrencyFormat.Format(due.Open, app.CurrentValue.Currency)]);
         }
 
         if (blockedTime is not null)

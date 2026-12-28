@@ -142,12 +142,15 @@ public sealed class BookingDetailsPageTests : PageTestContext
         var id = await BookAsync(_ben, printer, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
         var page = Render(id);
         Assert.Equal("Payment not paid, €12.00 open", Payment(page));
+        // Staff without wallet offer: the hint names the manual payment.
+        Assert.Matches(@"^Awaiting payment until .+, €12\.00 open Pay it at the desk", Alert(page, "awaiting-payment"));
 
         var mark = ClickAsync(page, "Mark as paid");
         await AnswerDialogAsync("Mark as paid");
         await mark;
 
         page.WaitForAssertion(() => Assert.StartsWith("Payment paid€12.00 manual", Payment(page)));
+        Assert.Empty(page.FindAll("[data-testid='awaiting-payment']"));
         // History: the change of the payment field, from "not paid" to "paid".
         Assert.Contains(page.FindAll(".mud-typography-subtitle2"), e => e.TextContent.Trim() == "Payment");
 
@@ -189,6 +192,22 @@ public sealed class BookingDetailsPageTests : PageTestContext
         Assert.Equal("Payment not paid, €5.00 open", Payment(page));
         Assert.Empty(page.FindAll("[data-testid='booking-payment-toggle']"));
     }
+
+    [Fact]
+    public async Task Booking_not_paid_in_time_shows_the_reason()
+    {
+        var id = await BookAsync(_ben, _laser, Monday.AddDays(3).AddHours(13), Monday.AddDays(3).AddHours(14));
+        Clock.Advance(TimeSpan.FromDays(1));
+        Assert.Equal(1, await WithAsync<BookingService, int>(s => s.ExpireUnpaidAsync()));
+
+        var page = Render(id);
+
+        Assert.Contains("not paid in time", page.Find(".mud-alert-text-warning").TextContent);
+        Assert.Empty(page.FindAll("[data-testid='awaiting-payment']"));
+    }
+
+    private static string Alert(IRenderedComponent<BookingDetailsPage> page, string testId) =>
+        System.Text.RegularExpressions.Regex.Replace(page.Find($"[data-testid='{testId}']").TextContent, @"\s+", " ").Trim();
 
     private static string Payment(IRenderedComponent<BookingDetailsPage> page) =>
         System.Text.RegularExpressions.Regex.Replace(page.Find("[data-testid='booking-payment']").TextContent, @"\s+", " ").Trim();

@@ -104,6 +104,12 @@ public sealed record BookingSummary(int Id, DateTime Start, DateTime End, string
 {
     /// <summary>Open amount of a booking that is not paid.</summary>
     public decimal Open { get; init; }
+
+    /// <summary>Payment deadline (UTC) while the booking awaits payment; null otherwise.</summary>
+    public DateTime? AwaitingUntil { get; init; }
+
+    /// <summary>Cancelled by the system because it was not paid in time.</summary>
+    public bool ExpiredUnpaid { get; init; }
 }
 
 /// <summary>Current payment status of a booking; <see cref="At"/> and <see cref="By"/> are null while it was never set.</summary>
@@ -134,8 +140,10 @@ public sealed record BookingHistoryEntry(int Id, DateTime At, BookingPerson? Act
 /// <param name="Payment">Only bookings with a total above 0 and this payment status; null = all.</param>
 /// <param name="PaidViaBudget">Only bookings charged to a budget.</param>
 /// <param name="PaidFromWallet">Only bookings with a payment from the wallet that was not refunded.</param>
+/// <param name="AwaitingPayment">Only bookings awaiting payment (see <see cref="PaymentConfirmation"/>).</param>
 public sealed record BookingFilter(DateTime? From = null, DateTime? To = null, int? ResourceId = null, string? Search = null,
-    bool IncludeCancelled = false, PaymentStatus? Payment = null, bool PaidViaBudget = false, bool PaidFromWallet = false);
+    bool IncludeCancelled = false, PaymentStatus? Payment = null, bool PaidViaBudget = false, bool PaidFromWallet = false,
+    bool AwaitingPayment = false);
 
 public sealed record BookingPage(IReadOnlyList<BookingSummary> Items, int Total);
 
@@ -171,6 +179,7 @@ public sealed partial class BookingService(
     IEventRecorder events,
     IStringLocalizer<AppStrings> localizer,
     OpeningHoursService openingHours,
+    IOptionsMonitor<PaymentOptions> payments,
     ILogger<BookingService> logger)
 {
     /// <param name="Resource">Null if the requested resource does not exist.</param>
@@ -293,6 +302,7 @@ public sealed partial class BookingService(
 
             await db.SaveChangesAsync(ct);
             walletMove = await PayNewBookingAsync(db, booking, request.UseWallet, actorId, ct);
+            await SetConfirmationAsync(db, booking, ct);
             await tx.CommitAsync(ct);
         }
 
@@ -338,6 +348,7 @@ public sealed partial class BookingService(
         List<BookingFieldChange> fields;
         List<WalletMove> moves;
         PaymentSync? sync;
+        List<PaymentSubject> confirmed;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -381,6 +392,7 @@ public sealed partial class BookingService(
                 return new BookingResult([], booking.Id, plan.Warnings);
             }
 
+            AdjustConfirmation(db, booking);
             await db.SaveChangesAsync(ct);
             (moves, sync) = await ApplySettlementAsync(db, booking, paymentBefore, settlement, actorId, ct);
             if (sync is not null && !fields.Any(f => f.Field == BookingFields.Budget))
@@ -391,12 +403,14 @@ public sealed partial class BookingService(
             if (fields.Count == 0)
             {
                 await tx.CommitAsync(ct);
+                await NotifyConfirmedAsync([.. db.Confirmed], actor, actorId, ct);
                 return new BookingResult([], booking.Id, plan.Warnings);
             }
 
             db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Changed, fields));
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
+            confirmed = [.. db.Confirmed];
         }
 
         await RecordAsync(actor, EventTypes.Bookings.Changed, booking, fields.Select(f => f.Field).ToList(), ct);
@@ -411,6 +425,7 @@ public sealed partial class BookingService(
         }
 
         await NotifyAsync(EmailTypes.BookingChanged, booking, actorId, ct);
+        await NotifyConfirmedAsync(confirmed, actor, actorId, ct);
         return new BookingResult([], booking.Id, plan.Warnings);
     }
 
@@ -470,6 +485,7 @@ public sealed partial class BookingService(
 
         Booking booking;
         PaymentSync sync;
+        List<PaymentSubject> confirmed;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -507,11 +523,121 @@ public sealed partial class BookingService(
             AddPaymentHistory(db, id, actorId, sync);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
+            confirmed = [.. db.Confirmed];
         }
 
         await RecordPaymentAsync(actor, booking, sync.After.Status, ct);
+        await NotifyConfirmedAsync(confirmed, actor, actorId, ct);
         return new BookingResult([], id);
     }
+
+    /// <summary>
+    /// Confirms a booking saved for the first time if nothing is open (amount 0, budget charge, wallet covers it), otherwise sets its
+    /// payment deadline (see <see cref="PaymentConfirmation"/>). Saves.
+    /// </summary>
+    private async Task SetConfirmationAsync(ApplicationDbContext db, Booking booking, CancellationToken ct)
+    {
+        var state = booking.Total > 0 ? await PaymentLedger.StateAsync(db, PaymentSubject.Booking(booking.Id), booking.Total, ct) : PaymentState.None;
+        if (PaymentConfirmation.ConfirmedWhenSaved(booking.Total, state))
+        {
+            booking.ConfirmedAt = clock.UtcNow;
+        }
+        else
+        {
+            booking.PaymentDueAt = PaymentConfirmation.Deadline(clock.UtcNow, clock.ToUtc(booking.Start), payments.CurrentValue.Deadline);
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// After a change of an awaiting booking: confirms it when nothing is to be paid any more, otherwise moves a deadline after the new
+    /// start to the start. The caller saves.
+    /// </summary>
+    private void AdjustConfirmation(ApplicationDbContext db, Booking booking)
+    {
+        if (!booking.IsAwaitingPayment)
+        {
+            return;
+        }
+
+        if (booking.Total <= 0)
+        {
+            booking.ConfirmedAt = clock.UtcNow;
+            db.Confirmed.Add(PaymentSubject.Booking(booking.Id));
+        }
+        else if (clock.ToUtc(booking.Start) is var start && booking.PaymentDueAt > start)
+        {
+            booking.PaymentDueAt = start > clock.UtcNow ? start : clock.UtcNow;
+        }
+    }
+
+    /// <summary>
+    /// Cancels bookings still awaiting payment at their deadline, without acting user ("not paid in time"); wallet payments are refunded by
+    /// <see cref="WalletRefundInterceptor"/>. Records each cancellation and emails the user. Returns the number of cancelled bookings.
+    /// </summary>
+    public async Task<int> ExpireUnpaidAsync(CancellationToken ct = default)
+    {
+        var now = clock.UtcNow;
+        List<Booking> expired;
+        await using (var db = await dbFactory.CreateDbContextAsync(ct))
+        {
+            // Read without the write lock first; most minutes have nothing to do.
+            if (!await db.Bookings.AnyAsync(b => b.CancelledAt == null && b.ConfirmedAt == null && b.PaymentDueAt <= now, ct))
+            {
+                return 0;
+            }
+
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            expired = await db.Bookings
+                .Include(b => b.Values)
+                .Include(b => b.Attributes).Include(b => b.FieldValues)
+                .AsSplitQuery()
+                .Where(b => b.CancelledAt == null && b.ConfirmedAt == null && b.PaymentDueAt <= now)
+                .ToListAsync(ct);
+            foreach (var booking in expired)
+            {
+                booking.CancelledAt = now;
+                booking.CancelledById = null;
+                db.BookingChanges.Add(Entry(booking.Id, null, BookingChangeKind.Cancelled));
+            }
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+
+        foreach (var booking in expired)
+        {
+            await RecordAsync(null, EventTypes.Bookings.PaymentExpired, booking, null, ct);
+            await NotifyAsync(EmailTypes.BookingPaymentExpired, booking, null, ct);
+        }
+
+        return expired.Count;
+    }
+
+    /// <summary>Records "booking confirmed" and emails the user for each booking that <paramref name="confirmed"/> names.</summary>
+    private async Task NotifyConfirmedAsync(IReadOnlyCollection<PaymentSubject> confirmed, ClaimsPrincipal? actor, string? actorId, CancellationToken ct)
+    {
+        foreach (var subject in confirmed.Where(s => s.BookingId is not null).Distinct())
+        {
+            Booking? booking;
+            await using (var db = await dbFactory.CreateDbContextAsync(ct))
+            {
+                booking = await LoadAsync(db, subject.BookingId!.Value, ct);
+            }
+
+            if (booking is null)
+            {
+                continue;
+            }
+
+            await RecordConfirmedAsync(actor, booking, ct);
+            await NotifyAsync(EmailTypes.BookingConfirmed, booking, actorId, ct);
+        }
+    }
+
+    private Task RecordConfirmedAsync(ClaimsPrincipal? actor, Booking booking, CancellationToken ct) =>
+        RecordAsync(actor, EventTypes.Bookings.Confirmed, booking, null, ct);
 
     /// <summary>Records "booking payment changed" with the new status, also for charges set or removed with a budget.</summary>
     private Task RecordPaymentAsync(ClaimsPrincipal actor, Booking booking, PaymentStatus status, CancellationToken ct) =>
@@ -606,6 +732,7 @@ public sealed partial class BookingService(
                     Start = start,
                     End = end,
                     CreatedAt = clock.UtcNow,
+                    ConfirmedAt = clock.UtcNow,
                     ScheduledAt = clock.Now,
                     SendReminder = false,
                     Culture = LocalizationExtensions.SupportedCultures.Contains(culture) ? culture : LocalizationExtensions.DefaultCulture,
@@ -917,6 +1044,11 @@ public sealed partial class BookingService(
             query = query.Where(b => fromWallet.Contains(b.Id));
         }
 
+        if (filter.AwaitingPayment)
+        {
+            query = query.Where(b => b.CancelledAt == null && b.ConfirmedAt == null && b.PaymentDueAt != null);
+        }
+
         var total = await query.CountAsync(ct);
         var items = await SummariesAsync(db, query.OrderBy(b => b.Start).ThenBy(b => b.Id).Skip(skip).Take(take), ct);
         return new BookingPage(items, total);
@@ -938,6 +1070,8 @@ public sealed partial class BookingService(
                 b.Total > 0 && b.BudgetId is { } budgetId ? budgets.GetValueOrDefault(budgetId) : null)
             {
                 Open = b.Total > 0 ? PaymentRules.State(b.Total, payments.GetValueOrDefault(b.Id)).Open : 0m,
+                AwaitingUntil = b.IsAwaitingPayment ? b.PaymentDueAt : null,
+                ExpiredUnpaid = b.ExpiredUnpaid,
             })
             .ToList();
     }
@@ -1538,10 +1672,11 @@ public sealed partial class BookingService(
     /// Emails <paramref name="type"/> to the user the booking is for. Never throws except on cancellation; errors are logged, a failed send
     /// is recorded by the email service.
     /// </summary>
-    private async Task NotifyAsync(string type, Booking booking, string actorId, CancellationToken ct) =>
+    private async Task NotifyAsync(string type, Booking booking, string? actorId, CancellationToken ct) =>
         await NotifyAsync(type, booking, actorId, blockedTime: null, ct);
 
-    private async Task NotifyAsync(string type, Booking booking, string actorId, BlockedTimeCause? blockedTime, CancellationToken ct)
+    /// <param name="actorId">Null for the system.</param>
+    private async Task NotifyAsync(string type, Booking booking, string? actorId, BlockedTimeCause? blockedTime, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var recipient = booking.UserId is null ? null : await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == booking.UserId, ct);
@@ -1551,15 +1686,19 @@ public sealed partial class BookingService(
         }
 
         string? actedBy = null;
-        if (actorId != recipient.Id)
+        if (actorId is not null && actorId != recipient.Id)
         {
             actedBy = (await PeopleAsync(db, [actorId], ct)).GetValueOrDefault(actorId)?.Display;
         }
 
         Sort(booking);
+        var due = booking.IsAwaitingPayment
+            ? new PaymentDue(clock.ToLocal(booking.PaymentDueAt!.Value),
+                (await PaymentLedger.StateAsync(db, PaymentSubject.Booking(booking.Id), booking.Total, ct)).Open)
+            : null;
         try
         {
-            await emails.SendAsync(type, booking, recipient, actedBy, blockedTime, ct);
+            await emails.SendAsync(type, booking, recipient, actedBy, blockedTime, ct, due);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -1568,10 +1707,11 @@ public sealed partial class BookingService(
         }
     }
 
-    private Task RecordAsync(ClaimsPrincipal actor, string type, Booking booking, List<string>? fields, CancellationToken ct) =>
+    private Task RecordAsync(ClaimsPrincipal? actor, string type, Booking booking, List<string>? fields, CancellationToken ct) =>
         RecordAsync(actor, type, booking, fields, null, ct);
 
-    private async Task RecordAsync(ClaimsPrincipal actor, string type, Booking booking, List<string>? fields,
+    /// <param name="actor">Null for the system.</param>
+    private async Task RecordAsync(ClaimsPrincipal? actor, string type, Booking booking, List<string>? fields,
         IReadOnlyDictionary<string, string>? extra, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -1593,7 +1733,7 @@ public sealed partial class BookingService(
             details[key] = value;
         }
 
-        await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Bookings, type, EventActor.From(actor),
+        await events.RecordAsync(new EventRecord(EventLevel.Information, EventCategory.Bookings, type, actor is null ? null : EventActor.From(actor),
             new EventSubject(SubjectTypes.Booking, booking.Id.ToString(CultureInfo.InvariantCulture), booking.ResourceName),
             details), ct);
     }

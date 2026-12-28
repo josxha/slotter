@@ -36,6 +36,13 @@ public sealed class BookingListPagesTests : PageTestContext
                 r => int.Parse(Regex.Match(r.QuerySelector("a[href^='bookings/']")!.GetAttribute("href")!, @"\d+").Value),
                 r => r.QuerySelector("[data-testid='booking-payment']")!.TextContent.Trim());
 
+    /// <summary>Paid, awaiting payment with its deadline and open amount (the unpaid booking was saved without payment), free.</summary>
+    private void AssertPayments(Dictionary<int, string> column)
+    {
+        Assert.Equal(("paid", ""), (column[_paid], column[_free]));
+        Assert.Matches(@"^Awaiting payment until .+, €12\.00 open$", column[_unpaid]);
+    }
+
     [Fact]
     public async Task Own_bookings_show_the_payment_status()
     {
@@ -44,7 +51,7 @@ public sealed class BookingListPagesTests : PageTestContext
         var page = RenderPage<MyBookings>();
 
         page.WaitForAssertion(() => Assert.Equal(3, PaymentColumn(page).Count));
-        Assert.Equal(new Dictionary<int, string> { [_paid] = "paid", [_unpaid] = "not paid", [_free] = "" }, PaymentColumn(page));
+        AssertPayments(PaymentColumn(page));
     }
 
     [Fact]
@@ -52,12 +59,15 @@ public sealed class BookingListPagesTests : PageTestContext
     {
         var page = RenderPage<AllBookingsList>();
         page.WaitForAssertion(() => Assert.Equal(3, PaymentColumn(page).Count));
-        Assert.Equal(new Dictionary<int, string> { [_paid] = "paid", [_unpaid] = "not paid", [_free] = "" }, PaymentColumn(page));
+        AssertPayments(PaymentColumn(page));
 
         await SelectAsync(page, "Payment", "paid");
         page.WaitForAssertion(() => Assert.Equal([_paid], PaymentColumn(page).Keys));
 
         await SelectAsync(page, "Payment", "not paid");
+        page.WaitForAssertion(() => Assert.Equal([_unpaid], PaymentColumn(page).Keys));
+
+        await SelectAsync(page, "Payment", "Awaiting payment");
         page.WaitForAssertion(() => Assert.Equal([_unpaid], PaymentColumn(page).Keys));
 
         await SelectAsync(page, "Payment", "all");

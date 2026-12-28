@@ -29,6 +29,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     /// <summary>Set for the context of a running restore and for event log entries: their transactions pass the maintenance check of <see cref="WriteLock"/>.</summary>
     internal bool IgnoreMaintenance { get; set; }
 
+    /// <summary>
+    /// Bookings and registrations that <see cref="Payments.PaymentConfirmationInterceptor"/> confirmed in saves of this context, for the
+    /// confirmation emails the caller sends after committing.
+    /// </summary>
+    internal List<Payments.PaymentSubject> Confirmed { get; } = [];
+
     public DbSet<OpeningHoursSchedule> OpeningHoursSchedules => Set<OpeningHoursSchedule>();
 
     public DbSet<EventLogEntry> EventLogEntries => Set<EventLogEntry>();
@@ -542,6 +548,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasOne<Slotter.Budgets.Budget>().WithMany().HasForeignKey(r => r.BudgetId).OnDelete(DeleteBehavior.Restrict);
             e.Property(r => r.BudgetPurpose).HasMaxLength(Slotter.Budgets.Budget.PurposeMaxLength);
             e.HasIndex(r => r.BudgetId);
+            e.Ignore(r => r.IsAwaitingPayment);
+            e.Ignore(r => r.ExpiredUnpaid);
+            e.HasIndex(r => r.PaymentDueAt).HasFilter("\"ConfirmedAt\" IS NULL AND \"CancelledAt\" IS NULL");
         });
         builder.Entity<Slotter.Payments.Payment>(e =>
         {
@@ -593,6 +602,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Ignore(b => b.IsCancelled);
             e.Ignore(b => b.IsCompleted);
             e.Ignore(b => b.Total);
+            e.Ignore(b => b.IsAwaitingPayment);
+            e.Ignore(b => b.ExpiredUnpaid);
+            e.HasIndex(b => b.PaymentDueAt).HasFilter("\"ConfirmedAt\" IS NULL AND \"CancelledAt\" IS NULL");
         });
 
         builder.Entity<BookingValue>(e =>

@@ -46,6 +46,7 @@ public sealed partial class BookingService
         Booking booking;
         PaymentSync sync;
         decimal paid;
+        List<PaymentSubject> confirmed;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -83,6 +84,7 @@ public sealed partial class BookingService
             AddPaymentHistory(db, id, actorId, sync);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
+            confirmed = [.. db.Confirmed];
         }
 
         await WalletEvents.RecordAsync(events, dbFactory, EventActor.From(actor), [new WalletMove(booking.UserId!, WalletTransactionKind.Payment, paid)], ct);
@@ -90,6 +92,8 @@ public sealed partial class BookingService
         {
             await RecordPaymentAsync(actor, booking, sync.After.Status, ct);
         }
+
+        await NotifyConfirmedAsync(confirmed, actor, actorId, ct);
 
         return new BookingResult([], id);
     }

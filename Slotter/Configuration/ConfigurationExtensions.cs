@@ -76,6 +76,11 @@ public static class ConfigurationExtensions
             .Bind(configuration.GetSection(Slotter.Calendar.CalendarFeedOptions.SectionName))
             .ValidateOnStart();
 
+        services.AddOptions<Slotter.Payments.PaymentOptions>()
+            .Bind(configuration.GetSection(Slotter.Payments.PaymentOptions.SectionName))
+            .Validate(o => o.Deadline > TimeSpan.Zero, "Payments:Deadline must be a positive duration, e.g. 1.00:00:00 for 24 hours.")
+            .ValidateOnStart();
+
         services.AddOptions<Slotter.Legal.LegalOptions>()
             .Bind(configuration.GetSection(Slotter.Legal.LegalOptions.SectionName))
             .ValidateOnStart();

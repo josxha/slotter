@@ -27,6 +27,8 @@ public static class EmailTypes
     public const string BookingReminder = "BookingReminder";
     public const string BookingChanged = "BookingChanged";
     public const string BookingCancelled = "BookingCancelled";
+    public const string BookingConfirmed = "BookingConfirmed";
+    public const string BookingPaymentExpired = "BookingPaymentExpired";
     public const string EventAssigned = "EventAssigned";
     public const string EventCancelled = "EventCancelled";
     public const string EventRegistered = "EventRegistered";
@@ -35,6 +37,8 @@ public static class EmailTypes
     public const string EventRegistrationRemoved = "EventRegistrationRemoved";
     public const string EventRegistrationEventCancelled = "EventRegistrationEventCancelled";
     public const string EventReminder = "EventReminder";
+    public const string EventRegistrationConfirmed = "EventRegistrationConfirmed";
+    public const string EventRegistrationPaymentExpired = "EventRegistrationPaymentExpired";
     public const string WaitingListJoined = "WaitingListJoined";
     public const string WaitingListPlaceFree = "WaitingListPlaceFree";
     public const string WaitingListEnded = "WaitingListEnded";

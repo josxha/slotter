@@ -69,6 +69,10 @@ public static class EventTypes
         public const string EventTemplateDeleted = "EventTemplateDeleted";
         public const string RegistrationCreated = "RegistrationCreated";
         public const string RegistrationCancelled = "RegistrationCancelled";
+        public const string RegistrationConfirmed = "RegistrationConfirmed";
+
+        /// <summary>Cancelled by the system because the registration was not paid by its deadline.</summary>
+        public const string RegistrationPaymentExpired = "RegistrationPaymentExpired";
         public const string ParticipantCompleted = "ParticipantCompleted";
         public const string WaitingListJoined = "WaitingListJoined";
         public const string WaitingListLeft = "WaitingListLeft";
@@ -88,6 +92,10 @@ public static class EventTypes
         public const string Cancelled = "Cancelled";
         public const string Completed = "Completed";
         public const string PaymentChanged = "PaymentChanged";
+        public const string Confirmed = "Confirmed";
+
+        /// <summary>Cancelled by the system because the booking was not paid by its deadline.</summary>
+        public const string PaymentExpired = "PaymentExpired";
     }
 
     public static class System

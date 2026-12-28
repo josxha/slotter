@@ -2255,12 +2255,12 @@ Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.</value>
     <value>Nein</value>
   </data>
   <data name="Email_BookingConfirmation_Subject" xml:space="preserve">
-    <value>Buchung bestätigt: {Interval}</value>
+    <value>Buchung gespeichert: {Interval}</value>
   </data>
   <data name="Email_BookingConfirmation_Body" xml:space="preserve">
     <value>Hallo {RecipientName},
 
-deine Buchung ist bestätigt.
+deine Buchung ist gespeichert.
 
 {Details}</value>
   </data>
@@ -7136,5 +7136,120 @@ für diese Veranstaltung ist ein Platz frei geworden. Du kannst dich auf der Ver
   </data>
   <data name="Event_Resources_WaitingListRegistered" xml:space="preserve">
     <value>{UserName} hat sich angemeldet und die Warteliste der Veranstaltung {Subject} ({Interval}) verlassen</value>
+  </data>
+  <data name="Payment_NotPaidInTime" xml:space="preserve">
+    <value>nicht rechtzeitig bezahlt</value>
+  </data>
+  <data name="Payment_AwaitingUntil" xml:space="preserve">
+    <value>Zahlung ausstehend bis {0}, {1} offen</value>
+  </data>
+  <data name="Payment_AwaitingShort" xml:space="preserve">
+    <value>Zahlung ausstehend bis {0}</value>
+  </data>
+  <data name="Payment_HowToPay_Wallet" xml:space="preserve">
+    <value>Bezahle aus deinem Wallet oder vor Ort vor Ablauf der Frist; sonst wird storniert.</value>
+  </data>
+  <data name="Payment_HowToPay_Manual" xml:space="preserve">
+    <value>Bezahle vor Ort vor Ablauf der Frist; sonst wird storniert.</value>
+  </data>
+  <data name="Payment_ExpiredUnpaid" xml:space="preserve">
+    <value>storniert, nicht rechtzeitig bezahlt</value>
+  </data>
+  <data name="Payment_Filter_Awaiting" xml:space="preserve">
+    <value>Zahlung ausstehend</value>
+  </data>
+  <data name="Email_BookingConfirmed_Subject" xml:space="preserve">
+    <value>Buchung bestätigt: {Interval}</value>
+  </data>
+  <data name="Email_BookingConfirmed_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+deine Buchung ist bezahlt und bestätigt.
+
+{Details}</value>
+  </data>
+  <data name="Email_BookingConfirmed_Action" xml:space="preserve">
+    <value>Buchung anzeigen</value>
+  </data>
+  <data name="Email_BookingConfirmed_ActedBy" xml:space="preserve">
+    <value>Zahlung erfasst von</value>
+  </data>
+  <data name="EmailType_BookingConfirmed" xml:space="preserve">
+    <value>Buchung bezahlt</value>
+  </data>
+  <data name="EmailType_BookingConfirmed_Description" xml:space="preserve">
+    <value>Wird gesendet, wenn eine Buchung mit ausstehender Zahlung bezahlt und damit bestätigt ist.</value>
+  </data>
+  <data name="Email_BookingPaymentExpired_Subject" xml:space="preserve">
+    <value>Buchung storniert, nicht rechtzeitig bezahlt: {Interval}</value>
+  </data>
+  <data name="Email_BookingPaymentExpired_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+deine Buchung wurde storniert, weil sie nicht bis zur Frist bezahlt wurde. Zahlungen aus deinem Wallet wurden erstattet.
+
+{Details}</value>
+  </data>
+  <data name="Email_BookingPaymentExpired_Action" xml:space="preserve">
+    <value>Buchung anzeigen</value>
+  </data>
+  <data name="EmailType_BookingPaymentExpired" xml:space="preserve">
+    <value>Buchung nicht rechtzeitig bezahlt</value>
+  </data>
+  <data name="EmailType_BookingPaymentExpired_Description" xml:space="preserve">
+    <value>Wird gesendet, wenn eine Buchung storniert wird, weil sie nicht bis zur Frist bezahlt wurde.</value>
+  </data>
+  <data name="Email_EventRegistrationConfirmed_Subject" xml:space="preserve">
+    <value>Anmeldung bestätigt: {EventName}</value>
+  </data>
+  <data name="Email_EventRegistrationConfirmed_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+deine Anmeldung ist bezahlt und bestätigt.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventRegistrationConfirmed_Action" xml:space="preserve">
+    <value>Veranstaltung anzeigen</value>
+  </data>
+  <data name="EmailType_EventRegistrationConfirmed" xml:space="preserve">
+    <value>Anmeldung bezahlt</value>
+  </data>
+  <data name="EmailType_EventRegistrationConfirmed_Description" xml:space="preserve">
+    <value>Wird an Teilnehmende gesendet, wenn eine Anmeldung mit ausstehender Zahlung bezahlt und damit bestätigt ist.</value>
+  </data>
+  <data name="Email_EventRegistrationPaymentExpired_Subject" xml:space="preserve">
+    <value>Anmeldung storniert, nicht rechtzeitig bezahlt: {EventName}</value>
+  </data>
+  <data name="Email_EventRegistrationPaymentExpired_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+deine Anmeldung wurde storniert, weil die Gebühr nicht bis zur Frist bezahlt wurde. Zahlungen aus deinem Wallet wurden erstattet.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventRegistrationPaymentExpired_Action" xml:space="preserve">
+    <value>Veranstaltung anzeigen</value>
+  </data>
+  <data name="EmailType_EventRegistrationPaymentExpired" xml:space="preserve">
+    <value>Anmeldung nicht rechtzeitig bezahlt</value>
+  </data>
+  <data name="EmailType_EventRegistrationPaymentExpired_Description" xml:space="preserve">
+    <value>Wird an Teilnehmende gesendet, deren Anmeldung storniert wird, weil die Gebühr nicht bis zur Frist bezahlt wurde.</value>
+  </data>
+  <data name="Event_Bookings_Confirmed" xml:space="preserve">
+    <value>Die Buchung von {Subject} für {UserName} ({Interval}) wurde bezahlt und bestätigt.</value>
+  </data>
+  <data name="Event_Bookings_PaymentExpired" xml:space="preserve">
+    <value>Die Buchung von {Subject} für {UserName} ({Interval}) wurde storniert, weil sie nicht rechtzeitig bezahlt wurde.</value>
+  </data>
+  <data name="Event_Resources_RegistrationConfirmed" xml:space="preserve">
+    <value>Die Anmeldung von {UserName} für die Veranstaltung {Subject} ({Interval}) wurde bezahlt und bestätigt.</value>
+  </data>
+  <data name="Event_Resources_RegistrationPaymentExpired" xml:space="preserve">
+    <value>Die Anmeldung von {UserName} für die Veranstaltung {Subject} ({Interval}) wurde storniert, weil sie nicht rechtzeitig bezahlt wurde.</value>
+  </data>
+  <data name="Booking_CancelledUnpaidInfo" xml:space="preserve">
+    <value>Automatisch storniert am {0}: nicht rechtzeitig bezahlt.</value>
   </data>
 </root>

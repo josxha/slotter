@@ -5,6 +5,7 @@ namespace Slotter.Events;
 
 /// <summary>
 /// Every minute: cancels events below their minimum number of participants at the deadline (see <see cref="EventService.CancelBelowMinimumAsync"/>),
+/// cancels bookings and registrations not paid by their deadline (see <see cref="Slotter.Bookings.BookingService.ExpireUnpaidAsync"/>),
 /// ends the waiting-list entries of events that have started and notifies waiting users of free places
 /// (see <see cref="EventRegistrationService.ProcessAsync"/>).
 /// </summary>
@@ -28,6 +29,18 @@ public sealed class WaitingListService(IServiceScopeFactory scopeFactory, TimePr
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogError(ex, "Checking minimum numbers of participants failed.");
+            }
+
+            try
+            {
+                // Before the waiting lists, so places of expired registrations are announced in the same run.
+                await using var scope = scopeFactory.CreateAsyncScope();
+                await scope.ServiceProvider.GetRequiredService<Slotter.Bookings.BookingService>().ExpireUnpaidAsync(stoppingToken);
+                await scope.ServiceProvider.GetRequiredService<EventRegistrationService>().ExpireUnpaidAsync(stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Cancelling unpaid bookings and registrations failed.");
             }
 
             try
