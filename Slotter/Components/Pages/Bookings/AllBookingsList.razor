@@ -24,6 +24,7 @@
             <MudSelectItem T="string" Value="@nameof(PaymentStatus.Paid)">@L["Booking_Payment_Paid"]</MudSelectItem>
             <MudSelectItem T="string" Value="@nameof(PaymentStatus.NotPaid)">@L["Booking_Payment_NotPaid"]</MudSelectItem>
             <MudSelectItem T="string" Value="@ViaBudget">@L["AllBookings_PaymentViaBudget"]</MudSelectItem>
+            <MudSelectItem T="string" Value="@FromWallet">@L["AllBookings_PaymentFromWallet"]</MudSelectItem>
         </MudSelect>
     </div>
     <MudSwitch T="bool" Value="showCancelled" ValueChanged="CancelledChanged" Color="Color.Primary" Label="@L["MyBookings_ShowCancelled"]"/>
@@ -61,7 +62,7 @@
         </MudTd>
         <MudTd DataLabel="@L["Booking_BookedBy"]">@(context.BookedBy?.Display ?? L["Booking_DeletedUser"])</MudTd>
         <MudTd DataLabel="@L["Booking_Field_Total"]" Style="text-align:right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>
-        <MudTd DataLabel="@L["Booking_Payment"]" data-testid="booking-payment">@(context.Payment is { } status ? PaymentText.Status(status, context.PaidVia, L) : "")</MudTd>
+        <MudTd DataLabel="@L["Booking_Payment"]" data-testid="booking-payment">@PaymentText.Summary(context, App.Value.Currency, L)</MudTd>
         <MudTd>
             @if (context.Cancelled)
             {
@@ -91,11 +92,13 @@
     private bool showCancelled;
     private const string All = "";
     private const string ViaBudget = "budget";
+    private const string FromWallet = "wallet";
     private string payment = All;
 
     private string PaymentFilterText(string? value) => value switch
     {
         ViaBudget => L["AllBookings_PaymentViaBudget"],
+        FromWallet => L["AllBookings_PaymentFromWallet"],
         nameof(PaymentStatus.Paid) or nameof(PaymentStatus.NotPaid) => L[$"Booking_Payment_{value}"],
         _ => L["AllBookings_PaymentAll"],
     };
@@ -110,7 +113,7 @@
 
     private async Task<TableData<BookingSummary>> LoadAsync(TableState state, CancellationToken ct)
     {
-        var page = await Service.GetAllAsync((await AuthState).User, new BookingFilter(from, to, resourceId, search, showCancelled, PaymentStatusFilter, payment == ViaBudget),
+        var page = await Service.GetAllAsync((await AuthState).User, new BookingFilter(from, to, resourceId, search, showCancelled, PaymentStatusFilter, payment == ViaBudget, payment == FromWallet),
             state.Page * PageSize, PageSize, ct);
         return new TableData<BookingSummary> { Items = page?.Items ?? [], TotalItems = page?.Total ?? 0 };
     }

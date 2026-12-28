@@ -931,6 +931,65 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         Assert.Equal(userName, payment.By!.UserName);
     }
 
+    [Given(@"^the wallet of ""(\w+)"" has balance (\d+\.\d\d)$")]
+    public async Task WalletBalance(string userName, decimal balance)
+    {
+        await UserAsync(userName);
+        await driver.CreditWalletAsync(userName, balance);
+    }
+
+    [When(@"^""(\w+)"" books with total (\d+\.\d\d) and uses the wallet balance$")]
+    public async Task BooksWithWallet(string userName, decimal total)
+    {
+        await UserAsync(userName);
+        await ResourceAsync("Laser cutter", r => r.Price = total);
+        var request = new BookingRequest(driver.User(userName).Id, service.At("13:00", 1), service.At("14:00", 1), driver.Resource("Laser cutter"), [], null,
+            UseWallet: true);
+        var result = await driver.WithAsync<BookingService, BookingResult>(s => s.CreateAsync(driver.Principal(userName), request));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+        _booking = result.Id;
+    }
+
+    [Given(@"^""(\w+)"" has a booking with total (\d+\.\d\d) and ""(\w+)"" holds ""Book for others""$")]
+    public async Task BookingAndStaff(string userName, decimal total, string staff)
+    {
+        await BookingWithTotalAsync(userName, total);
+        await driver.CreateUserAsync(staff, [Permissions.BookForOthers, Permissions.ViewBookings], act: false);
+    }
+
+    [Given(@"^""(\w+)"" has a booking with total (\d+\.\d\d) with (\d+\.\d\d) from the wallet$")]
+    public async Task BookingPartlyFromWallet(string userName, decimal total, decimal wallet)
+    {
+        await WalletBalance(userName, wallet);
+        await BooksWithWallet(userName, total);
+        await driver.CreateUserAsync("assistant", [Permissions.BookForOthers, Permissions.ViewBookings], act: false);
+    }
+
+    [When(@"^""(\w+)"" marks it as paid$")]
+    public Task MarksPaidPlain(string userName) => MarksPaidWithDetails(userName, null);
+
+    [When(@"^""(\w+)"" marks it as paid with payment details ""([^""]+)""$")]
+    public async Task MarksPaidWithDetails(string userName, string? details) =>
+        _payment = await driver.WithAsync<BookingService, BookingResult>(s =>
+            s.SetPaidAsync(driver.Principal(userName), _booking!.Value, true, details: string.IsNullOrEmpty(details) ? null : details));
+
+    [Then(@"^the booking shows ""paid"" and the payment details ""([^""]+)""$")]
+    public async Task ShowsDetails(string details)
+    {
+        Assert.True(_payment!.Succeeded, string.Join(", ", _payment.Problems));
+        var payment = (await DetailsAsync(_booking!.Value)).Payment!;
+        Assert.Equal((Slotter.Payments.PaymentStatus.Paid, details), (payment.Status, payment.Details));
+    }
+
+    [Then(@"^the booking is ""(paid|not paid)"" with (\d+\.\d\d) from the wallet and (\d+\.\d\d) (manual|open)$")]
+    public async Task PaymentParts(string status, decimal wallet, decimal rest, string kind)
+    {
+        var payment = (await DetailsAsync(_booking!.Value)).Payment!;
+        Assert.Equal(status == "paid" ? Slotter.Payments.PaymentStatus.Paid : Slotter.Payments.PaymentStatus.NotPaid, payment.Status);
+        Assert.Equal(wallet, payment.Wallet);
+        Assert.Equal(rest, kind == "manual" ? payment.Manual : payment.Open);
+    }
+
     [Then(@"^the change is rejected and the booking stays ""not paid""$")]
     public async Task PaymentRejected()
     {

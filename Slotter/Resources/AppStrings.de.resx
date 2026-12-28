@@ -5758,7 +5758,7 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
     <value>Zahlung</value>
   </data>
   <data name="Payment_Self" xml:space="preserve">
-    <value>Selbst zahlen</value>
+    <value>Manuell</value>
   </data>
   <data name="Payment_Purpose" xml:space="preserve">
     <value>Verwendung</value>
@@ -6671,5 +6671,212 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="Res_Form_MemberAdded" xml:space="preserve">
     <value>Mitglied „{0}“ hinzugefügt.</value>
+  </data>
+  <data name="Permission_ManageWallets" xml:space="preserve">
+    <value>Wallets verwalten</value>
+  </data>
+  <data name="Permission_ManageWallets_Description" xml:space="preserve">
+    <value>Alle Wallets ansehen, Guthaben gutschreiben und abbuchen und manuelle Zahlungen stornierter Posten aufs Wallet erstatten.</value>
+  </data>
+  <data name="PermissionCategory_Wallets" xml:space="preserve">
+    <value>Wallets</value>
+  </data>
+  <data name="EventCategory_Wallets" xml:space="preserve">
+    <value>Wallets</value>
+  </data>
+  <data name="EventDetail_Amount" xml:space="preserve">
+    <value>Betrag</value>
+  </data>
+  <data name="Event_Wallets_Credited" xml:space="preserve">
+    <value>{Actor} hat dem Wallet von {Subject} {Amount} gutgeschrieben.</value>
+  </data>
+  <data name="Event_Wallets_Debited" xml:space="preserve">
+    <value>{Actor} hat vom Wallet von {Subject} {Amount} abgebucht.</value>
+  </data>
+  <data name="Event_Wallets_Payment" xml:space="preserve">
+    <value>{Actor} hat {Amount} aus dem Wallet von {Subject} bezahlt.</value>
+  </data>
+  <data name="Event_Wallets_Refund" xml:space="preserve">
+    <value>{Amount} wurde auf das Wallet von {Subject} erstattet.</value>
+  </data>
+  <data name="Nav_Wallet" xml:space="preserve">
+    <value>Wallet</value>
+  </data>
+  <data name="Nav_Wallets" xml:space="preserve">
+    <value>Wallets</value>
+  </data>
+  <data name="Backups_Section_Wallets" xml:space="preserve">
+    <value>Wallets</value>
+  </data>
+  <data name="Wallet_Title" xml:space="preserve">
+    <value>Wallet</value>
+  </data>
+  <data name="Wallet_Of" xml:space="preserve">
+    <value>Wallet von {0}</value>
+  </data>
+  <data name="Wallet_Balance" xml:space="preserve">
+    <value>Guthaben: {0}</value>
+  </data>
+  <data name="Wallet_NoTransactions" xml:space="preserve">
+    <value>Noch keine Buchungen.</value>
+  </data>
+  <data name="Wallet_Field_At" xml:space="preserve">
+    <value>Zeit</value>
+  </data>
+  <data name="Wallet_Field_Kind" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="Wallet_Field_Amount" xml:space="preserve">
+    <value>Betrag</value>
+  </data>
+  <data name="Wallet_Field_Reason" xml:space="preserve">
+    <value>Grund</value>
+  </data>
+  <data name="Wallet_Field_By" xml:space="preserve">
+    <value>Durch</value>
+  </data>
+  <data name="Wallet_Field_User" xml:space="preserve">
+    <value>Benutzer</value>
+  </data>
+  <data name="Wallet_Field_Email" xml:space="preserve">
+    <value>E-Mail</value>
+  </data>
+  <data name="Wallet_Field_Balance" xml:space="preserve">
+    <value>Guthaben</value>
+  </data>
+  <data name="Wallet_Kind_Credit" xml:space="preserve">
+    <value>Gutschrift</value>
+  </data>
+  <data name="Wallet_Kind_Debit" xml:space="preserve">
+    <value>Abbuchung</value>
+  </data>
+  <data name="Wallet_Kind_Payment" xml:space="preserve">
+    <value>Zahlung</value>
+  </data>
+  <data name="Wallet_Kind_Refund" xml:space="preserve">
+    <value>Erstattung</value>
+  </data>
+  <data name="Wallet_Booking" xml:space="preserve">
+    <value>Buchung {0}</value>
+  </data>
+  <data name="Wallet_List_Title" xml:space="preserve">
+    <value>Wallets</value>
+  </data>
+  <data name="Wallet_List_Help" xml:space="preserve">
+    <value>Zeigt Benutzer mit Guthaben. Über die Suche findest du alle.</value>
+  </data>
+  <data name="Wallet_List_Empty" xml:space="preserve">
+    <value>Keine Wallets gefunden.</value>
+  </data>
+  <data name="Wallet_Credit" xml:space="preserve">
+    <value>Gutschreiben</value>
+  </data>
+  <data name="Wallet_Debit" xml:space="preserve">
+    <value>Abbuchen</value>
+  </data>
+  <data name="Wallet_Credited" xml:space="preserve">
+    <value>Betrag gutgeschrieben.</value>
+  </data>
+  <data name="Wallet_Debited" xml:space="preserve">
+    <value>Betrag abgebucht.</value>
+  </data>
+  <data name="Wallet_Problem_NotFound" xml:space="preserve">
+    <value>Wallet nicht gefunden.</value>
+  </data>
+  <data name="Wallet_Problem_NotAllowed" xml:space="preserve">
+    <value>Du darfst dieses Wallet nicht ändern.</value>
+  </data>
+  <data name="Wallet_Problem_AmountInvalid" xml:space="preserve">
+    <value>Gib einen Betrag über 0 mit höchstens 2 Nachkommastellen ein.</value>
+  </data>
+  <data name="Wallet_Problem_ReasonRequired" xml:space="preserve">
+    <value>Gib einen Grund ein.</value>
+  </data>
+  <data name="Wallet_Problem_ReasonTooLong" xml:space="preserve">
+    <value>Der Grund darf höchstens 200 Zeichen haben.</value>
+  </data>
+  <data name="Wallet_Problem_BalanceTooLow" xml:space="preserve">
+    <value>Wallet: Guthaben zu gering (Guthaben {0})</value>
+  </data>
+  <data name="Booking_Problem_WalletBalanceTooLow" xml:space="preserve">
+    <value>Wallet: Guthaben zu gering (Guthaben {Amount})</value>
+  </data>
+  <data name="Booking_Problem_AlreadyPaid" xml:space="preserve">
+    <value>Diese Buchung ist bereits bezahlt.</value>
+  </data>
+  <data name="Booking_Problem_NotCancelled" xml:space="preserve">
+    <value>Nur stornierte Buchungen können erstattet werden.</value>
+  </data>
+  <data name="Booking_Problem_NothingToRefund" xml:space="preserve">
+    <value>Es gibt keine manuellen Zahlungen zum Erstatten.</value>
+  </data>
+  <data name="Booking_Problem_PaymentDetailsTooLong" xml:space="preserve">
+    <value>Die Zahlungsdetails dürfen höchstens 200 Zeichen haben.</value>
+  </data>
+  <data name="Registration_Problem_Wallet" xml:space="preserve">
+    <value>Wallet: Guthaben zu gering.</value>
+  </data>
+  <data name="Registration_Problem_AlreadyPaid" xml:space="preserve">
+    <value>Die Gebühr ist bereits bezahlt.</value>
+  </data>
+  <data name="Registration_Problem_NotCancelled" xml:space="preserve">
+    <value>Nur stornierte Anmeldungen können erstattet werden.</value>
+  </data>
+  <data name="Registration_Problem_NothingToRefund" xml:space="preserve">
+    <value>Es gibt keine manuellen Zahlungen zum Erstatten.</value>
+  </data>
+  <data name="Registration_Problem_PaymentDetailsTooLong" xml:space="preserve">
+    <value>Die Zahlungsdetails dürfen höchstens 200 Zeichen haben.</value>
+  </data>
+  <data name="Payment_UseWallet" xml:space="preserve">
+    <value>Wallet-Guthaben nutzen ({0})</value>
+  </data>
+  <data name="Payment_WalletSplit" xml:space="preserve">
+    <value>{0} aus dem Wallet, {1} zu zahlen</value>
+  </data>
+  <data name="Payment_WalletCovers" xml:space="preserve">
+    <value>{0} aus dem Wallet</value>
+  </data>
+  <data name="Payment_FromWallet" xml:space="preserve">
+    <value>{0} aus dem Wallet</value>
+  </data>
+  <data name="Payment_Manual" xml:space="preserve">
+    <value>{0} manuell</value>
+  </data>
+  <data name="Payment_NotPaidOpen" xml:space="preserve">
+    <value>nicht bezahlt, {0} offen</value>
+  </data>
+  <data name="Payment_RefundedToWallet" xml:space="preserve">
+    <value>{0} aufs Wallet erstattet</value>
+  </data>
+  <data name="Payment_PayFromWallet" xml:space="preserve">
+    <value>Aus dem Wallet zahlen ({0})</value>
+  </data>
+  <data name="Payment_RefundToWallet" xml:space="preserve">
+    <value>Aufs Wallet erstatten</value>
+  </data>
+  <data name="Payment_RefundToWallet_Confirm" xml:space="preserve">
+    <value>Die manuellen Zahlungen von {0} aufs Wallet erstatten? Das geht nur einmal.</value>
+  </data>
+  <data name="Payment_MarkPaid_Amount" xml:space="preserve">
+    <value>Erfasst {0} als auf einem nicht erfassten Weg bezahlt.</value>
+  </data>
+  <data name="Payment_Details" xml:space="preserve">
+    <value>Zahlungsdetails</value>
+  </data>
+  <data name="Payment_Details_Help" xml:space="preserve">
+    <value>Optional, z. B. eine Belegnummer oder Transaktions-ID.</value>
+  </data>
+  <data name="Payment_History_Wallet" xml:space="preserve">
+    <value>Aus dem Wallet</value>
+  </data>
+  <data name="Payment_History_Manual" xml:space="preserve">
+    <value>Manuelle Zahlung</value>
+  </data>
+  <data name="AllBookings_PaymentFromWallet" xml:space="preserve">
+    <value>aus dem Wallet bezahlt</value>
+  </data>
+  <data name="User_Delete_WalletBalance" xml:space="preserve">
+    <value>Das Wallet-Guthaben von {0} geht verloren.</value>
   </data>
 </root>

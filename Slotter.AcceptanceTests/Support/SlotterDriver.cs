@@ -925,6 +925,15 @@ public sealed class SlotterDriver
         return await action(scope.ServiceProvider.GetRequiredService<T>());
     }
 
+    /// <summary>Credits <paramref name="amount"/> to the wallet of <paramref name="userName"/> as the administrator.</summary>
+    public async Task CreditWalletAsync(string userName, decimal amount)
+    {
+        var admin = await AdminAsync();
+        var result = await WithAsync<Slotter.Wallets.WalletService, Slotter.Wallets.WalletResult>(s =>
+            s.CreditAsync(admin, User(userName).Id, amount, "Cash top-up"));
+        Check(result.Succeeded, $"credit wallet of {userName}");
+    }
+
     /// <summary>A new database context of the app; the caller disposes it.</summary>
     public Task<ApplicationDbContext> DbAsync() =>
         Server.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();

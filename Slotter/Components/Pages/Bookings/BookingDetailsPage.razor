@@ -29,9 +29,31 @@
         @if (details is { CanSetPayment: true, Payment: { } current })
         {
             var paid = current.Status == Slotter.Payments.PaymentStatus.Paid;
-            <MudButton OnClick="() => SetPaidAsync(!paid)" Variant="Variant.Outlined" data-testid="booking-payment-toggle"
-                       StartIcon="@(paid ? Icons.Material.Filled.MoneyOff : Icons.Material.Filled.Paid)">
-                @(paid ? L["Booking_Payment_MarkNotPaid"] : L["Booking_Payment_MarkPaid"])
+            @if (!paid)
+            {
+                <MudButton OnClick="MarkPaidAsync" Variant="Variant.Outlined" data-testid="booking-payment-toggle" StartIcon="@Icons.Material.Filled.Paid">
+                    @L["Booking_Payment_MarkPaid"]
+                </MudButton>
+            }
+            else if (current.Manual > 0)
+            {
+                <MudButton OnClick="() => SetPaidAsync(false)" Variant="Variant.Outlined" data-testid="booking-payment-toggle"
+                           StartIcon="@Icons.Material.Filled.MoneyOff">
+                    @L["Booking_Payment_MarkNotPaid"]
+                </MudButton>
+            }
+        }
+        @if (details.CanPayFromWallet)
+        {
+            <MudButton OnClick="PayFromWalletAsync" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.AccountBalanceWallet"
+                       data-testid="pay-from-wallet">
+                @L["Payment_PayFromWallet", Money(Math.Min(details.WalletBalance, details.Payment?.Open ?? 0m))]
+            </MudButton>
+        }
+        @if (details.CanRefundToWallet)
+        {
+            <MudButton OnClick="RefundToWalletAsync" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Undo" data-testid="refund-to-wallet">
+                @L["Payment_RefundToWallet"]
             </MudButton>
         }
         @if (details.CanCancel)
@@ -105,9 +127,11 @@ else
                     <tr data-testid="booking-payment">
                         <th>@L["Booking_Payment"]</th>
                         <td>
-                            @Slotter.Components.Pages.Bookings.PaymentText.Status(payment.Status, payment.Budget, L)@if (payment.At is { } at)
+                            <PaymentLines State="@(new Slotter.Payments.PaymentState(payment.Status, payment.Wallet, payment.Manual, payment.Open))"
+                                          Budget="@payment.Budget" Details="@payment.Details" Refunded="payment.Refunded"/>
+                            @if (payment.At is { } at)
                             {
-                                @($" · {payment.By?.Display ?? L["Booking_DeletedUser"]} · {Local(at)}")
+                                <div class="mud-text-secondary">@($"{payment.By?.Display ?? L["Booking_DeletedUser"]} · {Local(at)}")</div>
                             }
                         </td>
                     </tr>
@@ -311,9 +335,41 @@ else
         }
     }
 
-    private async Task SetPaidAsync(bool paid)
+    private async Task MarkPaidAsync()
     {
-        var result = await Service.SetPaidAsync((await AuthState).User, Id, paid);
+        var dialog = await DialogService.ShowAsync<MarkPaidDialog>(L["Booking_Payment_MarkPaid"],
+            new DialogParameters<MarkPaidDialog> { { d => d.Amount, details?.Payment?.Open ?? 0m } },
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false, Data: var data })
+        {
+            await SetPaidAsync(true, data as string);
+        }
+    }
+
+    private async Task PayFromWalletAsync() => await ShowAsync(await Service.PayFromWalletAsync((await AuthState).User, Id));
+
+    private async Task RefundToWalletAsync()
+    {
+        var manual = details?.Payment?.Manual ?? 0m;
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["Payment_RefundToWallet"], L["Payment_RefundToWallet_Confirm", Money(manual)],
+            yesText: L["Payment_RefundToWallet"], cancelText: L["Res_Cancel"]);
+        if (confirmed == true)
+        {
+            await ShowAsync(await Service.RefundToWalletAsync((await AuthState).User, Id));
+        }
+    }
+
+    private async Task ShowAsync(BookingResult result)
+    {
+        Status.Show(StatusMessages.PageArea, result.Succeeded
+            ? []
+            : [StatusMessage.Error(string.Join(" ", result.Problems.Select(p => BookingProblemText.Format(L, p))))]);
+        await LoadAsync();
+    }
+
+    private async Task SetPaidAsync(bool paid, string? paymentDetails = null)
+    {
+        var result = await Service.SetPaidAsync((await AuthState).User, Id, paid, details: paymentDetails);
         // A mark without message still replaces older messages: it is a new action.
         Status.Show(StatusMessages.PageArea, result.Succeeded
             ? []

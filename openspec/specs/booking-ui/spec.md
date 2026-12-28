@@ -324,7 +324,7 @@ For holders of "Ignore buffer times", "Ignore minimum duration" or "Ignore booki
 - **THEN** the details step shows the warning "can be booked at most 7 days ahead"
 
 ### Requirement: Payment status on booking pages
-The details page and the views "My bookings" and "All bookings" SHALL show the payment status of bookings that have one, with the budget for "paid via <budget>". The details page SHALL offer "Mark as paid" or "Mark as not paid" to holders of "Book for others" for bookings not charged to a budget. "All bookings" SHALL filter by payment status: all, paid, not paid, paid via a budget.
+The details page and the views "My bookings" and "All bookings" SHALL show the payment status, with the budget for "paid via <budget>" and the open amount for "not paid". The details page SHALL list the payments with source and amount and offer "Mark as paid" (with "Payment details") or "Mark as not paid" to holders of "Book for others" for bookings not charged to a budget. "All bookings" SHALL filter by: all, paid, not paid, paid via a budget, paid from the wallet.
 
 #### Scenario: Filter not paid
 - **GIVEN** "desk" holds "View bookings"; one booking with total 12.00 is paid and one is not
@@ -340,6 +340,11 @@ The details page and the views "My bookings" and "All bookings" SHALL show the p
 - **GIVEN** "desk" holds "View bookings"; one booking is charged to "Drone prototype" and one is not paid
 - **WHEN** "desk" filters "All bookings" by "paid via a budget"
 - **THEN** only the charged booking is listed with "paid via Drone prototype"
+
+#### Scenario: Open amount after the wallet
+- **GIVEN** "desk" holds "View bookings"; one booking with total 12.00 has 8.00 from the wallet and one is paid
+- **WHEN** "desk" filters "All bookings" by "not paid"
+- **THEN** only the first booking is listed with 4.00 open
 
 ### Requirement: Booking ID and interval in lists
 The view "All bookings" SHALL show the ID of each booking; "My bookings" SHALL NOT show it. The booking details page SHALL show the ID to every user who may open it. The text search of "All bookings" SHALL also find a booking by its ID. Both views SHALL show each interval as date, start time and end time in the short format of the UI language, e.g. "14.01.2030 09:00–11:00" in German, and with the end date if the booking ends on a later day, e.g. "14.01.2030 09:00 – 15.01.2030 11:00".
@@ -445,7 +450,7 @@ If the duration step is a whole number of days, the page SHALL ask for the durat
 - **THEN** the page asks for the duration in days
 
 ### Requirement: Payment choice on the booking page
-If the total is above 0 and the user the booking is for may charge at least one budget for its time (see budgets, "Who may charge a budget"), the details step SHALL ask for the required "Payment", without a preselected choice: "Pay yourself" or one of these budgets with its remaining amount. With a budget chosen, it SHALL ask for "Purpose" (see budgets, "Purpose of a charge"). Without such a budget, the field SHALL NOT be shown and the user pays themselves.
+If the total is above 0 and the user the booking is for may charge at least one budget for its time, the details step SHALL ask for the required "Payment", without a preselected choice: "Manual" (paid outside Slotter) or one of these budgets with its remaining amount. With a budget chosen, it SHALL ask for "Purpose" (see budgets, "Purpose of a charge"). Without such a budget the payment is manual without asking. "Use wallet balance" applies to manual payment only (see "Use wallet balance").
 
 #### Scenario: Charge a booking
 - **GIVEN** "jdoe" is a member of "Drone prototype" with 400.00 remaining and "Laser cutter" costs 12.00 for the chosen time
@@ -454,7 +459,7 @@ If the total is above 0 and the user the booking is for may charge at least one 
 
 #### Scenario: Pay yourself
 - **GIVEN** "jdoe" is a member of "Drone prototype"
-- **WHEN** "jdoe" chooses "Pay yourself" in "Payment" for a booking with total 12.00 and saves
+- **WHEN** "jdoe" chooses "Manual" in "Payment" for a booking with total 12.00 and saves
 - **THEN** the details page of the booking shows "not paid"
 
 #### Scenario: No budget available
@@ -471,11 +476,11 @@ A budget whose remaining amount is below the booking's total and that may not be
 - **THEN** "Payment" lists "Drone prototype" with "no budget left" and it cannot be chosen
 
 ### Requirement: Budget in the staff edit form
-`/bookings/{id}/edit` SHALL offer "Payment" ("Pay yourself" and the budgets the booking's user may charge for its time, plus the current budget) and "Purpose", so that staff can set, change or remove the charge. The live check SHALL include the budget.
+`/bookings/{id}/edit` SHALL offer "Payment" ("Manual" and the budgets the booking's user may charge for its time, plus the current budget), "Purpose" and "Use wallet balance" with the balance of the booking's user, so that staff can set, change or remove the charge or the payment from the wallet. The live check SHALL include the budget.
 
 #### Scenario: Remove a charge
 - **GIVEN** a booking of "jdoe" charged to "Drone prototype"
-- **WHEN** "assistant" chooses "Pay yourself" in "Payment" in the edit form and saves
+- **WHEN** "assistant" chooses "Manual" in "Payment" in the edit form and saves
 - **THEN** the booking is no longer charged and shows "not paid"
 
 ### Requirement: Start times within the booking horizon
@@ -506,3 +511,29 @@ For a selected set, the booking page SHALL show the blocks of its members that o
 - **GIVEN** the set "Prusa MK4" with the members "Prusa MK4 Left" and "Prusa MK4 Right" and a block of "Prusa MK4 Right" Monday 08:00–18:00 with reason "Broken nozzle"
 - **WHEN** "jdoe" selects "Prusa MK4"
 - **THEN** the page shows "Prusa MK4 Right blocked Monday 08:00–18:00: Broken nozzle" and Monday is selectable
+
+### Requirement: Use wallet balance
+If the total is above 0, the payment is manual and the wallet balance of the user the booking is for is above 0, the details step SHALL offer "Use wallet balance (<balance>)", off by default. When on, it SHALL show the amount paid from the wallet and the rest left for manual payment, e.g. "8.00 from wallet, 4.00 to pay". With a budget chosen it SHALL NOT be shown.
+
+#### Scenario: Wallet covers the total
+- **GIVEN** "jdoe" belongs to no budget, the wallet of "jdoe" has balance 20.00 and "Laser cutter" costs 12.00 for the chosen time
+- **WHEN** "jdoe" turns on "Use wallet balance" and saves
+- **THEN** the details page of the booking shows "paid" and a payment of 12.00 from the wallet
+
+#### Scenario: Balance below the total
+- **GIVEN** the wallet of "jdoe" has balance 8.00
+- **WHEN** "jdoe" turns on "Use wallet balance" for a booking with total 12.00
+- **THEN** the details step shows "8.00 from wallet, 4.00 to pay"
+
+#### Scenario: Not with a budget
+- **GIVEN** "jdoe" is a member of "Drone prototype" and the wallet of "jdoe" has balance 20.00
+- **WHEN** "jdoe" chooses "Drone prototype" in "Payment"
+- **THEN** "Use wallet balance" is not shown
+
+### Requirement: Pay a booking later from the wallet
+The details page of a booking that is not cancelled, "not paid" and not charged to a budget SHALL offer "Pay from wallet" with the amount it pays to the user it is for, if the wallet balance is above 0. Holders of "Manage wallets" SHALL get "Refund to wallet" on cancelled bookings with manual payments (see wallets, "Refund of manual payments"), with confirmation.
+
+#### Scenario: Pay from the details page
+- **GIVEN** "jdoe" has a booking with total 12.00 that is "not paid" and the wallet has balance 20.00
+- **WHEN** "jdoe" opens the booking's details page and selects "Pay from wallet"
+- **THEN** the details page shows "paid" and a payment of 12.00 from the wallet

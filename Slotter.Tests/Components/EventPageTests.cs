@@ -147,8 +147,13 @@ public sealed class EventPageTests : PageTestContext
         var page = Render(id);
         page.WaitForAssertion(() => Assert.Contains("ben", page.Find("[data-testid='participants']").TextContent));
 
-        await page.InvokeAsync(() => page.Find("input[data-testid='paid']").ChangeAsync(new() { Value = true }));
-        await EventuallyAsync(() => DbAsync(db => db.Payments.AnyAsync(p => p.EventRegistrationId != null && p.Status == Slotter.Payments.PaymentStatus.Paid)));
+        var paid = page.InvokeAsync(() => page.Find("input[data-testid='paid']").ChangeAsync(new() { Value = true }));
+        Dialogs!.WaitForElement("[data-testid='payment-details']");
+        await FillAsync(Dialogs, "Payment details", "Card 7731");
+        await AnswerDialogAsync("Mark as paid");
+        await paid;
+        await EventuallyAsync(() => DbAsync(db => db.Payments.AnyAsync(p => p.EventRegistrationId != null && p.Status == Slotter.Payments.PaymentStatus.Paid
+            && p.Details == "Card 7731")));
 
         var remove = page.InvokeAsync(() => page.Find("button[data-testid='remove']").ClickAsync(new()));
         Dialogs!.WaitForAssertion(() => Assert.NotNull(Dialogs.Find("[data-testid='remove-reason'] textarea, textarea[data-testid='remove-reason']")));

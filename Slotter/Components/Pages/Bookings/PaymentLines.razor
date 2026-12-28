@@ -1,0 +1,37 @@
+@using Slotter.Payments
+@inject IOptions<AppOptions> App
+
+@* Payments of a booking or registration (spec booking-ui, "Payment status on booking pages"): status with the open amount, then each
+   payment with source and amount, and what went back to the wallet. *@
+<span data-testid="payment-status">@StatusText</span>
+@if (State.Wallet > 0)
+{
+    <div data-testid="payment-wallet">@L["Payment_FromWallet", Money(State.Wallet)]</div>
+}
+@if (State.Manual > 0)
+{
+    <div data-testid="payment-manual">@L["Payment_Manual", Money(State.Manual)]@(Details is not null ? $" · {Details}" : "")</div>
+}
+@if (Refunded > 0)
+{
+    <div data-testid="payment-refunded">@L["Payment_RefundedToWallet", Money(Refunded)]</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public PaymentState State { get; set; } = PaymentState.None;
+
+    /// <summary>Name of the budget of a charged item.</summary>
+    [Parameter] public string? Budget { get; set; }
+
+    /// <summary>Payment details of the manual payment; null for viewers who may not see them.</summary>
+    [Parameter] public string? Details { get; set; }
+
+    [Parameter] public decimal Refunded { get; set; }
+
+    private string StatusText =>
+        State.Status == PaymentStatus.NotPaid && State.Open > 0
+            ? L["Payment_NotPaidOpen", Money(State.Open)]
+            : PaymentText.Status(State.Status, Budget, L);
+
+    private string Money(decimal amount) => CurrencyFormat.Format(amount, App.Value.Currency);
+}

@@ -88,6 +88,9 @@ public static class Permissions
     /// <summary>Set "may be overdrawn" on a budget. Guards no page; checked by the budget service.</summary>
     public const string AllowBudgetOverdrafts = "AllowBudgetOverdrafts";
 
+    /// <summary>View every wallet, credit and debit it, refund manual payments to it. Guards <c>/wallets</c>; checked by the wallet service.</summary>
+    public const string ManageWallets = "ManageWallets";
+
     /// <summary>Policy (not a permission) for <c>/budgets/new</c>: <see cref="CreateBudgets"/> or <see cref="ManageBudgets"/>.</summary>
     public const string CreateOrManageBudgets = "CreateOrManageBudgets";
 
@@ -103,7 +106,7 @@ public static class Permissions
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, IgnoreBookingHorizon, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageWiki, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics, CreateBudgets, ManageBudgets, AllowBudgetOverdrafts, ViewAsRoles, ViewAsUsers];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, IgnoreBookingHorizon, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageWiki, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics, CreateBudgets, ManageBudgets, AllowBudgetOverdrafts, ManageWallets, ViewAsRoles, ViewAsUsers];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -118,6 +121,7 @@ public static class Permissions
         ("Bookings", [BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, IgnoreBookingHorizon]),
         ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageEventTemplates, ManageOpeningHours, ViewStatistics]),
         ("Budgets", [CreateBudgets, ManageBudgets, AllowBudgetOverdrafts]),
+        ("Wallets", [ManageWallets]),
         ("UsersAndRoles", [ManageUsers, ManageRoles, ManageRoleMembers, ViewAsRoles, ViewAsUsers]),
         ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageWiki, ManageEmailTemplates, ManageBackups, RestoreBackups]),
     ];

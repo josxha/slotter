@@ -1,0 +1,65 @@
+@page "/wallets/{UserId}"
+@attribute [Authorize(Policy = Permissions.ManageWallets)]
+@inject WalletService Service
+@inject IDialogService Dialogs
+@inject StatusMessages Status
+
+<AppPageTitle Title="@L["Wallet_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-grow-1">
+        <MudIconButton Href="wallets" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Book_Back"]"/>
+        <MudText Typo="Typo.h4" Class="break-words">@(wallet is null ? L["Wallet_Title"] : L["Wallet_Of", wallet.User.Display])</MudText>
+    </MudStack>
+    @if (wallet is not null)
+    {
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => ChangeAsync(true)"
+                   data-testid="wallet-credit">@L["Wallet_Credit"]</MudButton>
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Remove" OnClick="() => ChangeAsync(false)"
+                   data-testid="wallet-debit">@L["Wallet_Debit"]</MudButton>
+    }
+</MudStack>
+<StatusArea/>
+
+@if (wallet is null)
+{
+    @if (loaded)
+    {
+        <MudAlert Severity="Severity.Error">@L["Wallet_Problem_NotFound"]</MudAlert>
+    }
+}
+else
+{
+    <MudStack Spacing="4">
+        <WalletTransactionList Wallet="wallet" ShowActor="true"/>
+    </MudStack>
+}
+
+@code {
+    [Parameter] public string UserId { get; set; } = "";
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private WalletView? wallet;
+    private bool loaded;
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        wallet = await Service.GetAsync((await AuthState).User, UserId);
+        loaded = true;
+    }
+
+    private async Task ChangeAsync(bool credit)
+    {
+        var dialog = await Dialogs.ShowAsync<WalletChangeDialog>(credit ? L["Wallet_Credit"] : L["Wallet_Debit"],
+            new DialogParameters<WalletChangeDialog> { { d => d.UserId, UserId }, { d => d.Credit, credit }, { d => d.Actor, (await AuthState).User } },
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false })
+        {
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(credit ? L["Wallet_Credited"] : L["Wallet_Debited"]));
+            await LoadAsync();
+        }
+    }
+}

@@ -157,7 +157,7 @@ After the start of an event a user with "Manage events" SHALL mark registered pa
 - **THEN** the change is rejected with "event has not started"
 
 ### Requirement: Payment mark
-For registrations with a fee above 0, a user with "Manage events" SHALL mark the fee as paid or not paid, with time and acting user, unless it is charged to a budget; a charged registration SHALL be "paid via <budget>" (see budgets). The system SHALL NOT collect payments.
+For registrations with a fee above 0, a user with "Manage events" SHALL mark the open amount as paid manually (with optional payment details, see bookings, "Manual payment") or as not paid, with time and acting user, unless it is charged to a budget; a charged registration SHALL be "paid via <budget>" (see budgets). Payments from the wallet SHALL count as for bookings (see wallets). The system SHALL NOT collect payments.
 
 #### Scenario: Paid at the desk
 - **GIVEN** "jdoe" registered for a workshop with fee 20.00
@@ -168,6 +168,11 @@ For registrations with a fee above 0, a user with "Manage events" SHALL mark the
 - **GIVEN** "jdoe" registered for a workshop with fee 20.00 charged to "Drone prototype"
 - **WHEN** "assistant" tries to mark the fee as paid
 - **THEN** the change is rejected and the participant list shows "paid via Drone prototype"
+
+#### Scenario: Rest of a fee after the wallet
+- **GIVEN** "jdoe" registered for a workshop with fee 20.00 with 15.00 from the wallet
+- **WHEN** "assistant" marks the fee as paid with payment details "Card 7731"
+- **THEN** the participant list shows "jdoe" as paid with 15.00 from the wallet and 5.00 manual
 
 ### Requirement: Viewing an event
 A signed-in user SHALL view an event if they hold "Manage events", are responsible for it, are or were registered or on its waiting list, or may register for it apart from places and start. Everyone who may view the event SHALL see the number of free places; only holders of "Manage events" SHALL see who is registered. Others SHALL get "not found".

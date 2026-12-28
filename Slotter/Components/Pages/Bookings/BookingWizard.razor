@@ -182,7 +182,8 @@
                     </div>
                     <div class="mt-2">
                         <PaymentChoice Budgets="paymentBudgets" @bind-Choice="paymentChoice" @bind-Purpose="purpose" OnChanged="RefreshAsync"
-                                       ChoiceError="@PaymentError()" PurposeError="@PaymentText.FieldError(check, BookingFields.BudgetPurpose, submitted, L)"/>
+                                       ChoiceError="@PaymentError()" PurposeError="@PaymentText.FieldError(check, BookingFields.BudgetPurpose, submitted, L)"
+                                       Total="@(check?.Total ?? 0m)" WalletBalance="walletBalance" @bind-UseWallet="useWallet"/>
                     </div>
                     @foreach (var message in GeneralMessages())
                     {
@@ -249,6 +250,8 @@
     private List<PaymentBudget> paymentBudgets = [];
     private string? paymentChoice;
     private string? purpose;
+    private bool useWallet;
+    private decimal walletBalance;
     private bool saving;
 
     private bool HasSelection => selection.SlotCandidates().Count > 0;
@@ -669,7 +672,7 @@
         start is { } s && DurationMinutes is { } minutes && selection.Input() is { } input
             ? new BookingRequest(userId, s, s.AddMinutes(minutes), input.Resource.Id, input.ValueIds(), note, attributes,
                 Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder, fields,
-                PaymentChoice.BudgetIdOf(paymentChoice), purpose)
+                PaymentChoice.BudgetIdOf(paymentChoice), purpose, UseWallet: useWallet && walletBalance > 0 && PaymentChoice.BudgetIdOf(paymentChoice) is null)
             : null;
 
     /// <summary>Booking fields of the chosen resource (for "any" of a group the chosen one).</summary>
@@ -682,6 +685,7 @@
     {
         var user = (await AuthState).User;
         var userId = ForUserId ?? user.UserId();
+        walletBalance = await Service.GetWalletBalanceAsync(userId);
         var request = BuildRequest(userId);
         check = request is not null ? await Service.CheckAsync(user, request) : null;
         paymentBudgets = check is not null && request is not null ? await Service.GetPaymentBudgetsAsync(userId, request.Start, request.End, check.Total) : [];

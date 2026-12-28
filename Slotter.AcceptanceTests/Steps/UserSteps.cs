@@ -205,6 +205,26 @@ public sealed class UserSteps(SlotterDriver driver)
         return dialog;
     }
 
+    [Given(@"^the wallet of ""(\w+)"" has balance (\d+\.\d\d)$")]
+    public async Task WalletBalance(string userName, string balance)
+    {
+        await AccountAsync(userName);
+        await driver.CreditWalletAsync(userName, decimal.Parse(balance, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [When(@"^the user deletes ""(\w+)""$")]
+    public async Task OpensDelete(string userName) => _dialog = await OpenDeleteDialogAsync(userName);
+
+    [Then(@"^the dialog says that the wallet balance of (\d+\.\d\d) will be lost$")]
+    public async Task WalletBalanceLost(string balance)
+    {
+        var amount = decimal.Parse(balance, System.Globalization.CultureInfo.InvariantCulture);
+        await Expect(_dialog!.GetByTestId("wallet-balance-lost"))
+            .ToHaveTextAsync(driver.Text("User_Delete_WalletBalance", Slotter.Configuration.CurrencyFormat.Format(amount, "EUR")));
+    }
+
+    private ILocator? _dialog;
+
     [Then(@"^the page offers no ""New user""$")]
     public async Task NoNewUser()
     {

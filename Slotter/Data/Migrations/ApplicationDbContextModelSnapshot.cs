@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228082359_ResourceSets";
+    public override string LastMigrationId => "20261228142140_AddWallets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -339,7 +339,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Announcements,EmailTemplates,Wiki",
+                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Wallets,Announcements,EmailTemplates,Wiki",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false
@@ -2072,8 +2072,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ById")
                     .HasColumnType("text");
 
+                b.Property<string>("Details")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
                 b.Property<int?>("EventRegistrationId")
                     .HasColumnType("integer");
+
+                b.Property<decimal?>("ManualAmount")
+                    .HasPrecision(11, 2)
+                    .HasColumnType("numeric(11,2)");
 
                 b.Property<string>("Provider")
                     .HasMaxLength(64)
@@ -2083,6 +2091,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
+
+                b.Property<decimal?>("WalletAmount")
+                    .HasPrecision(11, 2)
+                    .HasColumnType("numeric(11,2)");
 
                 b.HasKey("Id");
 
@@ -2117,6 +2129,62 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "Key");
 
                 b.ToTable("UserAttributeValues");
+            });
+
+        modelBuilder.Entity("Slotter.Wallets.WalletTransaction", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(11, 2)
+                    .HasColumnType("numeric(11,2)");
+
+                b.Property<DateTime>("At")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("BookingId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ById")
+                    .HasColumnType("text");
+
+                b.Property<int?>("EventRegistrationId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<bool>("OfManualPayment")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BookingId");
+
+                b.HasIndex("ById");
+
+                b.HasIndex("EventRegistrationId");
+
+                b.HasIndex("UserId", "Id");
+
+                b.ToTable("WalletTransactions", t =>
+                    {
+                        t.HasCheckConstraint("CK_WalletTransactions_Amount", "\"Amount\" > 0");
+                    });
             });
 
         modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>
@@ -3004,6 +3072,30 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>
             {
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Wallets.WalletTransaction", b =>
+            {
+                b.HasOne("Slotter.Bookings.Booking", null)
+                    .WithMany()
+                    .HasForeignKey("BookingId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("ById")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Events.EventRegistration", null)
+                    .WithMany()
+                    .HasForeignKey("EventRegistrationId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
