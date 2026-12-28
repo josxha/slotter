@@ -178,6 +178,12 @@ public sealed class PaymentConfirmationServiceTests : BookingTestBase
         Assert.True(summary.ExpiredUnpaid);
         Assert.Null(summary.AwaitingUntil);
         Assert.Equal(0, await Bookings.ExpireUnpaidAsync());
+
+        // The history names no deleted user, and a late payment is rejected instead of being recorded on the cancelled booking.
+        var details = (await Bookings.GetAsync(P(Assistant), id))!;
+        Assert.True(Assert.Single(details.History, h => h.Kind == BookingChangeKind.Cancelled).Automatic);
+        Assert.False(details.CanSetPayment);
+        Assert.Equal(BookingProblemCode.Cancelled, Assert.Single((await Bookings.SetPaidAsync(P(Assistant), id, true)).Problems).Code);
     }
 
     [Fact]
@@ -279,5 +285,11 @@ public sealed class PaymentConfirmationServiceTests : BookingTestBase
         Assert.Equal(EmailTypes.EventRegistrationPaymentExpired, Assert.Single(F.Emails.Sent, m => m.To.Address == "jdoe@example.org").Type);
         Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.RegistrationPaymentExpired);
         Assert.Equal(0, await _registrations.ExpireUnpaidAsync());
+
+        var participant = (await _registrations.GetPageAsync(Admin, ev))!.Participants.Single();
+        Assert.Equal("not paid in time", participant.CancellationReason);
+        Assert.Equal("not paid in time", (await _registrations.GetMineAsync(P(Jdoe), true)).Single().CancellationReason);
+        Assert.Equal(RegistrationProblemCode.NotRegistered,
+            Assert.Single((await _registrations.SetPaidAsync(Admin, participant.RegistrationId, true)).Problems).Code);
     }
 }

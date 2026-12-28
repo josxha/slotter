@@ -318,7 +318,7 @@ public sealed class EventRegistrationService(
 
         var now = clock.Now;
         var automaticReason = ev.CancelledAutomatically ? EventFormat.CancellationReason(null, true, localizer) : null;
-        var participants = user.CanManageEvents ? await ParticipantsAsync(db, ev, automaticReason, ct) : [];
+        var participants = user.CanManageEvents ? await ParticipantsAsync(db, ev, automaticReason, localizer["Payment_NotPaidInTime"].Value, ct) : [];
         var waiting = await db.EventRegistrations.CountAsync(r => r.EventId == id && r.Status == EventRegistrationStatus.Waiting, ct);
         // Shown until the deadline; afterwards the event is either cancelled or takes place.
         var minimumShown = ev is { Status: EventStatus.Scheduled, MinimumParticipants: not null, MinimumLead: { } lead }
@@ -965,6 +965,12 @@ public sealed class EventRegistrationService(
                 return RegistrationProblemCode.ChargedToBudget;
             }
 
+            // Expired unpaid: the place may be taken again; a late payment must not be recorded silently.
+            if (paid && registration.ExpiredUnpaid)
+            {
+                return RegistrationProblemCode.NotRegistered;
+            }
+
             return registration.Fee is > 0 ? null : RegistrationProblemCode.NoFee;
         }, null, null, ct, async (db, registration, actorId) =>
         {
@@ -1178,13 +1184,16 @@ public sealed class EventRegistrationService(
                 Automatic = r.Event.CancelledAutomatically && r.CancellationReason == null && r.CancelledById == null
                             && r.CancelledAt == r.Event.CancelledAt,
                 AwaitingUntil = r.Status == EventRegistrationStatus.Registered && r.ConfirmedAt == null ? r.PaymentDueAt : null,
+                Expired = r.Status == EventRegistrationStatus.Cancelled && r.CancelledById == null && r.ConfirmedAt == null
+                          && r.PaymentDueAt != null && r.CancelledAt >= r.PaymentDueAt,
                 Closed = r.Status == EventRegistrationStatus.WaitingEnded && r.CancelledById == null && r.CancellationReason == null
                          && r.Event.Status != EventStatus.Cancelled,
             })
             .ToListAsync(ct);
         return list.Select(x => x.Item with
             {
-                CancellationReason = x.Automatic ? EventFormat.CancellationReason(null, true, localizer) : x.Item.CancellationReason,
+                CancellationReason = x.Automatic ? EventFormat.CancellationReason(null, true, localizer)
+                    : x.Item.CancellationReason ?? (x.Expired ? localizer["Payment_NotPaidInTime"].Value : null),
                 RegistrationClosed = x.Closed,
                 AwaitingUntil = x.AwaitingUntil,
             })
@@ -1335,7 +1344,9 @@ public sealed class EventRegistrationService(
         && registration.CancelledAt is not null && registration.CancelledAt == ev.CancelledAt;
 
     /// <param name="automaticReason">Shown for registrations ended by an automatic cancellation of the event; null if it was not cancelled so.</param>
-    private static async Task<List<Participant>> ParticipantsAsync(ApplicationDbContext db, Event ev, string? automaticReason, CancellationToken ct)
+    /// <param name="notPaidInTime">Shown for registrations cancelled because the fee was not paid by the deadline.</param>
+    private static async Task<List<Participant>> ParticipantsAsync(ApplicationDbContext db, Event ev, string? automaticReason, string notPaidInTime,
+        CancellationToken ct)
     {
         var list = await db.EventRegistrations.AsNoTracking().Where(r => r.EventId == ev.Id).OrderBy(r => r.RegisteredAt).ToListAsync(ct);
         var registrationIds = list.Select(r => r.Id).ToList();
@@ -1363,7 +1374,7 @@ public sealed class EventRegistrationService(
                 var u = r.UserId is { } userId && users.TryGetValue(userId, out var found) ? found : default;
                 return new Participant(r.Id, u.Person, u.Email, r.RegisteredAt,
                     r.Status, r.CancelledAt, r.CancelledById is { } c && users.TryGetValue(c, out var cu) ? cu.Person : null,
-                    r.CancellationReason ?? (EndedByAutomaticCancellation(ev, r) ? automaticReason : null), r.Fee, paid.TryGetValue(r.Id, out var paidAt) ? paidAt : null, r.CompletedAt, r.Answers)
+                    r.CancellationReason ?? (EndedByAutomaticCancellation(ev, r) ? automaticReason : r.ExpiredUnpaid ? notPaidInTime : null), r.Fee, paid.TryGetValue(r.Id, out var paidAt) ? paidAt : null, r.CompletedAt, r.Answers)
                 {
                     Budget = r.BudgetId is { } budgetId ? budgets.GetValueOrDefault(budgetId) : null,
                     Purpose = r.BudgetPurpose,

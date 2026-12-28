@@ -22,18 +22,7 @@ public sealed class WaitingListService(IServiceScopeFactory scopeFactory, TimePr
         {
             try
             {
-                await using var scope = scopeFactory.CreateAsyncScope();
-                // First, so events cancelled for too few participants end their waiting lists in the same run.
-                await scope.ServiceProvider.GetRequiredService<EventService>().CancelBelowMinimumAsync(stoppingToken);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                logger.LogError(ex, "Checking minimum numbers of participants failed.");
-            }
-
-            try
-            {
-                // Before the waiting lists, so places of expired registrations are announced in the same run.
+                // First: expired registrations must not count toward the minimum, and places they free are announced in the same run.
                 await using var scope = scopeFactory.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<Slotter.Bookings.BookingService>().ExpireUnpaidAsync(stoppingToken);
                 await scope.ServiceProvider.GetRequiredService<EventRegistrationService>().ExpireUnpaidAsync(stoppingToken);
@@ -41,6 +30,17 @@ public sealed class WaitingListService(IServiceScopeFactory scopeFactory, TimePr
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogError(ex, "Cancelling unpaid bookings and registrations failed.");
+            }
+
+            try
+            {
+                await using var scope = scopeFactory.CreateAsyncScope();
+                // Before the waiting lists, so events cancelled for too few participants end their waiting lists in the same run.
+                await scope.ServiceProvider.GetRequiredService<EventService>().CancelBelowMinimumAsync(stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Checking minimum numbers of participants failed.");
             }
 
             try

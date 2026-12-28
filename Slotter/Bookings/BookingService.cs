@@ -400,17 +400,21 @@ public sealed partial class BookingService(
                 fields.AddRange(sync.Changes);
             }
 
-            if (fields.Count == 0)
+            if (fields.Count > 0)
             {
-                await tx.CommitAsync(ct);
-                await NotifyConfirmedAsync([.. db.Confirmed], actor, actorId, ct);
-                return new BookingResult([], booking.Id, plan.Warnings);
+                db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Changed, fields));
+                await db.SaveChangesAsync(ct);
             }
 
-            db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Changed, fields));
-            await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             confirmed = [.. db.Confirmed];
+        }
+
+        if (fields.Count == 0)
+        {
+            // Only the settlement changed (e.g. the wallet paid the rest): no change event or email, but a confirmation counts.
+            await NotifyConfirmedAsync(confirmed, actor, actorId, ct);
+            return new BookingResult([], booking.Id, plan.Warnings);
         }
 
         await RecordAsync(actor, EventTypes.Bookings.Changed, booking, fields.Select(f => f.Field).ToList(), ct);
@@ -508,6 +512,12 @@ public sealed partial class BookingService(
             if (loaded.BudgetId is not null)
             {
                 return BookingResult.Fail(BookingProblemCode.ChargedToBudget);
+            }
+
+            // Expired unpaid: the instance may be booked again; a late payment must not be recorded silently.
+            if (paid && loaded.ExpiredUnpaid)
+            {
+                return BookingResult.Fail(BookingProblemCode.Cancelled);
             }
 
             booking = loaded;
@@ -921,7 +931,7 @@ public sealed partial class BookingService(
                 && booking.UserId is not null,
             booking.EventId is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadline) : null,
             history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields,
-                automatic && c.ActorId is null && c.Kind == BookingChangeKind.Cancelled)).ToList(),
+                (automatic || booking.ExpiredUnpaid) && c.ActorId is null && c.Kind == BookingChangeKind.Cancelled)).ToList(),
             link,
             await CompletionAsync(db, who, booking, userOf, ct),
             booking.Total > 0 || refunded > 0
@@ -929,7 +939,7 @@ public sealed partial class BookingService(
                     booking.BudgetId is { } budgetId ? (await BudgetCharges.NamesAsync(db, [budgetId], ct)).GetValueOrDefault(budgetId) : null,
                     state.Wallet, state.Manual, state.Open, who.IsStaff ? payment?.Details : null, refunded)
                 : null,
-            booking.Total > 0 && who.IsStaff && booking.BudgetId is null,
+            booking.Total > 0 && who.IsStaff && booking.BudgetId is null && !booking.ExpiredUnpaid,
             automatic)
         {
             WalletBalance = balance,
