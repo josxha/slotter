@@ -26,7 +26,7 @@ The attempt limit counts the attempts since the last pass. A quiz cannot be dele
 
 ## Take a quiz
 
-The quiz page shows the number of questions, the pass mark, your pass and how long it counts, the attempts left and your earlier attempts. **Start quiz** draws the questions; all of them are on one page and your answers are saved while you answer, so you can leave and continue later with the same questions. **Submit** asks for confirmation and names unanswered questions.
+The quiz page shows the number of questions, the pass mark, your pass and how long it counts, your attempts out of the limit, for example 2/3, and your earlier attempts. **Start quiz** draws the questions; all of them are on one page and your answers are saved while you answer, so you can leave and continue later with the same questions. **Submit** asks for confirmation and names unanswered questions.
 
 The result shows your score, the pass mark, passed or failed and which questions were correct or wrong with your answers. It does not show the correct answers. When you opened the quiz from an event, the result leads back to the event.
 

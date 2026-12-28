@@ -20,6 +20,7 @@ public sealed class QuizAttemptRulesTests
         Assert.Equal(1, QuizAttemptRules.AttemptsLeft(3, attempts));
         Assert.Null(QuizAttemptRules.AttemptsLeft(null, attempts));
         Assert.Equal(0, QuizAttemptRules.AttemptsLeft(1, attempts));
+        Assert.Equal([1, 2, 1, 1, 2], QuizAttemptRules.Numbers([false, true, true, false, false]));
     }
 
     [Fact]

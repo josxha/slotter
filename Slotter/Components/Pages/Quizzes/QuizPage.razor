@@ -53,9 +53,9 @@ else if (info is not null)
                                 : info.Pass.Until is { } until ? L["Quiz_State_PassedUntil", Local(until)] : L["Quiz_State_Passed"])
                         </td>
                     </tr>
-                    @if (info.AttemptsLeft is { } left)
+                    @if (info.AttemptLimit is { } limit)
                     {
-                        <tr><th>@L["Quiz_Field_AttemptsLeft"]</th><td data-testid="attempts-left">@left</td></tr>
+                        <tr><th>@L["Quiz_Field_Attempts"]</th><td data-testid="attempt-count">@($"{Math.Min(info.AttemptsUsed, limit)}/{limit}")</td></tr>
                     }
                 </tbody>
             </MudSimpleTable>
@@ -70,10 +70,6 @@ else if (info is not null)
             {
                 <MudAlert Severity="Severity.Info" Dense="true" data-testid="start-problem">@L["Quiz_StartProblem_Wait", Local(next)]</MudAlert>
             }
-            else
-            {
-                <MudAlert Severity="Severity.Info" Dense="true" data-testid="start-problem">@L["Quiz_StartProblem_NoAttemptsLeft"]</MudAlert>
-            }
         </MudPaper>
 
         @if (info.Attempts.Count > 0)
@@ -81,11 +77,12 @@ else if (info is not null)
             <MudPaper Class="pa-4" Outlined="true">
                 <MudText Typo="Typo.h6" Class="mb-2">@L["Quiz_YourAttempts"]</MudText>
                 <MudSimpleTable Dense="true" Elevation="0" data-testid="own-attempts">
-                    <thead><tr><th>@L["Quiz_Field_Submitted"]</th><th>@L["Quiz_Field_Score"]</th><th>@L["Quiz_Field_Result"]</th></tr></thead>
+                    <thead><tr><th>@L["Quiz_Field_Attempt"]</th><th>@L["Quiz_Field_Submitted"]</th><th>@L["Quiz_Field_Score"]</th><th>@L["Quiz_Field_Result"]</th></tr></thead>
                     <tbody>
                         @foreach (var attempt in info.Attempts)
                         {
                             <tr>
+                                <td data-testid="attempt-number">@(info.AttemptLimit is { } max ? $"{attempt.Number}/{max}" : $"{attempt.Number}")</td>
                                 <td><MudLink Href="@AttemptLink(attempt.Id)">@Local(attempt.SubmittedAt)</MudLink></td>
                                 <td>@QuizText.Percent(attempt.Score)</td>
                                 <td>@(attempt.Passed ? L["Quiz_Passed"] : L["Quiz_Failed"])</td>

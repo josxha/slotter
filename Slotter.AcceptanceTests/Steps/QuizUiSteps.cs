@@ -239,12 +239,21 @@ public sealed class QuizUiSteps(SlotterDriver driver, NavigationSteps navigation
         await OpenAsync(userName, QuizPath(name));
     }
 
-    [Then(@"^""no attempts left"" is shown instead of ""Start quiz""$")]
-    public async Task NoAttemptsLeft()
+    [Then(@"^the attempts show ""([^""]+)"" and ""Start quiz"" is not offered$")]
+    public async Task AttemptCount(string count)
     {
         var page = await driver.PageAsync();
-        await Expect(page.GetByTestId("start-problem")).ToHaveTextAsync(driver.Text("Quiz_StartProblem_NoAttemptsLeft"));
+        await Expect(page.GetByTestId("attempt-count")).ToHaveTextAsync(count);
         await Expect(page.GetByTestId("start-quiz")).ToHaveCountAsync(0);
+        await Expect(page.GetByTestId("start-problem")).ToHaveCountAsync(0);
+    }
+
+    [Then(@"^the attempts of ""\w+"" are listed as ""([^""]+)"", ""([^""]+)"" and ""([^""]+)""$")]
+    public async Task AttemptsListed(string first, string second, string third)
+    {
+        var numbers = (await driver.PageAsync()).GetByTestId("attempt-number");
+        var expected = new[] { third, second, first }.Select(n => n.Replace(driver.Text("Quiz_Field_Attempt") + " ", "")).ToArray();
+        await Expect(numbers).ToHaveTextAsync(expected);
     }
 
     [When(@"^a visitor who is not signed in opens the quiz page of ""([^""]+)""$")]

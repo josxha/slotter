@@ -7293,8 +7293,8 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Quiz_Field_YourPass" xml:space="preserve">
     <value>Dein Bestehen</value>
   </data>
-  <data name="Quiz_Field_AttemptsLeft" xml:space="preserve">
-    <value>Verbleibende Versuche</value>
+  <data name="Quiz_Field_Attempts" xml:space="preserve">
+    <value>Versuche</value>
   </data>
   <data name="Quiz_Field_Started" xml:space="preserve">
     <value>Begonnen</value>
@@ -7548,9 +7548,6 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Quiz_Issue_NotAllowed" xml:space="preserve">
     <value>Du darfst das nicht.</value>
   </data>
-  <data name="Quiz_StartProblem_NoAttemptsLeft" xml:space="preserve">
-    <value>Keine Versuche mehr übrig. Bitte jemanden, der Quiz-Ergebnisse ansehen darf, einen Versuch zu löschen.</value>
-  </data>
   <data name="Quiz_StartProblem_Wait" xml:space="preserve">
     <value>Nächster Versuch ab {0} möglich.</value>
   </data>
@@ -7655,5 +7652,8 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="Quiz_Attempt_Deleted" xml:space="preserve">
     <value>Versuch gelöscht.</value>
+  </data>
+  <data name="Quiz_Field_Attempt" xml:space="preserve">
+    <value>Versuch</value>
   </data>
 </root>

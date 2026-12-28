@@ -7293,8 +7293,8 @@ the organizers removed you from the waiting list for this event.
   <data name="Quiz_Field_YourPass" xml:space="preserve">
     <value>Your pass</value>
   </data>
-  <data name="Quiz_Field_AttemptsLeft" xml:space="preserve">
-    <value>Attempts left</value>
+  <data name="Quiz_Field_Attempts" xml:space="preserve">
+    <value>Attempts</value>
   </data>
   <data name="Quiz_Field_Started" xml:space="preserve">
     <value>Started</value>
@@ -7548,9 +7548,6 @@ the organizers removed you from the waiting list for this event.
   <data name="Quiz_Issue_NotAllowed" xml:space="preserve">
     <value>You are not allowed to do this.</value>
   </data>
-  <data name="Quiz_StartProblem_NoAttemptsLeft" xml:space="preserve">
-    <value>No attempts left. Ask someone who can view quiz results to delete an attempt.</value>
-  </data>
   <data name="Quiz_StartProblem_Wait" xml:space="preserve">
     <value>Next attempt possible from {0}.</value>
   </data>
@@ -7655,5 +7652,8 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="Quiz_Attempt_Deleted" xml:space="preserve">
     <value>Attempt deleted.</value>
+  </data>
+  <data name="Quiz_Field_Attempt" xml:space="preserve">
+    <value>Attempt</value>
   </data>
 </root>

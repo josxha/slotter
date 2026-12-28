@@ -27,13 +27,14 @@ public sealed record QuizSummary(int Id, string Name, int Questions, int PassMar
 /// <summary>A quiz as offered in the event form.</summary>
 public sealed record QuizOption(int Id, string Name);
 
-/// <summary>A submitted attempt of the current user.</summary>
-public sealed record OwnAttempt(int Id, DateTime SubmittedAt, int Score, bool Passed);
+/// <summary>A submitted attempt of the current user; <paramref name="Number"/> counts from 1 after each pass.</summary>
+public sealed record OwnAttempt(int Id, int Number, DateTime SubmittedAt, int Score, bool Passed);
 
 /// <summary>What the quiz page shows to the current user. Times are UTC.</summary>
 /// <param name="Questions">Number of questions an attempt draws.</param>
 /// <param name="Pass">The user's valid pass; null if none.</param>
-/// <param name="AttemptsLeft">Null if the quiz has no attempt limit.</param>
+/// <param name="AttemptsUsed">Attempts since the last pass, open attempt included.</param>
+/// <param name="AttemptLimit">Null if the quiz has no attempt limit.</param>
 /// <param name="NextAttemptAt">End of the wait time after a failed attempt; null if there is none.</param>
 /// <param name="StartProblem">Null if the user may start or continue an attempt.</param>
 /// <param name="OpenAttemptId">The attempt to continue; null if none is open.</param>
@@ -44,7 +45,8 @@ public sealed record QuizPageInfo(
     int Questions,
     int PassMark,
     QuizPass? Pass,
-    int? AttemptsLeft,
+    int AttemptsUsed,
+    int? AttemptLimit,
     DateTime? NextAttemptAt,
     QuizStartProblem? StartProblem,
     int? OpenAttemptId,
@@ -467,14 +469,15 @@ public sealed class QuizService(
             .Select(a => new { a.Id, a.StartedAt, a.SubmittedAt, a.Passed, a.Score }).ToListAsync(ct);
         var states = attempts.Select(a => new AttemptState(a.StartedAt, a.SubmittedAt, a.Passed)).ToList();
         var now = clock.UtcNow;
+        var submitted = attempts.Where(a => a.SubmittedAt is not null).OrderBy(a => a.SubmittedAt).ThenBy(a => a.Id).ToList();
+        var numbers = QuizAttemptRules.Numbers(submitted.Select(a => a.Passed).ToList());
         return new QuizPageInfo(quiz.Id, quiz.Name, quiz.Description, quiz.Pools.Sum(p => p.QuestionCount), quiz.PassMark,
             QuizAttemptRules.ValidPass(quiz.ValidityMinutes, states, now),
-            QuizAttemptRules.AttemptsLeft(quiz.AttemptLimit, states),
+            QuizAttemptRules.AttemptsSinceLastPass(states), quiz.AttemptLimit,
             QuizAttemptRules.WaitUntil(quiz.WaitMinutes, states, now),
             QuizAttemptRules.StartProblem(quiz.AttemptLimit, quiz.WaitMinutes, states, now),
             attempts.FirstOrDefault(a => a.SubmittedAt is null)?.Id,
-            attempts.Where(a => a.SubmittedAt is not null).OrderByDescending(a => a.SubmittedAt).ThenByDescending(a => a.Id)
-                .Select(a => new OwnAttempt(a.Id, a.SubmittedAt!.Value, a.Score ?? 0, a.Passed)).ToList(),
+            submitted.Select((a, i) => new OwnAttempt(a.Id, numbers[i], a.SubmittedAt!.Value, a.Score ?? 0, a.Passed)).Reverse().ToList(),
             await MayManageAsync(viewer, ct), await MayViewResultsAsync(viewer, ct));
     }
 

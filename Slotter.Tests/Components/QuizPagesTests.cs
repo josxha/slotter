@@ -158,10 +158,10 @@ public sealed class QuizPagesTests : PageTestContext
         Assert.True(await WithAsync<QuizService, bool>(s => s.SubmitAsync(User, start.AttemptId)));
 
         var page = RenderPage<QuizPage>(p => p.Add(x => x.Id, quizId));
-        page.WaitForElement("[data-testid='start-problem']");
-        Assert.Contains("No attempts left", page.Find("[data-testid='start-problem']").TextContent);
+        page.WaitForAssertion(() => Assert.Equal("1/1", page.Find("[data-testid='attempt-count']").TextContent));
         Assert.Empty(page.FindAll("[data-testid='start-quiz']"));
-        Assert.Single(page.FindAll("[data-testid='own-attempts'] tbody tr"));
+        Assert.Empty(page.FindAll("[data-testid='start-problem']"));
+        Assert.Equal("1/1", page.Find("[data-testid='attempt-number']").TextContent);
 
         await ActAsAsync(_manager);
         var results = RenderPage<QuizResults>(p => p.Add(x => x.Id, quizId));

@@ -1,6 +1,6 @@
 namespace Slotter.Quizzes;
 
-/// <summary>Reason an attempt cannot start; UI text from resx <c>Quiz_StartProblem_{name}</c>.</summary>
+/// <summary>Reason an attempt cannot start.</summary>
 public enum QuizStartProblem
 {
     NoAttemptsLeft,
@@ -28,6 +28,23 @@ public static class QuizAttemptRules
     /// <summary>Attempts left before the limit; null if the quiz has no limit.</summary>
     public static int? AttemptsLeft(int? limit, IReadOnlyCollection<AttemptState> attempts) =>
         limit is { } l ? Math.Max(0, l - AttemptsSinceLastPass(attempts)) : null;
+
+    /// <summary>
+    /// Number of each submitted attempt, counted from 1 after each pass (the pass keeps its number), in the order of
+    /// <paramref name="submitted"/>, which must be oldest first.
+    /// </summary>
+    public static List<int> Numbers(IReadOnlyList<bool> submitted)
+    {
+        var numbers = new List<int>(submitted.Count);
+        var next = 1;
+        foreach (var passed in submitted)
+        {
+            numbers.Add(next);
+            next = passed ? 1 : next + 1;
+        }
+
+        return numbers;
+    }
 
     /// <summary>UTC time from which the next attempt may start after a failed one; null if there is no wait.</summary>
     public static DateTime? WaitUntil(int? waitMinutes, IReadOnlyCollection<AttemptState> attempts, DateTime now)

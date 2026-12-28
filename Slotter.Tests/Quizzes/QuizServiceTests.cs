@@ -285,7 +285,7 @@ public sealed class QuizServiceTests : BookingTestBase
 
         var first = await TakeAsync(Jdoe, id, 0);
         var page = (await _service.GetPageAsync(P(Jdoe), id))!;
-        Assert.Equal((QuizStartProblem.Wait, 1), (page.StartProblem!.Value, page.AttemptsLeft!.Value));
+        Assert.Equal((QuizStartProblem.Wait, 1, (int?)2), (page.StartProblem!.Value, page.AttemptsUsed, page.AttemptLimit));
         Assert.Equal(F.Time.GetUtcNow().UtcDateTime.AddMinutes(60), page.NextAttemptAt);
         Assert.Equal(QuizStartProblem.Wait, (await _service.StartAsync(P(Jdoe), id)).Problem);
 
@@ -293,6 +293,7 @@ public sealed class QuizServiceTests : BookingTestBase
         await TakeAsync(Jdoe, id, 0);
         F.Time.Advance(TimeSpan.FromHours(1));
         Assert.Equal(QuizStartProblem.NoAttemptsLeft, (await _service.StartAsync(P(Jdoe), id)).Problem);
+        Assert.Equal([2, 1], (await _service.GetPageAsync(P(Jdoe), id))!.Attempts.Select(a => a.Number));
 
         var rows = await _service.GetResultsAsync(P(Anna), id, Jdoe.Id, AttemptFilter.Failed);
         Assert.Equal(2, rows.Count);
