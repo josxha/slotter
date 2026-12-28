@@ -14,7 +14,7 @@ Users with "Create budgets" create a budget with name, description, owner, membe
 
 When a booking has a price and the user may charge at least one running budget, the booking form asks for **Payment**: manual or one of these budgets, with its remaining amount. A budget with too little left is listed but cannot be chosen. With a budget, the form asks for a **Purpose**, e.g. "Print prototype": each budget sets whether it is required, optional or not asked. The booking then counts as paid via the budget.
 
-Registrations for events with a fee work the same way. On the waiting list, the fee is reserved on the budget; it is charged when the user gets a place and released if the user waits in vain.
+Registrations for events with a fee work the same way. The waiting list reserves nothing; the fee is charged when the user registers.
 
 Cancelled bookings and registrations release their charge.
 
@@ -24,7 +24,7 @@ An event can be assigned to a budget. Its resource bookings then cost their regu
 
 ## Budget page
 
-The budget page shows the amount, the used and reserved amounts, income and the remaining amount, and lists the charges, filtered by user and time. The owner, the creator and users with "Manage budgets" see all charges and the history. Members see the budget, its amount and only their own charges.
+The budget page shows the amount, the used amount, income and the remaining amount, and lists the charges, filtered by user and time. The owner, the creator and users with "Manage budgets" see all charges and the history. Members see the budget, its amount and only their own charges.
 
 ## Rules
 

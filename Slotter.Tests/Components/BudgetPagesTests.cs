@@ -398,25 +398,12 @@ public sealed class BudgetPagesTests : PageTestContext
     }
 
     [Fact]
-    public async Task Waiting_entry_reserves_the_fee_and_registering_needs_a_payment_choice()
+    public async Task Registering_needs_a_payment_choice()
     {
-        var budget = await BudgetAsync();
-        var start = Monday.AddDays(1).AddHours(13);
-        var input = new EventInput("Small workshop", null, start, start.AddHours(2), 1, 20m, _admin.Id, [], new EventRegistrationInput(true), null);
-        var ev = (await WithAsync<EventService, EventResult>(s => s.SaveAsync(AccessControlFixture.Principal(_admin), null, null, input, null))).Id!.Value;
+        await BudgetAsync();
         var feeEvent = await FeeEventAsync();
-        Assert.True((await WithAsync<EventRegistrationService, RegistrationResult>(s => s.RegisterAsync(AccessControlFixture.Principal(_admin),
-            ev, new Dictionary<string, string?>(), false))).Succeeded);
-        Assert.True((await WithAsync<EventRegistrationService, RegistrationResult>(s => s.JoinWaitingListAsync(AccessControlFixture.Principal(_jdoe),
-            ev, new Dictionary<string, string?>(), false, new RegistrationCharge(budget, "Training")))).Succeeded);
         UseOnRendererSide<EventActions>();
         await ActAsAsync(_jdoe);
-
-        var page = RenderPage<EventPage>(p => p.Add(x => x.Id, ev));
-        page.WaitForAssertion(() => Assert.Contains("Drone prototype", page.Find("[data-testid='own-payment']").TextContent));
-
-        var budgetPage = RenderPage<BudgetPage>(p => p.Add(x => x.Id, budget));
-        budgetPage.WaitForAssertion(() => Assert.NotEmpty(budgetPage.FindAll("[data-testid='charge-state']")));
 
         var register = RenderPage<EventPage>(p => p.Add(x => x.Id, feeEvent));
         register.WaitForElement("[data-testid='payment-source']");

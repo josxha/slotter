@@ -36,7 +36,6 @@ public sealed class BudgetSteps(SlotterDriver driver, ServiceSteps service)
     private int? _event;
     private DateTime _next;
     private bool _in2027;
-    private BudgetBalance? _before;
     private IReadOnlyList<string>? _offered;
     private List<BudgetChargeItem>? _charges;
 
@@ -214,11 +213,10 @@ public sealed class BudgetSteps(SlotterDriver driver, ServiceSteps service)
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
     }
 
-    private async Task JoinWaitingListAsync(string userName, string budget)
+    private async Task JoinWaitingListAsync(string userName)
     {
         await UserAsync(userName);
-        var result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s => s.JoinWaitingListAsync(driver.Principal(userName),
-            _event!.Value, new Dictionary<string, string?>(), true, new RegistrationCharge(Budget(budget), "Workshop")));
+        var result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s => s.JoinWaitingListAsync(driver.Principal(userName), _event!.Value));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => $"{p.Code} {p.Detail}")));
     }
 
@@ -515,18 +513,11 @@ public sealed class BudgetSteps(SlotterDriver driver, ServiceSteps service)
         Assert.Equal((Amount(used), Amount(remaining)), (balance.Used, balance.Remaining));
     }
 
-    [When(@"^""(\w+)"" joins the waiting list of a workshop with fee (\d+\.\d\d) on ""([^""]+)""$")]
-    public async Task JoinsWaitingList(string userName, string fee, string budget)
+    [When(@"^""(\w+)"" joins the waiting list of a workshop with fee (\d+\.\d\d)$")]
+    public async Task JoinsWaitingList(string userName, string fee)
     {
         await FullWorkshopAsync(Amount(fee));
-        await JoinWaitingListAsync(userName, budget);
-    }
-
-    [Then(@"^""([^""]+)"" shows used (\d+\.\d\d), reserved (\d+\.\d\d) and remaining (\d+\.\d\d)$")]
-    public async Task ShowsUsedReservedRemaining(string name, string used, string reserved, string remaining)
-    {
-        var balance = await BalanceAsync(name);
-        Assert.Equal((Amount(used), Amount(reserved), Amount(remaining)), (balance.Used, balance.Reserved, balance.Remaining));
+        await JoinWaitingListAsync(userName);
     }
 
     [Given(@"^""([^""]+)"" with amount (\d+\.\d\d) has charges of (\d+\.\d\d) and the event ""([^""]+)"" on it$")]
@@ -577,51 +568,6 @@ public sealed class BudgetSteps(SlotterDriver driver, ServiceSteps service)
         var result = _change ?? _bookingResult;
         Assert.True(result!.Succeeded, string.Join(", ", result.Problems.Select(p => $"{p.Code} {p.Reason}")));
         Assert.Equal(Amount(remaining), (await BalanceAsync(name)).Remaining);
-    }
-
-    // --- Waiting lists ---
-
-    [Given(@"^""(\w+)"" waits for a workshop with fee (\d+\.\d\d) reserved on ""([^""]+)""$")]
-    public async Task WaitsReserved(string userName, string fee, string budget)
-    {
-        await BudgetAsync(budget, members: [userName]);
-        await FullWorkshopAsync(Amount(fee));
-        await JoinWaitingListAsync(userName, budget);
-        _before = await BalanceAsync(budget);
-        Assert.Equal(Amount(fee), _before.Reserved);
-    }
-
-    [When(@"^a place becomes free and ""(\w+)"" gets it$")]
-    public async Task PlaceFree(string userName)
-    {
-        var result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s => s.CancelOwnAsync(driver.Principal("user1"), _event!.Value));
-        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
-        Assert.Equal(EventRegistrationStatus.Registered, (await RegistrationAsync(userName)).Status);
-    }
-
-    [Then(@"^the registration of ""(\w+)"" is ""paid via ([^""]+)"" and ""\2"" shows (\d+\.\d\d) more used and (\d+\.\d\d) less reserved$")]
-    public async Task PromotedPaidVia(string userName, string budget, string more, string less)
-    {
-        await ExpectPaidViaAsync(budget, registrationId: (await RegistrationAsync(userName)).Id);
-        var balance = await BalanceAsync(budget);
-        Assert.Equal(_before!.Used + Amount(more), balance.Used);
-        Assert.Equal(_before.Reserved - Amount(less), balance.Reserved);
-    }
-
-    [When(@"^the workshop starts and ""(\w+)"" got no place$")]
-    public async Task WorkshopStarts(string userName)
-    {
-        driver.Server.SetLocal(driver.Day(1, 13));
-        await driver.WithAsync<EventRegistrationService, int>(s => s.ProcessAsync());
-        Assert.Equal(EventRegistrationStatus.WaitingEnded, (await RegistrationAsync(userName)).Status);
-    }
-
-    [Then(@"^""([^""]+)"" no longer reserves the (\d+\.\d\d)$")]
-    public async Task NoLongerReserves(string budget, string amount)
-    {
-        var balance = await BalanceAsync(budget);
-        Assert.Equal(_before!.Reserved - Amount(amount), balance.Reserved);
-        Assert.Equal(_before.Used, balance.Used);
     }
 
     // --- Changed bookings and members ---

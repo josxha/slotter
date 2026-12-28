@@ -32,7 +32,7 @@ public static class EmailPlaceholders
         ("Events", [EmailTypes.EventAssigned, EmailTypes.EventCancelled, EmailTypes.EventReminder,
             EmailTypes.EventRegistered, EmailTypes.EventRegistrationNotice, EmailTypes.EventRegistrationCancelledNotice,
             EmailTypes.EventRegistrationRemoved, EmailTypes.EventRegistrationEventCancelled, EmailTypes.WaitingListJoined,
-            EmailTypes.WaitingListPromoted, EmailTypes.WaitingListEnded, EmailTypes.WaitingListRemoved]),
+            EmailTypes.WaitingListPlaceFree, EmailTypes.WaitingListEnded, EmailTypes.WaitingListRemoved]),
         ("Announcements", [EmailTypes.Announcement]),
     ];
 

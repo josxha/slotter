@@ -7,12 +7,12 @@ Waiting lists of full events: joining, order, automatic registration when places
 ## Requirements
 
 ### Requirement: Join the waiting list
-A signed-in user SHALL join the waiting list of an event if the only reason they may not register (see event-registration, "Who may register") is that no place is left and they are not on its waiting list. Joining SHALL answer the registration questions and store the same data as a registration (see event-registration, "Registration data"), with status "waiting". Every scheduled event with places SHALL have a waiting list.
+A signed-in user SHALL join the waiting list of an event if the only reason they may not register (see event-registration, "Who may register") is that no place is left and they are not on its waiting list. Joining SHALL store the user, the time and the language of the request, with status "waiting"; it SHALL NOT ask the registration questions or take a payment. Every scheduled event with places SHALL have a waiting list.
 
 #### Scenario: Join a full event
 - **GIVEN** an event with 5 places and 5 registrations
 - **WHEN** "jdoe" joins the waiting list
-- **THEN** "jdoe" is on the waiting list at position 1
+- **THEN** "jdoe" is on the waiting list
 
 #### Scenario: Place left
 - **GIVEN** an event with 5 places and 4 registrations
@@ -21,16 +21,8 @@ A signed-in user SHALL join the waiting list of an event if the only reason they
 
 #### Scenario: Questions on the waiting list
 - **GIVEN** a full event with the required checkbox question "I passed the online quiz"
-- **WHEN** "jdoe" joins the waiting list without checking it
-- **THEN** the request is rejected with a message at the question
-
-### Requirement: Waiting-list order
-The waiting list SHALL be ordered by the time of joining. A user's position SHALL be 1 plus the number of entries that joined earlier. Leaving and joining again SHALL put the user at the end.
-
-#### Scenario: Second on the list
-- **GIVEN** a full event and "anna" joined its waiting list
 - **WHEN** "jdoe" joins the waiting list
-- **THEN** "jdoe" is on the waiting list at position 2
+- **THEN** "jdoe" is on the waiting list without answering the question
 
 ### Requirement: Leave the waiting list
 A user SHALL leave the waiting list of an event at any time before its start. The entry SHALL end with time and acting user. The user SHALL be able to join again while the conditions of "Join the waiting list" hold.
@@ -38,41 +30,10 @@ A user SHALL leave the waiting list of an event at any time before its start. Th
 #### Scenario: Leave and the next moves up
 - **GIVEN** "anna" and "jdoe" are on the waiting list of a full event
 - **WHEN** "anna" leaves the waiting list
-- **THEN** "jdoe" is on the waiting list at position 1
-
-### Requirement: Promotion to free places
-When places become free before the start of an event, the system SHALL register the first waiting users in order, as many as places are free, in the same operation that frees them: a participant cancels or is removed, or the places are increased or removed. Places freed otherwise, e.g. by a deleted account, SHALL be filled within a minute. Entries of deactivated accounts SHALL be skipped and stay. A promoted registration SHALL keep the data stored when joining.
-
-#### Scenario: Participant cancels
-- **GIVEN** an event with 5 places, 5 registrations and "jdoe" first on the waiting list
-- **WHEN** a participant cancels their registration
-- **THEN** "jdoe" is registered and receives an email that a place became free
-
-#### Scenario: More places
-- **GIVEN** a full event with 5 places and "anna", "jdoe" and "ben" on the waiting list in this order
-- **WHEN** an authorized user saves it with 7 places
-- **THEN** "anna" and "jdoe" are registered and "ben" is on the waiting list at position 1
-
-#### Scenario: Fee kept from joining
-- **GIVEN** "jdoe" joined the waiting list of a workshop with fee 20.00
-- **WHEN** an authorized user changes the fee to 25.00 and a place becomes free
-- **THEN** the registration of "jdoe" shows 20.00
-
-#### Scenario: Deactivated user skipped
-- **GIVEN** a full event with "ben" and "jdoe" on the waiting list in this order and the account of "ben" is deactivated
-- **WHEN** a participant cancels their registration
-- **THEN** "jdoe" is registered and "ben" stays on the waiting list
-
-### Requirement: Promotion never exceeds places
-Promotions SHALL be serialized with registrations of the same event so that active registrations never exceed the places, also when a place becomes free while users register.
-
-#### Scenario: Cancellation and registration at the same moment
-- **GIVEN** an event with 5 places, 5 registrations and "jdoe" on the waiting list
-- **WHEN** a participant cancels and "anna" registers at the same moment
-- **THEN** the event has 5 registrations and at most one of "jdoe" and "anna" is registered
+- **THEN** only "jdoe" is on the waiting list
 
 ### Requirement: End of waiting-list entries
-Remaining entries SHALL end with a reason when the event starts ("registration closed"), when registration is turned off ("registration closed") and when the event is cancelled (the cancellation reason). Each user SHALL receive an email with the reason. Deleting an event SHALL delete its entries.
+Remaining entries SHALL end with a reason when the event starts ("registration closed"), when registration is turned off ("registration closed") and when the event is cancelled (the cancellation reason); each user SHALL receive an email with the reason. Registering for the event SHALL end the user's entry without email. Deleting an event SHALL delete its entries.
 
 #### Scenario: Event starts
 - **GIVEN** "jdoe" is on the waiting list of an event Tuesday 13:00
@@ -84,6 +45,11 @@ Remaining entries SHALL end with a reason when the event starts ("registration c
 - **WHEN** the event is cancelled with reason "Trainer ill"
 - **THEN** the entry of "jdoe" is ended and "jdoe" receives an email with "Trainer ill"
 
+#### Scenario: Registered after a notice
+- **GIVEN** "jdoe" is on the waiting list of a workshop and a place became free
+- **WHEN** "jdoe" registers
+- **THEN** "jdoe" is registered and not on the waiting list
+
 ### Requirement: Remove a waiting-list entry
 A user with "Manage events" SHALL remove an entry from the waiting list before the start of the event, with an optional reason (at most 500 characters). The entry SHALL end with acting user and reason, and the user SHALL receive an email with the reason.
 
@@ -92,7 +58,7 @@ A user with "Manage events" SHALL remove an entry from the waiting list before t
 - **THEN** "jdoe" is not on the waiting list and receives an email with "Quiz not passed"
 
 ### Requirement: Viewing the waiting list
-Everyone who may view an event SHALL see the number of users on its waiting list. A user on the waiting list SHALL see their position. Only holders of "Manage events" SHALL see who is on the waiting list.
+Everyone who may view an event SHALL see the number of users on its waiting list. A user on the waiting list SHALL see that they will be notified. Only holders of "Manage events" SHALL see who is on the waiting list.
 
 #### Scenario: Length of the waiting list
 - **GIVEN** a full event with 3 users on the waiting list
@@ -100,11 +66,11 @@ Everyone who may view an event SHALL see the number of users on its waiting list
 - **THEN** "3 on the waiting list" is shown
 
 ### Requirement: Waiting-list emails
-The user SHALL get an email when joining (name, period, position, link to the event page), when promoted (like the registration confirmation, stating that a place became free), when the entry ends and when removed (with reason). The responsible user SHALL get the notice of a new registration when a user is promoted. Emails SHALL use the recipient's language (see account-language), for users without one the stored language of the entry. A failed delivery SHALL NOT undo the operation.
+The user SHALL get an email when joining (name, period, link to the event page), when a place becomes free (see "Notice of free places"), when the entry ends and when removed (with reason). Emails SHALL use the recipient's language (see account-language), for users without one the stored language of the entry. A failed delivery SHALL NOT undo the operation.
 
 #### Scenario: Confirmation of joining
 - **WHEN** "jdoe" joins the waiting list of "Laser cutter introduction"
-- **THEN** "jdoe" receives an email with position 1
+- **THEN** "jdoe" receives an email naming "Laser cutter introduction" with a link to its page
 
 #### Scenario: Promotion in the language of the entry
 - **GIVEN** "jdoe" has no preferred language
@@ -113,17 +79,35 @@ The user SHALL get an email when joining (name, period, position, link to the ev
 - **THEN** the email to "jdoe" is German
 
 ### Requirement: Event log entries for waiting lists
-The system SHALL record "waiting list joined" and "waiting list left" (left, removed with acting user and reason, or ended with reason) with the user, the event name and the period. A promotion SHALL be recorded as "registration created" marked as from the waiting list.
+The system SHALL record "waiting list joined" and "waiting list left" (left, removed with acting user and reason, ended with reason, or registered) with the user, the event name and the period, and "waiting list notified" with the event name and the number of notified users.
 
 #### Scenario: Log a promotion
-- **GIVEN** "jdoe" is first on the waiting list of "Laser cutter introduction"
+- **GIVEN** "jdoe" and "anna" are on the waiting list of "Laser cutter introduction"
 - **WHEN** a participant cancels their registration
-- **THEN** the event log contains "registration created" from the waiting list naming "jdoe" and "Laser cutter introduction"
+- **THEN** the event log contains "waiting list notified" naming "Laser cutter introduction" and 2 users
 
 ### Requirement: Waiting-list entries of deleted accounts and old events
 Deleting an account SHALL delete its waiting-list entries. Data cleanup of events (see data-cleanup) SHALL delete the waiting-list entries of the affected events in both modes.
 
 #### Scenario: Waiting user deleted
-- **GIVEN** "anna" and "jdoe" are on the waiting list in this order
+- **GIVEN** "anna" and "jdoe" are on the waiting list
 - **WHEN** the account "anna" is deleted
-- **THEN** "jdoe" is on the waiting list at position 1
+- **THEN** only "jdoe" is on the waiting list
+
+### Requirement: Notice of free places
+When a place of an event becomes free before its start, for any reason (a registration is cancelled, removed or expires, or the places are increased or removed), every user on its waiting list SHALL get one email within a minute that a place is free, with a link to the event page. Places freed within the same minute SHALL lead to one email. Deactivated accounts SHALL get none. The system SHALL NOT register anyone; users register as usual and whoever is saved first gets the place.
+
+#### Scenario: Participant cancels
+- **GIVEN** an event with 5 places, 5 registrations and "jdoe" and "anna" on the waiting list
+- **WHEN** a participant cancels their registration
+- **THEN** "jdoe" and "anna" receive an email that a place is free and both stay on the waiting list
+
+#### Scenario: First to register gets the place
+- **GIVEN** a workshop with 1 free place after a cancellation and "jdoe" and "anna" on the waiting list
+- **WHEN** "anna" registers and then "jdoe" tries to register
+- **THEN** "anna" is registered and "jdoe" gets "no places left" and stays on the waiting list
+
+#### Scenario: Deactivated user not notified
+- **GIVEN** a full event with "ben" and "jdoe" on the waiting list and the account of "ben" is deactivated
+- **WHEN** a participant cancels their registration
+- **THEN** only "jdoe" receives an email that a place is free

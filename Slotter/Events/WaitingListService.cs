@@ -5,7 +5,7 @@ namespace Slotter.Events;
 
 /// <summary>
 /// Every minute: cancels events below their minimum number of participants at the deadline (see <see cref="EventService.CancelBelowMinimumAsync"/>),
-/// ends the waiting-list entries of events that have started and fills places that became free outside a user operation
+/// ends the waiting-list entries of events that have started and notifies waiting users of free places
 /// (see <see cref="EventRegistrationService.ProcessAsync"/>).
 /// </summary>
 public sealed class WaitingListService(IServiceScopeFactory scopeFactory, TimeProvider time, ILogger<WaitingListService> logger) : BackgroundService
