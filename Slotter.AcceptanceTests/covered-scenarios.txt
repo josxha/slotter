@@ -296,6 +296,7 @@ booking-calendar: Viewer
 booking-calendar: Viewer without permissions
 booking-calendar: Week without weekend
 booking-calendar: No selection beyond the horizon
+booking-calendar: Selection ends beyond the horizon
 booking-completion: Before the end
 booking-completion: Checklist of parts
 booking-completion: Device returned with a defect

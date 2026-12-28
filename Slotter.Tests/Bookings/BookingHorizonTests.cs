@@ -125,19 +125,25 @@ public sealed class BookingHorizonTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Calendar_slots_beyond_the_horizon_are_not_free()
+    public async Task Calendar_selection_starts_within_the_horizon_and_may_end_beyond_it()
     {
         await InitAsync();
-        var laser = await LaserAsync();
+        await LaserAsync();
         var calendar = Scope.ServiceProvider.GetRequiredService<BookingCalendarService>();
 
         var resource = Assert.Single((await calendar.GetDayAsync(P(Jdoe), NextMonday, [])).Resources);
-        var free = resource.Slots.Zip(resource.FreeSlots).Where(s => s.Second).Select(s => s.First).ToList();
-        Assert.Equal(At(NextMonday, "13:00"), free.Max());
+        var last = resource.Slots.ToList().IndexOf(At(NextMonday, "13:00"));
+        Assert.Equal(At(NextMonday, "13:00"), resource.LatestStart);
+        Assert.True(resource.CanStartAt(last));
+        Assert.False(resource.CanStartAt(last + 1));
+        Assert.True(resource.FreeSlots[last + 1]); // free, only not a start
+        Assert.Equal((At(NextMonday, "13:00"), At(NextMonday, "14:00")), CalendarLayout.Selection(resource, last, last + 1));
+        Assert.Null(CalendarLayout.Selection(resource, last + 1, last + 2));
 
         await GrantAssistantAsync(Permissions.IgnoreBookingHorizon);
         var ignoring = Assert.Single((await calendar.GetDayAsync(P(Assistant), NextMonday, [])).Resources);
-        Assert.Contains(ignoring.Slots.Zip(ignoring.FreeSlots), s => s.Second && s.First > At(NextMonday, "13:00"));
+        Assert.Null(ignoring.LatestStart);
+        Assert.NotNull(CalendarLayout.Selection(ignoring, last + 1, last + 2));
     }
 
     private IStringLocalizer<AppStrings> L => Scope.ServiceProvider.GetRequiredService<IStringLocalizer<AppStrings>>();

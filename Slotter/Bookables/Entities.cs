@@ -231,6 +231,9 @@ public class Resource : ITranslatable
         set => SetOwn(ResourceOverrides.BookingHorizon, s => s.BookingHorizonMinutes = value);
     }
 
+    /// <summary>Latest start the booking horizon allows at <paramref name="now"/>; null = no limit.</summary>
+    public DateTime? LatestStart(DateTime now) => BookingHorizonMinutes is { } horizon ? now.AddMinutes(horizon) : null;
+
     /// <summary>True: every signed-in user has booking access. False: only holders of <see cref="AccessRoleIds"/>.</summary>
     [NotMapped]
     public bool BookableByAll { get => Source(ResourceOverrides.Access).BookableByAll; set => SetOwn(ResourceOverrides.Access, s => s.BookableByAll = value); }

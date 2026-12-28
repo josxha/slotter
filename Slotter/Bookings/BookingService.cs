@@ -1114,17 +1114,18 @@ public sealed partial class BookingService(
             problems.Add(new(BookingProblemCode.StartInPast, Field: BookingFields.Interval));
         }
 
-        if (request.Start != unchangedStart && resource.BookingHorizonMinutes is { } horizon && request.Start > clock.Now.AddMinutes(horizon))
+        BookingParty? actor = null;
+        if (request.Start != unchangedStart && resource.LatestStart(clock.Now) is { } latest && request.Start > latest)
         {
-            var ignores = (await resources.GetPartyAsync(actorId, ct)).IgnoresBookingHorizon;
-            (ignores ? warnings : problems).Add(new(BookingProblemCode.BeyondHorizon, resource.LocalName(), Field: BookingFields.Interval,
-                From: clock.Now.AddMinutes(horizon), Count: horizon));
+            actor = await resources.GetPartyAsync(actorId, ct);
+            (actor.IgnoresBookingHorizon ? warnings : problems).Add(new(BookingProblemCode.BeyondHorizon, resource.LocalName(),
+                Field: BookingFields.Interval, From: latest, Count: resource.BookingHorizonMinutes));
         }
 
         var fields = BookingFieldRules.For(resource, BookingFieldPhase.Booking);
         problems.AddRange(BookingFieldRules.Check(fields, request.Fields));
         var ignoresBuffers = (resource.BufferBeforeMinutes > 0 || resource.BufferAfterMinutes > 0)
-            && (await resources.GetPartyAsync(actorId, ct)).IgnoresBuffers;
+            && (actor ?? await resources.GetPartyAsync(actorId, ct)).IgnoresBuffers;
         return new Plan(resource, BookingRules.SelectedValues(resource, request.ValueIds), problems, warnings, ignoresBuffers, fields);
     }
 

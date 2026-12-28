@@ -2,14 +2,14 @@
 
 - [x] 1.1 Add `BookingHorizonMinutes` to `BookingSettings`, `ResourceOverrides.BookingHorizon`, resolver on `Resource`, copy/upgrade handling; verify with `ResourceGroupDefaultsTests`
 - [x] 1.2 Validate the range in `ResourceRules` for group and resource; verify with `ResourceRulesTests`
-- [x] 1.3 Migration `AddBookingHorizon`; backup format +1 with upgrade step; verify with `BackupServiceTests`
+- [x] 1.3 Migration `AddBookingHorizon`; backup format +1 with upgrade step; verify with `BackupFormatTests` and `BackupsPageTests`
 
 ## 2. Booking checks
 
 - [x] 2.1 Permission `IgnoreBookingHorizon` (catalog, category "Bookings", resx en/de); verify with `RoleRulesTests`
 - [x] 2.2 Horizon check in `BookingService` (create and change, unchanged start allowed, warning for the permission, events unaffected) with message naming the latest start; verify with `BookingServiceTests`
 - [x] 2.3 Start times on the booking page limited by the horizon, hint with horizon and latest start, "any" of a group (longest horizon); the staff edit form reports it through the live check; verify with `BookingHorizonTests` and the booking-ui scenarios
-- [x] 2.4 Calendar selection limited by the horizon; verify with `BookingHorizonTests` and the booking-calendar scenario
+- [x] 2.4 Calendar selection starts within the horizon; verify with `CalendarLayoutTests` and the booking-calendar scenario
 
 ## 3. UI forms
 

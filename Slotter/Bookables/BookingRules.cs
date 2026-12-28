@@ -64,7 +64,7 @@ public sealed record BookingParty(
 
     /// <summary>Latest start <paramref name="resource"/> allows for this booking user at <paramref name="now"/>; null = no limit.</summary>
     public DateTime? LatestStart(Resource resource, DateTime now) =>
-        IgnoresBookingHorizon || resource.BookingHorizonMinutes is not { } horizon ? null : now.AddMinutes(horizon);
+        IgnoresBookingHorizon ? null : resource.LatestStart(now);
 }
 
 /// <summary>

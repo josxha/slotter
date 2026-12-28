@@ -11,7 +11,7 @@ Resources can be booked any time into the future. Operators cannot stop users fr
 - A booking whose start lies later than now plus the horizon is rejected with a message that names the latest possible start. The start counts, not the end, so long bookings that start in time may end later.
 - New permission "Ignore booking horizon" (category "Bookings"): for its holders a booking beyond the horizon is only a warning, as with "Ignore buffer times". Holding "Book for others" alone does not lift the horizon.
 - A staff change keeps an unchanged start that lies beyond the horizon (e.g. after the horizon was shortened).
-- The booking page does not offer start times beyond the horizon; the calendar does not let users select such slots.
+- The booking page does not offer start times beyond the horizon; the calendar does not let a selection start in such slots.
 - Not affected: bookings of events and blocks.
 
 ## Capabilities
@@ -27,7 +27,7 @@ None.
 - `bookings`: horizon rule when booking and changing; "Ignore booking horizon" permission.
 - `resource-management-ui`: horizon in group and resource form, with override switch and duration unit.
 - `booking-ui`: start times limited by the horizon; warning for holders of the ignore permission.
-- `booking-calendar`: slots beyond the horizon cannot be selected.
+- `booking-calendar`: a selection cannot start beyond the horizon.
 
 ## Impact
 

@@ -94,7 +94,7 @@ public static class BookingSlots
         BookingRules.Effective(slot.Resource, Values(ruleValue)) is var rules
         // Same rule as "start not in the past": the running slot may still be booked.
         && start.AddMinutes(rules.Grid) > now
-        && (slot.Overrides.BookingHorizon || slot.Resource.BookingHorizonMinutes is not { } horizon || start <= now.AddMinutes(horizon))
+        && (slot.Overrides.BookingHorizon || slot.Resource.LatestStart(now) is not { } latest || start <= latest)
         && BookingRules.IsOnSlotBoundary(start, rules.Grid)
         // The end can miss the slot grid after midnight if the grid does not divide a day (e.g. 50 minutes).
         && BookingRules.IsOnSlotBoundary(end, rules.Grid)
