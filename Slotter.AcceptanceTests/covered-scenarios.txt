@@ -187,6 +187,7 @@ backups: Short password
 backups: Subscription link left out
 backups: User matched by email
 backups: Wrong password on restore
+backups: Projects section
 backups: Wiki section
 block-management-ui: Block of an event
 block-management-ui: Block of an event (2)
@@ -961,6 +962,43 @@ budgets: Reserved by a waiting-list entry
 budgets: Responsible user without access to the budget
 budgets: Stranger
 budgets: Waiting in vain
+projects: Create without permission
+projects: Missing title
+projects: Script removed
+projects: Item saved
+projects: Invalid web link
+projects: Item without name
+projects: Signed-in only
+projects: Creator is member
+projects: Added member edits
+projects: Non-member edits
+projects: Last member leaves
+projects: Names kept while members remain
+projects: Rebuild
+projects: Original lists rebuilds
+projects: Original not readable
+projects: Found by content
+projects: Own projects only
+projects: Version on change
+projects: No version without content change
+projects: Restore
+projects: Changed in the meantime
+projects: Original deleted
+projects: Shared project kept
+projects: Sole member deleted
+projects: Member added
+projects-ui: No public project
+projects-ui: Signed in
+projects-ui: Rebuild marked
+projects-ui: New project without permission
+projects-ui: Rebuilds listed
+projects-ui: Bill of materials shown
+projects-ui: Not a member
+projects-ui: Save
+projects-ui: Rebuild form prefilled
+projects-ui: Add member
+projects-ui: History listed
+projects-ui: German
 resource-groups: Assign a group
 resource-groups: Create a group
 resource-groups: Delete unused group
