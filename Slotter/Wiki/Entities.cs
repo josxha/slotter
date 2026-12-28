@@ -27,7 +27,7 @@ public class WikiPage
     /// <summary><see cref="Title"/> in upper case, for uniqueness ignoring case.</summary>
     public string NormalizedTitle { get; set; } = "";
 
-    /// <summary>Part of the page's URL (<c>/wiki/{address}</c>); fixed after creation.</summary>
+    /// <summary>Part of the page's URL (<c>/wiki/{address}</c>).</summary>
     public string Address { get; set; } = "";
 
     /// <summary>Sanitized HTML (see <see cref="WikiHtml"/>).</summary>
@@ -38,6 +38,9 @@ public class WikiPage
 
     public int? ParentId { get; set; }
 
+    /// <summary>Resource whose overview page is the parent; only for pages without <see cref="ParentId"/>. Null after the resource is deleted.</summary>
+    public int? ResourceId { get; set; }
+
     public WikiAudience Audience { get; set; } = WikiAudience.SignedIn;
 
     /// <summary>Incremented on every save or restore; a save based on an older value is rejected.</summary>
@@ -47,8 +50,6 @@ public class WikiPage
     public DateTime UpdatedAt { get; set; }
 
     public List<WikiPageRole> Roles { get; set; } = [];
-
-    public List<WikiPageResource> Resources { get; set; } = [];
 }
 
 public class WikiPageRole
@@ -56,13 +57,6 @@ public class WikiPageRole
     public int PageId { get; set; }
 
     public string RoleId { get; set; } = "";
-}
-
-public class WikiPageResource
-{
-    public int PageId { get; set; }
-
-    public int ResourceId { get; set; }
 }
 
 /// <summary>Title and content of a page as saved at one time.</summary>

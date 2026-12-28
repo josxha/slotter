@@ -60,7 +60,7 @@ public sealed class ProjectSteps(SlotterDriver driver, ProjectData projects, Ser
     [Given(@"^the project ""([^""]+)"" with members ""(\w+)"" and ""(\w+)""$")]
     public Task WithMembers(string title, string first, string second) => projects.CreateAsync(title, members: [first, second]);
 
-    [Given(@"^the project ""([^""]+)"" with members ""(\w+)"" and ""(\w+)"" and a version by ""\1""$")]
+    [Given(@"^the project ""([^""]+)"" with members ""(\w+)"" and ""(\w+)"" and a version by ""\w+""$")]
     public Task WithMembersAndVersion(string title, string first, string second) => WithMembers(title, first, second);
 
     [Given(@"^the project ""([^""]+)"" visible to all signed-in users$")]

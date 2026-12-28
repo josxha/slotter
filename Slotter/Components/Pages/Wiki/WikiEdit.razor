@@ -1,6 +1,7 @@
 @page "/wiki/new"
 @page "/wiki/{Address}/edit"
 @attribute [Authorize(Policy = Permissions.ManageWiki)]
+@using System.Globalization
 @inject WikiService Service
 @inject StatusMessages Status
 @inject NavigationManager Navigation
@@ -28,12 +29,16 @@ else if (model is not null)
                 <MudTextField T="string" Value="model.Address" ValueChanged="AddressChanged" Label="@L["Wiki_Form_Address"]"
                               HelperText="@L["Wiki_Form_AddressHelp"]" MaxLength="WikiPage.AddressMaxLength" Immediate="true"
                               Error="@HasError(WikiFields.Address)" ErrorText="@ErrorText(WikiFields.Address)" data-testid="wiki-address"/>
-                <MudSelect T="int?" @bind-Value="model.ParentId" Label="@L["Wiki_Form_Parent"]" Clearable="true"
-                           ToStringFunc="@(id => parents.FirstOrDefault(p => p.Id == id)?.Title ?? "")"
+                <MudSelect T="string" Value="ParentKey" ValueChanged="ParentChanged" Label="@L["Wiki_Form_Parent"]" Clearable="true"
+                           HelperText="@L["Wiki_Form_ParentHelp"]" ToStringFunc="ParentName"
                            Error="@HasError(WikiFields.Parent)" ErrorText="@ErrorText(WikiFields.Parent)" Style="max-width: 32rem" data-testid="wiki-parent">
                     @foreach (var parent in parents)
                     {
-                        <MudSelectItem T="int?" Value="parent.Id">@parent.Title</MudSelectItem>
+                        <MudSelectItem T="string" Value="@PageKey(parent.Id)">@parent.Title</MudSelectItem>
+                    }
+                    @foreach (var resource in resources)
+                    {
+                        <MudSelectItem T="string" Value="@ResourceKey(resource.Id)">@L["Wiki_Form_ParentResource", resource.Name]</MudSelectItem>
                     }
                 </MudSelect>
             </MudStack>
@@ -67,17 +72,6 @@ else if (model is not null)
             <MudText Typo="Typo.caption" Class="d-block mt-2">@L["Wiki_Form_AudienceHelp"]</MudText>
         </MudPaper>
 
-        <MudPaper Class="pa-4" Outlined="true">
-            <MudSelect T="string" Label="@L["Wiki_Form_Resources"]" HelperText="@L["Wiki_Form_ResourcesHelp"]" MultiSelection="true"
-                       SelectedValues="SelectedResources" SelectedValuesChanged="ResourcesChanged"
-                       ToStringFunc="@(id => resources.FirstOrDefault(r => r.Id == id)?.Name ?? id)" Style="max-width: 32rem" data-testid="wiki-resources">
-                @foreach (var resource in resources)
-                {
-                    <MudSelectItem T="string" Value="resource.Id">@resource.Name</MudSelectItem>
-                }
-            </MudSelect>
-        </MudPaper>
-
         @foreach (var message in Messages(WikiFields.General))
         {
             <MudAlert Severity="Severity.Error">@message</MudAlert>
@@ -96,6 +90,8 @@ else if (model is not null)
 
     [SupplyParameterFromQuery(Name = "parent")] public int? Parent { get; set; }
 
+    [SupplyParameterFromQuery(Name = "resource")] public int? Resource { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     private WikiPage? model;
@@ -109,12 +105,22 @@ else if (model is not null)
 
     private string Heading => Address is null ? L["Wiki_Form_TitleNew"] : L["Wiki_Form_TitleEdit"];
 
-    private string BackHref => Address is null ? "wiki" : WikiText.Href(Address);
+    private string BackHref => Address is not null ? WikiText.Href(Address) : Resource is { } resource ? WikiText.Href(WikiRules.ResourceAddress(resource)) : "wiki";
 
     private IReadOnlyCollection<string> SelectedRoles => model?.Roles.Select(r => r.RoleId).ToList() ?? [];
 
-    private IReadOnlyCollection<string> SelectedResources =>
-        model?.Resources.Select(r => r.ResourceId.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList() ?? [];
+    /// <summary>The parent as select value: a page (<see cref="PageKey"/>) or a resource (<see cref="ResourceKey"/>); null for a top-level page.</summary>
+    private string? ParentKey =>
+        model?.ParentId is { } parentId ? PageKey(parentId) : model?.ResourceId is { } resourceId ? ResourceKey(resourceId.ToString(CultureInfo.InvariantCulture)) : null;
+
+    private static string PageKey(int id) => "page-" + id.ToString(CultureInfo.InvariantCulture);
+
+    private static string ResourceKey(string id) => "resource-" + id;
+
+    private string ParentName(string? key) =>
+        parents.FirstOrDefault(p => PageKey(p.Id) == key)?.Title
+        ?? resources.Where(r => ResourceKey(r.Id) == key).Select(r => L["Wiki_Form_ParentResource", r.Name].Value).FirstOrDefault()
+        ?? "";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -128,7 +134,7 @@ else if (model is not null)
         }
         else
         {
-            model = new WikiPage { ParentId = Parent };
+            model = new WikiPage { ParentId = Parent, ResourceId = Parent is null ? Resource : null };
         }
 
         parents = await Service.GetParentChoicesAsync(model?.Id ?? 0);
@@ -153,8 +159,11 @@ else if (model is not null)
 
     private void RolesChanged(IEnumerable<string> ids) => model!.Roles = ids.Select(id => new WikiPageRole { RoleId = id }).ToList();
 
-    private void ResourcesChanged(IEnumerable<string> ids) =>
-        model!.Resources = ids.Select(id => new WikiPageResource { ResourceId = int.Parse(id, System.Globalization.CultureInfo.InvariantCulture) }).ToList();
+    private void ParentChanged(string? key)
+    {
+        model!.ParentId = key?.StartsWith("page-", StringComparison.Ordinal) == true ? int.Parse(key[5..], CultureInfo.InvariantCulture) : null;
+        model.ResourceId = key?.StartsWith("resource-", StringComparison.Ordinal) == true ? int.Parse(key[9..], CultureInfo.InvariantCulture) : null;
+    }
 
     private async Task SaveAsync()
     {

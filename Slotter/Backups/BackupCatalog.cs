@@ -68,7 +68,7 @@ public static class BackupCatalog
         ],
         [BackupSection.Announcements] = [new("Announcements"), new("AnnouncementRoles")],
         [BackupSection.EmailTemplates] = [new("EmailTemplates")],
-        [BackupSection.Wiki] = [new("WikiPages"), new("WikiPageRoles"), new("WikiPageResources"), new("WikiPageVersions")],
+        [BackupSection.Wiki] = [new("WikiPages"), new("WikiPageRoles"), new("WikiPageVersions")],
         [BackupSection.Projects] = [new("Projects"), new("ProjectItems"), new("ProjectMembers"), new("ProjectVersions")],
         [BackupSection.EventLog] = [new("EventLogEntries")],
     };

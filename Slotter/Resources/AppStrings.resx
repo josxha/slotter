@@ -6306,9 +6306,6 @@ the organizers removed you from the waiting list for this event.
   <data name="Nav_Wiki" xml:space="preserve">
     <value>Wiki</value>
   </data>
-  <data name="Book_WikiPages" xml:space="preserve">
-    <value>Instructions:</value>
-  </data>
   <data name="Wiki_Title" xml:space="preserve">
     <value>Wiki</value>
   </data>
@@ -6399,12 +6396,6 @@ the organizers removed you from the waiting list for this event.
   <data name="Wiki_Form_Roles" xml:space="preserve">
     <value>Roles</value>
   </data>
-  <data name="Wiki_Form_Resources" xml:space="preserve">
-    <value>Linked resources</value>
-  </data>
-  <data name="Wiki_Form_ResourcesHelp" xml:space="preserve">
-    <value>The booking page shows a link to this page for these resources.</value>
-  </data>
   <data name="Wiki_Form_Save" xml:space="preserve">
     <value>Save</value>
   </data>
@@ -6419,6 +6410,30 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="Wiki_MorePages" xml:space="preserve">
     <value>{0} more</value>
+  </data>
+  <data name="Wiki_Resources" xml:space="preserve">
+    <value>Resources</value>
+  </data>
+  <data name="Wiki_ResourcesHelp" xml:space="preserve">
+    <value>Booking rules and pages of each resource.</value>
+  </data>
+  <data name="Wiki_Form_ParentHelp" xml:space="preserve">
+    <value>A page or a resource. Pages under a resource appear on its overview page.</value>
+  </data>
+  <data name="Wiki_Form_ParentResource" xml:space="preserve">
+    <value>{0} (resource)</value>
+  </data>
+  <data name="Wiki_Resource_Rules" xml:space="preserve">
+    <value>Booking rules</value>
+  </data>
+  <data name="Wiki_Resource_NoLimit" xml:space="preserve">
+    <value>No limit</value>
+  </data>
+  <data name="Wiki_Resource_NoCancellation" xml:space="preserve">
+    <value>Users cannot cancel their bookings</value>
+  </data>
+  <data name="Wiki_Resource_None" xml:space="preserve">
+    <value>None</value>
   </data>
   <data name="Wiki_Audience_Public" xml:space="preserve">
     <value>Public</value>

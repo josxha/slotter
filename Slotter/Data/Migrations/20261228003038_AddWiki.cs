@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Slotter.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261228001641_AddWiki : Migration
+public partial class _20261228003038_AddWiki : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -24,6 +24,7 @@ public partial class _20261228001641_AddWiki : Migration
                 Content = table.Column<string>(type: "text", nullable: false),
                 PlainText = table.Column<string>(type: "text", nullable: false),
                 ParentId = table.Column<int>(type: "integer", nullable: true),
+                ResourceId = table.Column<int>(type: "integer", nullable: true),
                 Audience = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                 Revision = table.Column<int>(type: "integer", nullable: false),
                 UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
@@ -32,35 +33,17 @@ public partial class _20261228001641_AddWiki : Migration
             {
                 table.PrimaryKey("PK_WikiPages", x => x.Id);
                 table.ForeignKey(
+                    name: "FK_WikiPages_Resources_ResourceId",
+                    column: x => x.ResourceId,
+                    principalTable: "Resources",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.SetNull);
+                table.ForeignKey(
                     name: "FK_WikiPages_WikiPages_ParentId",
                     column: x => x.ParentId,
                     principalTable: "WikiPages",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Restrict);
-            });
-
-        migrationBuilder.CreateTable(
-            name: "WikiPageResources",
-            columns: table => new
-            {
-                PageId = table.Column<int>(type: "integer", nullable: false),
-                ResourceId = table.Column<int>(type: "integer", nullable: false)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("PK_WikiPageResources", x => new { x.PageId, x.ResourceId });
-                table.ForeignKey(
-                    name: "FK_WikiPageResources_Resources_ResourceId",
-                    column: x => x.ResourceId,
-                    principalTable: "Resources",
-                    principalColumn: "Id",
-                    onDelete: ReferentialAction.Cascade);
-                table.ForeignKey(
-                    name: "FK_WikiPageResources_WikiPages_PageId",
-                    column: x => x.PageId,
-                    principalTable: "WikiPages",
-                    principalColumn: "Id",
-                    onDelete: ReferentialAction.Cascade);
             });
 
         migrationBuilder.CreateTable(
@@ -125,11 +108,6 @@ public partial class _20261228001641_AddWiki : Migration
             value: "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Announcements,EmailTemplates,Wiki");
 
         migrationBuilder.CreateIndex(
-            name: "IX_WikiPageResources_ResourceId",
-            table: "WikiPageResources",
-            column: "ResourceId");
-
-        migrationBuilder.CreateIndex(
             name: "IX_WikiPageRoles_RoleId",
             table: "WikiPageRoles",
             column: "RoleId");
@@ -152,6 +130,11 @@ public partial class _20261228001641_AddWiki : Migration
             column: "ParentId");
 
         migrationBuilder.CreateIndex(
+            name: "IX_WikiPages_ResourceId",
+            table: "WikiPages",
+            column: "ResourceId");
+
+        migrationBuilder.CreateIndex(
             name: "IX_WikiPageVersions_AuthorId",
             table: "WikiPageVersions",
             column: "AuthorId");
@@ -166,9 +149,6 @@ public partial class _20261228001641_AddWiki : Migration
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropTable(
-            name: "WikiPageResources");
-
         migrationBuilder.DropTable(
             name: "WikiPageRoles");
 

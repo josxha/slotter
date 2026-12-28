@@ -162,7 +162,7 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
         await RestoreAsync([BackupSection.EmailTemplates]);
     }
 
-    [Given(@"^the page ""([^""]+)"" with two versions, linked to ""([^""]+)""$")]
+    [Given(@"^the page ""([^""]+)"" with two versions, under the resource ""([^""]+)""$")]
     public async Task WikiPageWithVersions(string title, string resource)
     {
         await wiki.CreateAsync(title, "<p>Wear goggles</p>", resource: resource);
@@ -182,14 +182,14 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
         await RestoreAsync([BackupSection.Wiki]);
     }
 
-    [Then(@"^""([^""]+)"" exists there with both versions and the link to ""([^""]+)""$")]
+    [Then(@"^""([^""]+)"" exists there with both versions under the resource ""([^""]+)""$")]
     public async Task WikiPageRestored(string title, string resource)
     {
         Assert.Null(_problem);
         await using var db = await driver.DbAsync();
-        var page = await db.WikiPages.AsNoTracking().Include(p => p.Resources).SingleAsync(p => p.Title == title);
+        var page = await db.WikiPages.AsNoTracking().SingleAsync(p => p.Title == title);
         Assert.Equal("<p>Wear goggles and gloves</p>", page.Content);
-        Assert.Equal([driver.Resource(resource)], page.Resources.Select(r => r.ResourceId));
+        Assert.Equal(driver.Resource(resource), page.ResourceId);
         Assert.Equal(["<p>Wear goggles and gloves</p>", "<p>Wear goggles</p>"],
             (await wiki.VersionsAsync(title)).Select(v => v.Content));
     }
@@ -224,7 +224,7 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
             .SingleAsync(p => p.Title == title);
         Assert.Equal("<p>Cut from 4 mm plywood</p>", project.Content);
         Assert.Equal([("Plywood 3 mm", 2)], project.Items.Select(i => (i.Name, i.Count)));
-        Assert.Equal([driver.User("anna").Id, driver.User("jdoe").Id].Order(), project.Members.Select(m => m.UserId).Order());
+        Assert.Equal(new[] { driver.User("anna").Id, driver.User("jdoe").Id }.Order(), project.Members.Select(m => m.UserId).Order());
         Assert.Equal(["<p>Cut from 4 mm plywood</p>", "<p>Cut from 3 mm plywood</p>"],
             await db.ProjectVersions.Where(v => v.ProjectId == project.Id).OrderByDescending(v => v.Number).Select(v => v.Content).ToListAsync());
         Assert.Equal(project.Id, (await db.Projects.AsNoTracking().SingleAsync(p => p.Title == rebuild)).OriginalId);

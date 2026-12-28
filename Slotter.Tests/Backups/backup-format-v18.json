@@ -518,10 +518,6 @@
     "UserId",
     "Value"
   ],
-  "WikiPageResources": [
-    "PageId",
-    "ResourceId"
-  ],
   "WikiPageRoles": [
     "PageId",
     "RoleId"
@@ -543,6 +539,7 @@
     "NormalizedTitle",
     "ParentId",
     "PlainText",
+    "ResourceId",
     "Revision",
     "Title",
     "UpdatedAt"

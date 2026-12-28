@@ -67,7 +67,7 @@ public sealed class WikiData(SlotterDriver driver)
                 await driver.CreateResourceAsync(resource);
             }
 
-            page.Resources.Add(new WikiPageResource { ResourceId = driver.Resource(resource) });
+            page.ResourceId = driver.Resource(resource);
         }
 
         var result = await SaveAsync(page, author);

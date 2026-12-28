@@ -45,12 +45,7 @@ else if (view is not null)
             </MudPaper>
         </MudItem>
         <MudItem xs="12" md="3" Class="no-print">
-            <nav aria-label="@L["Wiki_PageTree"]" data-testid="wiki-page-tree">
-                <MudPaper Outlined="true" Class="pa-4">
-                    <MudText Typo="Typo.subtitle2" Class="mb-2">@L["Wiki_PageTree"]</MudText>
-                    <WikiTree Nodes="view.Tree" Current="@view.Page.Address"/>
-                </MudPaper>
-            </nav>
+            <WikiPageMenu Tree="view.Tree" Resources="view.Resources" Current="@view.Page.Address"/>
         </MudItem>
     </MudGrid>
 }

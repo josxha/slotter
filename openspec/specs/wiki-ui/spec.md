@@ -1,4 +1,10 @@
-## ADDED Requirements
+# wiki-ui Specification
+
+## Purpose
+
+Wiki pages in the browser: start page with section cards, page view with page menu, resource overview pages, edit form, history, export and print.
+
+## Requirements
 
 ### Requirement: Manage wiki permission
 The permission catalog SHALL contain "Manage wiki" in the category "System". Only signed-in users holding it SHALL access `/wiki/new`, `/wiki/{address}/edit` and `/wiki/{address}/history` and its versions.
@@ -9,7 +15,7 @@ The permission catalog SHALL contain "Manage wiki" in the category "System". Onl
 - **THEN** the access denied page is shown
 
 ### Requirement: Wiki navigation entry
-The navigation SHALL show "Wiki" among the entries for daily work, leading to `/wiki`, to every viewer who may read at least one page and to holders of "Manage wiki". Visitors who are not signed in SHALL see it when a public page exists.
+The navigation SHALL show "Wiki" among the entries for daily work, leading to `/wiki`, to every viewer who may read at least one page, resource overview pages included, and to holders of "Manage wiki". Visitors who are not signed in SHALL see it when a public page exists.
 
 #### Scenario: No readable page
 - **GIVEN** only a page for role "Staff"
@@ -22,12 +28,17 @@ The navigation SHALL show "Wiki" among the entries for daily work, leading to `/
 - **THEN** the navigation has a "Wiki" entry
 
 ### Requirement: Sections and search
-The page `/wiki` SHALL show a card for each top-level page the viewer may read, sorted by title, with the beginning of its text and links to its readable child pages. It SHALL offer a search field; with a search term it SHALL show the search results instead of the cards. Holders of "Manage wiki" SHALL be offered "New page".
+The page `/wiki` SHALL show a card for each top-level page the viewer may read, sorted by title, with the beginning of its text and links to its readable child pages, and for signed-in viewers a card "Resources" with links to the overview pages of all resources. It SHALL offer a search field; with a search term it SHALL show the search results instead of the cards. Holders of "Manage wiki" SHALL be offered "New page".
 
 #### Scenario: Sections
 - **GIVEN** the public pages "Machines" with content "Our machines" and its child "Laser cutter"
 - **WHEN** "jdoe" opens `/wiki`
 - **THEN** the card "Machines" shows "Our machines" and a link to "Laser cutter"
+
+#### Scenario: Resources card
+- **GIVEN** the resource "Laser cutter"
+- **WHEN** "jdoe" opens `/wiki`
+- **THEN** the card "Resources" shows a link to "Laser cutter"
 
 #### Scenario: Search
 - **GIVEN** a public page "Laser cutter" whose content contains "Wear goggles"
@@ -35,7 +46,7 @@ The page `/wiki` SHALL show a card for each top-level page the viewer may read, 
 - **THEN** "Laser cutter" is shown as result
 
 ### Requirement: Page view
-The page `/wiki/{address}` SHALL show the title, the path of parent pages, the content and the date of the last change. Holders of "Manage wiki" SHALL be offered edit, history and delete; delete SHALL ask for confirmation. A visitor who is not signed in SHALL get the sign-in page for a page they may not read; a signed-in user SHALL get a "page not found" notice, as for an unknown address.
+The page `/wiki/{address}` SHALL show the title, the path of parent pages (starting with the overview page of its resource, if any), the content and the date of the last change. Holders of "Manage wiki" SHALL be offered edit, history and delete; delete SHALL ask for confirmation. A visitor who is not signed in SHALL get the sign-in page for a page they may not read; a signed-in user SHALL get a "page not found" notice, as for an unknown address.
 
 #### Scenario: Parent path
 - **GIVEN** the pages "Machines" and its child "Laser cutter", both public
@@ -48,12 +59,30 @@ The page `/wiki/{address}` SHALL show the title, the path of parent pages, the c
 - **THEN** the "page not found" notice is shown
 
 ### Requirement: Page menu
-The page view SHALL show beside the content a menu with the tree of pages the viewer may read: top-level pages, each with its child pages below, sorted by title. The menu SHALL mark the shown page.
+The page view SHALL show beside the content a menu with the tree of pages the viewer may read: top-level pages, each with its child pages below, sorted by title, and for signed-in viewers an entry "Resources" with links to the overview pages. On the overview page of a resource and on the pages that belong to it, the menu SHALL show the tree of that resource instead: its overview page with its readable pages below. The menu SHALL mark the shown page.
 
 #### Scenario: Page tree
 - **GIVEN** the pages "Machines" and its child "Laser cutter", both public
 - **WHEN** "jdoe" opens `/wiki/machines`
 - **THEN** the page menu shows "Laser cutter" below "Machines"
+
+#### Scenario: Page tree of a resource
+- **GIVEN** the public page "Laser cutter safety" under the resource "Laser cutter"
+- **WHEN** "jdoe" opens `/wiki/laser-cutter-safety`
+- **THEN** the page menu shows "Laser cutter safety" below "Laser cutter"
+
+### Requirement: Resource overview page
+The page `/wiki/resources/{id}` SHALL show the overview page of the resource (see "Resource overview" in the wiki spec) with the resource name as title, its description, its booking rules and the page menu with the tree of the resource. Holders of "Manage wiki" SHALL be offered "New page", which opens the form with the resource as parent. A visitor who is not signed in SHALL get the sign-in page; an unknown resource SHALL show the "page not found" notice.
+
+#### Scenario: Overview
+- **GIVEN** the resource "Laser cutter" with the description "CO2 laser, 60 W" and a slot length of 30 minutes
+- **WHEN** "jdoe" opens the overview page of "Laser cutter"
+- **THEN** "CO2 laser, 60 W" and the slot length "30 minutes" are shown
+
+#### Scenario: Overview needs sign-in
+- **GIVEN** the resource "Laser cutter"
+- **WHEN** a visitor who is not signed in opens the overview page of "Laser cutter"
+- **THEN** the sign-in page is shown
 
 ### Requirement: Export and print
 The page view SHALL offer "Download as Markdown" and "Print" to everyone who may read the page. "Print" SHALL print the title, the content and the date of the last change without navigation and actions, so the browser can also save it as PDF. The page `/wiki` SHALL offer "Export wiki", which downloads the export of all pages the viewer may read.
@@ -69,7 +98,7 @@ The page view SHALL offer "Download as Markdown" and "Print" to everyone who may
 - **THEN** a ZIP file is downloaded
 
 ### Requirement: Edit a page
-The form SHALL offer title, address (for new pages filled from the title until the user changes it), parent page, audience with the roles for "Selected roles", linked resources and the content with a toolbar for the supported formatting and for links. The toolbar SHALL offer only formatting that is kept when saving. Errors SHALL be shown at the field and nothing SHALL be saved while errors exist. After saving the page SHALL open.
+The form SHALL offer title, address (for new pages filled from the title until the user changes it), parent (a page or a resource), audience with the roles for "Selected roles" and the content with a toolbar for the supported formatting and for links. The toolbar SHALL offer only formatting that is kept when saving. Errors SHALL be shown at the field and nothing SHALL be saved while errors exist. After saving the page SHALL open.
 
 #### Scenario: Save
 - **WHEN** an authorized user saves the new public page "Laser cutter safety" with content "Wear goggles"
@@ -82,14 +111,6 @@ The page `/wiki/{address}/history` SHALL list the versions newest first with tim
 - **GIVEN** the page "Laser cutter" with versions by "admin" and "assistant", "assistant" last
 - **WHEN** an authorized user opens `/wiki/laser-cutter/history`
 - **THEN** the version by "assistant" is listed first
-
-### Requirement: Linked pages on the booking page
-After a resource is selected on the booking page, the pages linked to it that the user may read SHALL be shown as links that open in a new browser tab. With "any" of a group, the pages linked to any resource of the group SHALL be shown, each once.
-
-#### Scenario: Instructions shown
-- **GIVEN** the public page "Laser cutter safety" linked to "Laser cutter"
-- **WHEN** "jdoe" selects "Laser cutter" on `/book`
-- **THEN** a link to "Laser cutter safety" is shown
 
 ### Requirement: Localized wiki pages
 All fixed texts of the wiki pages SHALL be available in English and German.

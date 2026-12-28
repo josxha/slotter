@@ -1,7 +1,6 @@
 @using System.Globalization
 @using Slotter.Data
 @inject BookingService Service
-@inject Slotter.Wiki.WikiService Wiki
 @inject LocalClock Clock
 @inject IOptionsMonitor<BookingsOptions> Options
 @inject IOptions<AppOptions> App
@@ -61,16 +60,6 @@
                             <MudChip T="ChipKey" Value="chip.Id" Text="@chip.Name"/>
                         }
                     </MudChipSet>
-                    @if (wikiPages.Count > 0)
-                    {
-                        <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="2" Class="mt-2" data-testid="booking-wiki-pages">
-                            <MudText Typo="Typo.subtitle2">@L["Book_WikiPages"]</MudText>
-                            @foreach (var wikiPage in wikiPages)
-                            {
-                                <MudLink Href="@($"wiki/{wikiPage.Address}")" Target="_blank" rel="noopener">@wikiPage.Title</MudLink>
-                            }
-                        </MudStack>
-                    }
                 }
             </MudPaper>
 
@@ -235,7 +224,6 @@
     private BookingPerson? forUser;
 
     private List<BookableResource> bookable = [];
-    private IReadOnlyList<Slotter.Wiki.WikiPageLink> wikiPages = [];
     private List<NamedItem<int>> groups = [];
     private IReadOnlyCollection<int> groupFilter = [];
 
@@ -361,7 +349,6 @@
             .Select(r => new NamedItem<int>(r.GroupId!.Value, r.Group!)).OrderBy(g => g.Name).ToList();
         groupFilter = [];
         selection = new BookingSelection(bookable);
-        wikiPages = [];
         (durationInput, day, start, check, submitted) = (null, null, null, null, false);
         (free, blocked) = ([], []);
         attributes.Clear();
@@ -387,7 +374,6 @@
             // Nothing is shown until a user is chosen again.
             bookable = [];
             selection = new BookingSelection(bookable);
-            wikiPages = [];
             return;
         }
 
@@ -480,12 +466,6 @@
         var durationShown = HasSelection;
         selection.Select(key);
         var user = (await AuthState).User;
-        wikiPages = await Wiki.GetPagesOfResourcesAsync(user, key switch
-        {
-            { ResourceId: { } resourceId } => [resourceId],
-            { GroupId: { } groupId } => selection.Candidates(groupId).ToList(),
-            _ => [],
-        });
         foreach (var id in selection.Missing())
         {
             if (await Service.GetFormResourceAsync(user, id, ForUserId) is { } resource)

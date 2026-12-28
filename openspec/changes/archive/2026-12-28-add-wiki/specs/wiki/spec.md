@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Page data
-A wiki page SHALL have a title (required, at most 200 characters after trimming, unique ignoring case), an address, formatted content (at most 200,000 characters), an optional parent page, an audience and zero or more linked resources.
+A wiki page SHALL have a title (required, at most 200 characters after trimming, unique ignoring case), an address, formatted content (at most 200,000 characters), an optional parent page or resource, and an audience.
 
 #### Scenario: Missing title
 - **WHEN** a user saves a page without title
@@ -13,7 +13,7 @@ A wiki page SHALL have a title (required, at most 200 characters after trimming,
 - **THEN** the save is rejected with the message that the title is already in use
 
 ### Requirement: Page address
-The address SHALL consist of lowercase letters, digits and single hyphens, 1–100 characters, start and end with a letter or digit, be unique and not be `new` or `index` (the file name of the index in the wiki export). A new page SHALL get its address from the title unless the user enters one. Changing the title SHALL keep the address. The address MAY be changed when editing; the old address SHALL then lead to the "page not found" notice like an unknown address.
+The address SHALL consist of lowercase letters, digits and single hyphens, 1–100 characters, start and end with a letter or digit, be unique and not be `new`, `resources` or `index` (the file name of the index in the wiki export). A new page SHALL get its address from the title unless the user enters one. Changing the title SHALL keep the address. The address MAY be changed when editing; the old address SHALL then lead to the "page not found" notice like an unknown address.
 
 #### Scenario: Address from the title
 - **WHEN** a user creates the page "Laser cutter: Safety rules" without address
@@ -58,12 +58,17 @@ Content SHALL support paragraphs, line breaks, headings, bold, italic, underline
 - **THEN** the stored content contains no image
 
 ### Requirement: Page hierarchy
-A page MAY have a parent page. A page SHALL NOT be its own parent or the parent of one of its ancestors. Pages without parent SHALL be top-level pages.
+A page MAY have a parent page. A page SHALL NOT be its own parent or the parent of one of its ancestors. A page without parent page MAY belong to a resource instead; it is then a subpage of the resource's overview page (see "Resource overview"). Other pages without parent SHALL be top-level pages. Deleting a resource SHALL make its pages top-level pages.
 
 #### Scenario: Cycle rejected
 - **GIVEN** the page "Machines" is the parent of "Laser cutter"
 - **WHEN** a user sets "Laser cutter" as parent of "Machines"
 - **THEN** the save is rejected with a message at the parent page
+
+#### Scenario: Resource deleted
+- **GIVEN** the public page "Laser cutter safety" under the resource "Laser cutter"
+- **WHEN** the resource "Laser cutter" is deleted
+- **THEN** "Laser cutter safety" is a top-level page
 
 ### Requirement: Page audience
 The audience SHALL be one of "Public" (also visitors who are not signed in), "All signed-in users" or "Selected roles"; with "Selected roles" at least one role SHALL be chosen. A user SHALL be able to read a page when its audience includes the user and its parent page, if any, is readable. Holders of "Manage wiki" SHALL read every page.
@@ -130,13 +135,21 @@ Saving a page SHALL be rejected with the message that the page was changed in th
 - **WHEN** "admin" saves it
 - **THEN** the save is rejected with the message that the page was changed in the meantime
 
-### Requirement: Pages linked to resources
-A page MAY be linked to resources. Deleting a resource SHALL remove its links. For a resource, the linked pages a user may read SHALL be offered, sorted by title.
+### Requirement: Resource overview
+Each resource SHALL have an overview page built from the resource: its name, its description and its booking rules (group, price, slot length, minimum duration, booking horizon, cancellation deadline, buffer times and who may book), and the pages that belong to it. For a resource, its pages a user may read SHALL be offered as a tree, sorted by title.
 
-#### Scenario: Linked pages of a resource
-- **GIVEN** the public page "Laser cutter safety" and the page "Laser cutter maintenance" for role "Staff", both linked to "Laser cutter"
+#### Scenario: Pages of a resource
+- **GIVEN** the public page "Laser cutter safety" and the page "Laser cutter maintenance" for role "Staff", both under the resource "Laser cutter"
 - **WHEN** "jdoe" without "Staff" asks for the pages of "Laser cutter"
 - **THEN** only "Laser cutter safety" is offered
+
+### Requirement: Readability of resource pages
+Signed-in users SHALL read every overview page; visitors who are not signed in SHALL NOT. A page that belongs to a resource, directly or through its parent pages, SHALL be readable only by signed-in users, in addition to its audience.
+
+#### Scenario: Resource page needs sign-in
+- **GIVEN** the public page "Laser cutter safety" under the resource "Laser cutter"
+- **WHEN** a visitor who is not signed in opens the address of "Laser cutter safety"
+- **THEN** the sign-in page is shown
 
 ### Requirement: Export a page as Markdown
 Exporting a page SHALL produce a Markdown file named `<address>.md` that starts with the title as top-level heading, followed by the content with its headings, emphasis, strikethrough, lists, quotes, tables and links. Underlined text SHALL be kept as plain text. Links to wiki pages SHALL become absolute links on the instance URL `App:PublicUrl`.
@@ -147,7 +160,7 @@ Exporting a page SHALL produce a Markdown file named `<address>.md` that starts 
 - **THEN** the file `laser-cutter.md` starts with "# Laser cutter" and contains "**Wear goggles**"
 
 ### Requirement: Export the wiki
-Exporting the wiki SHALL produce a ZIP file with one Markdown file per page the user may read, as for a single page, and an `index.md` listing these pages as a tree with links to their files. Links to exported pages SHALL point to their files; links to other wiki pages SHALL be absolute links on the instance URL.
+Exporting the wiki SHALL produce a ZIP file with one Markdown file per page the user may read, as for a single page, and an `index.md` listing these pages as a tree with links to their files; pages of a resource SHALL be listed below the resource name. Links to exported pages SHALL point to their files; links to other wiki pages SHALL be absolute links on the instance URL.
 
 #### Scenario: Only readable pages
 - **GIVEN** the public page "Laser cutter" and the page "Staff area" for role "Staff"
@@ -160,7 +173,7 @@ Exporting the wiki SHALL produce a ZIP file with one Markdown file per page the 
 - **THEN** `machines.md` links to `laser-cutter.md`
 
 ### Requirement: Delete a page
-Deleting a page SHALL delete its versions and resource links. Deleting a page that has child pages SHALL be rejected with a message naming the number of child pages. Links to the page in other pages SHALL stay and lead to a "page not found" notice.
+Deleting a page SHALL delete its versions. Deleting a page that has child pages SHALL be rejected with a message naming the number of child pages. Links to the page in other pages SHALL stay and lead to a "page not found" notice.
 
 #### Scenario: Page with children
 - **GIVEN** the page "Machines" with the child page "Laser cutter"

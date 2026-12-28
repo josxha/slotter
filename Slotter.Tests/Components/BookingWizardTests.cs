@@ -80,34 +80,6 @@ public sealed class BookingWizardTests : PageTestContext
         Assert.Equal((Tuesday, Tuesday.AddDays(1)), (booking.Start, booking.End));
     }
 
-    [Fact]
-    public async Task Wiki_links_follow_the_selection_and_are_cleared_for_another_user()
-    {
-        await SignInAsync("admin", [.. Permissions.All]);
-        var laser = await ResourceAsync("Laser cutter");
-        await ResourceAsync("Prusa MK4");
-        Assert.True((await WithAsync<Slotter.Wiki.WikiService, Slotter.Wiki.WikiResult>(s => s.SaveAsync(User, new Slotter.Wiki.WikiPage
-        {
-            Title = "Laser cutter safety", Content = "<p>Goggles</p>", Audience = Slotter.Wiki.WikiAudience.SignedIn,
-            Resources = [new Slotter.Wiki.WikiPageResource { ResourceId = laser }],
-        }))).Succeeded);
-        var jdoe = await App.CreateUserAsync("jdoe", Permissions.BookResources);
-        await SignInAsync("assistant", Permissions.BookResources, Permissions.BookForOthers);
-
-        var page = RenderPage<BookingWizard>();
-        page.WaitForElement("[data-testid='book-for-me']");
-        await page.InvokeAsync(() => page.Find("[data-testid='book-for-me']").ClickAsync(new MouseEventArgs()));
-        page.WaitForElement("[data-testid='resource-chips']");
-        await ClickChipAsync(page, "resource-chips", "Laser cutter");
-        page.WaitForAssertion(() => Assert.Equal("Laser cutter safety", page.Find("[data-testid='booking-wiki-pages'] a").TextContent.Trim()));
-        Assert.Equal("_blank", page.Find("[data-testid='booking-wiki-pages'] a").GetAttribute("target"));
-
-        await page.InvokeAsync(() => page.FindComponent<MudBlazor.MudAutocomplete<BookingPerson>>().Instance.ValueChanged
-            .InvokeAsync(new BookingPerson(jdoe.Id, "jdoe", null)));
-
-        page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-testid='booking-wiki-pages']")));
-    }
-
     /// <summary>Option "Booking type" (required): "On site" without rules, "Lending" with slot length 1 day, end in a later opening window.</summary>
     private async Task<int> BookingTypeAsync()
     {

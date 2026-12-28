@@ -23,9 +23,9 @@ A backup SHALL hold one or more of these sections: resources (with groups, optio
 - **THEN** "Drone prototype" exists there with the same members and history
 
 #### Scenario: Wiki section
-- **GIVEN** the page "Laser cutter safety" with two versions, linked to "Laser cutter"
+- **GIVEN** the page "Laser cutter safety" with two versions, under the resource "Laser cutter"
 - **WHEN** a backup of the section wiki is restored on another system
-- **THEN** "Laser cutter safety" exists there with both versions and the link to "Laser cutter"
+- **THEN** "Laser cutter safety" exists there with both versions under the resource "Laser cutter"
 
 ### Requirement: Section dependencies
 Selecting a section SHALL also select the sections its records refer to: resources need roles; users need roles; budgets need users; bookings need users, resources and budgets; blocks need resources; events need users, resources and budgets; announcements need roles; wiki needs roles, users and resources. This SHALL apply when creating and when restoring.

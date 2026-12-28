@@ -28,10 +28,23 @@ public sealed record WikiTreeNode(WikiPageLink Page, IReadOnlyList<WikiTreeNode>
 public sealed record WikiSection(WikiPageLink Page, string Preview, IReadOnlyList<WikiPageLink> Children);
 
 /// <summary>A page as the page view shows it.</summary>
-/// <param name="Parents">From the top-level page down to the direct parent.</param>
-/// <param name="Tree">All pages the viewer may read, for the page menu.</param>
+/// <param name="Parents">From the top-level page (or the overview page of its resource) down to the direct parent.</param>
+/// <param name="Tree">For the page menu: the tree of its resource if the page belongs to one, else the pages that belong to no resource.</param>
+/// <param name="Resources">For the page menu: links to the overview pages; empty in a resource's tree and for visitors.</param>
 /// <param name="UpdatedAt">UTC time of the last change of title or content.</param>
-public sealed record WikiPageView(WikiPage Page, IReadOnlyList<WikiPageLink> Parents, IReadOnlyList<WikiTreeNode> Tree, DateTime UpdatedAt);
+public sealed record WikiPageView(
+    WikiPage Page, IReadOnlyList<WikiPageLink> Parents, IReadOnlyList<WikiTreeNode> Tree, IReadOnlyList<WikiPageLink> Resources, DateTime UpdatedAt);
+
+/// <summary>A resource as its overview page shows it: name and description in the content language, settings that apply, in minutes.</summary>
+/// <param name="AccessRoles">Names of the roles with booking access unless <paramref name="BookableByAll"/>.</param>
+public sealed record WikiResourceInfo(
+    int Id, string Name, string? Description, string? Group, decimal Price, Bookables.PriceUnit PriceUnit, int SlotMinutes, int MinDurationMinutes,
+    int? BookingHorizonMinutes, int? CancellationDeadlineMinutes, int BufferBeforeMinutes, int BufferAfterMinutes, bool BookableByAll,
+    IReadOnlyList<string> AccessRoles);
+
+/// <summary>The overview page of a resource.</summary>
+/// <param name="Tree">The resource's overview node with its readable pages below, for the page menu.</param>
+public sealed record WikiResourceView(WikiResourceInfo Resource, IReadOnlyList<WikiTreeNode> Tree);
 
 public enum WikiPageState
 {
@@ -72,35 +85,98 @@ public sealed class WikiService(
         return manager || readable.Count > 0;
     }
 
-    /// <summary>Readable pages as a tree: top-level pages, each with its child pages, sorted by title.</summary>
+    /// <summary>Readable pages that belong to no resource as a tree: top-level pages, each with its child pages, sorted by title.</summary>
     public async Task<IReadOnlyList<WikiTreeNode>> GetTreeAsync(ClaimsPrincipal viewer, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var (readable, _) = await ReadableAsync(db, viewer, ct);
-        return await TreeAsync(db, readable, ct);
+        return Branch(await RowsAsync(db, ct), readable, r => r.ResourceId is null);
     }
 
-    /// <summary>Readable top-level pages with the beginning of their text and their readable child pages, sorted by title.</summary>
+    /// <summary>
+    /// For signed-in viewers, every resource by name as overview node (<see cref="WikiRules.ResourceAddress"/>, id 0) with its readable pages
+    /// below; empty for visitors.
+    /// </summary>
+    public async Task<IReadOnlyList<WikiTreeNode>> GetResourceTreesAsync(ClaimsPrincipal viewer, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var (readable, _) = await ReadableAsync(db, viewer, ct);
+        return await ResourceTreesAsync(db, viewer, readable, null, ct);
+    }
+
+    /// <summary>Readable top-level pages (of no resource) with the beginning of their text and their readable child pages, sorted by title.</summary>
     public async Task<IReadOnlyList<WikiSection>> GetSectionsAsync(ClaimsPrincipal viewer, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var (readable, _) = await ReadableAsync(db, viewer, ct);
-        var tree = await TreeAsync(db, readable, ct);
+        var tree = Branch(await RowsAsync(db, ct), readable, r => r.ResourceId is null);
         var ids = tree.Select(n => n.Page.Id).ToList();
         var texts = await db.WikiPages.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.PlainText, ct);
         return tree.Select(n => new WikiSection(n.Page, WikiRules.Preview(texts[n.Page.Id]), n.Children.Select(c => c.Page).ToList())).ToList();
     }
 
-    private static async Task<IReadOnlyList<WikiTreeNode>> TreeAsync(ApplicationDbContext db, IReadOnlySet<int> readable, CancellationToken ct)
+    /// <summary>The overview page of the resource <paramref name="resourceId"/>; visitors who are not signed in must sign in first.</summary>
+    public async Task<(WikiPageState State, WikiResourceView? View)> GetResourceViewAsync(ClaimsPrincipal viewer, int resourceId,
+        CancellationToken ct = default)
     {
-        var pages = await db.WikiPages.AsNoTracking().Where(p => readable.Contains(p.Id))
-            .Select(p => new { p.Id, p.Title, p.Address, p.ParentId }).ToListAsync(ct);
-        var children = pages.ToLookup(p => p.ParentId);
-        IReadOnlyList<WikiTreeNode> Build(int? parent) => children[parent]
+        if (!IsSignedIn(viewer))
+        {
+            return (WikiPageState.SignInRequired, null);
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var resource = await db.Resources.AsNoTracking()
+            .Include(r => r.OwnAccessRoles)
+            .Include(r => r.Group!).ThenInclude(g => g.AccessRoles)
+            .FirstOrDefaultAsync(r => r.Id == resourceId, ct);
+        if (resource is null)
+        {
+            return (WikiPageState.NotFound, null);
+        }
+
+        var roleIds = resource.BookableByAll ? [] : resource.AccessRoleIds.ToList();
+        var roleNames = await db.Roles.AsNoTracking().Where(r => roleIds.Contains(r.Id)).Select(r => r.Name ?? r.Id).ToListAsync(ct);
+        var info = new WikiResourceInfo(
+            resource.Id, resource.LocalName(), resource.LocalDescription(), resource.Group?.LocalName(), resource.Price, resource.PriceUnit,
+            resource.SlotMinutes, resource.EffectiveMinDurationMinutes, resource.BookingHorizonMinutes, resource.CancellationDeadlineMinutes,
+            resource.BufferBeforeMinutes, resource.BufferAfterMinutes, resource.BookableByAll,
+            roleNames.Order(StringComparer.CurrentCultureIgnoreCase).ToList());
+        var (readable, _) = await ReadableAsync(db, viewer, ct);
+        return (WikiPageState.Found, new WikiResourceView(info, await ResourceTreesAsync(db, viewer, readable, resourceId, ct)));
+    }
+
+    private sealed record PageRow(int Id, string Title, string Address, int? ParentId, int? ResourceId);
+
+    private static Task<List<PageRow>> RowsAsync(ApplicationDbContext db, CancellationToken ct) =>
+        db.WikiPages.AsNoTracking().Select(p => new PageRow(p.Id, p.Title, p.Address, p.ParentId, p.ResourceId)).ToListAsync(ct);
+
+    /// <summary>Readable pages below the top-level pages that match <paramref name="isTop"/>, sorted by title.</summary>
+    private static IReadOnlyList<WikiTreeNode> Branch(List<PageRow> rows, IReadOnlySet<int> readable, Func<PageRow, bool> isTop)
+    {
+        var children = rows.Where(r => readable.Contains(r.Id)).ToLookup(r => r.ParentId);
+        IReadOnlyList<WikiTreeNode> Build(IEnumerable<PageRow> level) => level
             .OrderBy(p => p.Title, StringComparer.CurrentCultureIgnoreCase)
-            .Select(p => new WikiTreeNode(new WikiPageLink(p.Id, p.Title, p.Address), Build(p.Id)))
+            .Select(p => new WikiTreeNode(new WikiPageLink(p.Id, p.Title, p.Address), Build(children[p.Id])))
             .ToList();
-        return Build(null);
+        return Build(children[null].Where(isTop));
+    }
+
+    /// <summary>Overview nodes of all resources, or of <paramref name="only"/>, with their readable pages; empty for visitors.</summary>
+    private static async Task<IReadOnlyList<WikiTreeNode>> ResourceTreesAsync(ApplicationDbContext db, ClaimsPrincipal viewer,
+        IReadOnlySet<int> readable, int? only, CancellationToken ct)
+    {
+        if (!IsSignedIn(viewer))
+        {
+            return [];
+        }
+
+        var resources = await db.Resources.AsNoTracking().Where(r => only == null || r.Id == only).ToListAsync(ct);
+        var rows = await RowsAsync(db, ct);
+        return resources
+            .Select(r => (r.Id, Name: r.LocalName()))
+            .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(r => new WikiTreeNode(new WikiPageLink(0, r.Name, WikiRules.ResourceAddress(r.Id)), Branch(rows, readable, p => p.ResourceId == r.Id)))
+            .ToList();
     }
 
     /// <summary>Readable pages whose title or text contains <paramref name="term"/> ignoring case; title hits first, then by title.</summary>
@@ -142,22 +218,32 @@ public sealed class WikiService(
             return (IsSignedIn(viewer) ? WikiPageState.NotFound : WikiPageState.SignInRequired, null);
         }
 
-        var all = await db.WikiPages.AsNoTracking().Select(p => new { p.Id, p.Title, p.Address, p.ParentId }).ToListAsync(ct);
+        var all = await RowsAsync(db, ct);
         var byId = all.ToDictionary(p => p.Id);
         var parents = new List<WikiPageLink>();
+        var top = byId[page.Id];
         for (var id = page.ParentId; id is { } current && byId.TryGetValue(current, out var parent) && parents.Count < all.Count; id = parent.ParentId)
         {
             parents.Insert(0, new WikiPageLink(parent.Id, parent.Title, parent.Address));
+            top = parent;
         }
 
-        return (WikiPageState.Found, new WikiPageView(page, parents, await TreeAsync(db, readable, ct), page.UpdatedAt));
+        if (top.ResourceId is { } resourceId)
+        {
+            var resourceTree = await ResourceTreesAsync(db, viewer, readable, resourceId, ct);
+            parents.InsertRange(0, resourceTree.Select(n => n.Page));
+            return (WikiPageState.Found, new WikiPageView(page, parents, resourceTree, [], page.UpdatedAt));
+        }
+
+        var resources = (await ResourceTreesAsync(db, viewer, readable, null, ct)).Select(n => n.Page).ToList();
+        return (WikiPageState.Found, new WikiPageView(page, parents, Branch(all, readable, r => r.ResourceId is null), resources, page.UpdatedAt));
     }
 
-    /// <summary>A page with roles and resources for the edit form; null if the address is unknown.</summary>
+    /// <summary>A page with its roles for the edit form; null if the address is unknown.</summary>
     public async Task<WikiPage?> GetForEditAsync(string address, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return await db.WikiPages.AsNoTracking().Include(p => p.Roles).Include(p => p.Resources).FirstOrDefaultAsync(p => p.Address == address, ct);
+        return await db.WikiPages.AsNoTracking().Include(p => p.Roles).FirstOrDefaultAsync(p => p.Address == address, ct);
     }
 
     /// <summary>Pages that may be the parent of <paramref name="pageId"/> (0 for a new page): all but the page and its descendants, by title.</summary>
@@ -180,30 +266,13 @@ public sealed class WikiService(
         return roles.Where(r => !BuiltInRoles.HoldsAllPermissions(r.Id) && r.Id != BuiltInRoles.SignedInUsersId).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
-    /// <summary>Resources to link, by name in the UI language.</summary>
+    /// <summary>Resources a page can be placed under, by name in the UI language.</summary>
     public async Task<IReadOnlyList<WikiChoice>> GetResourceChoicesAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var resources = await db.Resources.AsNoTracking().ToListAsync(ct);
         return resources.Select(r => new WikiChoice(r.Id.ToString(CultureInfo.InvariantCulture), r.LocalName()))
             .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-    }
-
-    /// <summary>Readable pages linked to any of <paramref name="resourceIds"/>, each once, by title.</summary>
-    public async Task<IReadOnlyList<WikiPageLink>> GetPagesOfResourcesAsync(ClaimsPrincipal viewer, IReadOnlyCollection<int> resourceIds,
-        CancellationToken ct = default)
-    {
-        if (resourceIds.Count == 0)
-        {
-            return [];
-        }
-
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var (readable, _) = await ReadableAsync(db, viewer, ct);
-        var pages = await db.WikiPages.AsNoTracking()
-            .Where(p => readable.Contains(p.Id) && p.Resources.Any(r => resourceIds.Contains(r.ResourceId)))
-            .Select(p => new WikiPageLink(p.Id, p.Title, p.Address)).ToListAsync(ct);
-        return pages.OrderBy(p => p.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     /// <summary>
@@ -234,7 +303,7 @@ public sealed class WikiService(
         WikiPage? entity = null;
         if (!isNew)
         {
-            entity = await db.WikiPages.Include(p => p.Roles).Include(p => p.Resources).FirstOrDefaultAsync(p => p.Id == input.Id, ct);
+            entity = await db.WikiPages.Include(p => p.Roles).FirstOrDefaultAsync(p => p.Id == input.Id, ct);
             if (entity is null)
             {
                 return WikiResult.Fail(WikiIssueCode.NotFound);
@@ -262,6 +331,11 @@ public sealed class WikiService(
             {
                 issues.Add(new(WikiIssueCode.ParentCycle, WikiFields.Parent));
             }
+        }
+
+        if (input.ResourceId is { } resourceId && !await db.Resources.AnyAsync(r => r.Id == resourceId, ct))
+        {
+            issues.Add(new(WikiIssueCode.ParentNotFound, WikiFields.Parent));
         }
 
         var roleIds = input.Roles.Select(r => r.RoleId).ToList();
@@ -303,13 +377,11 @@ public sealed class WikiService(
         entity.Content = input.Content;
         entity.PlainText = WikiHtml.ToPlainText(input.Content);
         entity.ParentId = input.ParentId;
+        entity.ResourceId = input.ResourceId;
         entity.Audience = input.Audience;
         entity.Revision++;
         entity.Roles.RemoveAll(r => !roleIds.Contains(r.RoleId));
         entity.Roles.AddRange(roleIds.Where(id => entity.Roles.All(r => r.RoleId != id)).Select(id => new WikiPageRole { RoleId = id }));
-        var resourceIds = await db.Resources.Where(r => input.Resources.Select(x => x.ResourceId).Contains(r.Id)).Select(r => r.Id).ToListAsync(ct);
-        entity.Resources.RemoveAll(r => !resourceIds.Contains(r.ResourceId));
-        entity.Resources.AddRange(resourceIds.Where(id => entity.Resources.All(r => r.ResourceId != id)).Select(id => new WikiPageResource { ResourceId = id }));
         if (contentChanged)
         {
             entity.UpdatedAt = clock.UtcNow;
@@ -328,9 +400,8 @@ public sealed class WikiService(
 
     private static WikiPage Copy(WikiPage page) => new()
     {
-        Id = page.Id, Title = page.Title, Address = page.Address, Content = page.Content, ParentId = page.ParentId, Audience = page.Audience,
-        Revision = page.Revision, Roles = page.Roles.Select(r => new WikiPageRole { RoleId = r.RoleId }).ToList(),
-        Resources = page.Resources.Select(r => new WikiPageResource { ResourceId = r.ResourceId }).ToList(),
+        Id = page.Id, Title = page.Title, Address = page.Address, Content = page.Content, ParentId = page.ParentId, ResourceId = page.ResourceId,
+        Audience = page.Audience, Revision = page.Revision, Roles = page.Roles.Select(r => new WikiPageRole { RoleId = r.RoleId }).ToList(),
     };
 
     /// <summary>Versions of a page, newest first; null if the address is unknown.</summary>
@@ -429,7 +500,7 @@ public sealed class WikiService(
         }
 
         var pages = await db.WikiPages.AsNoTracking()
-            .Select(p => new WikiPageAccess(p.Id, p.ParentId, p.Audience, p.Roles.Select(r => r.RoleId).ToList()))
+            .Select(p => new WikiPageAccess(p.Id, p.ParentId, p.Audience, p.Roles.Select(r => r.RoleId).ToList(), p.ResourceId))
             .ToListAsync(ct);
         return (WikiRules.Readable(pages, roleIds, manager), manager);
     }

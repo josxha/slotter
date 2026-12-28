@@ -54,9 +54,9 @@ public sealed class ProjectUiSteps(SlotterDriver driver, NavigationSteps navigat
     public async Task ShownAsRebuild(string rebuild, string original)
     {
         var page = await driver.PageAsync();
-        var row = page.GetByTestId("project-row").Filter(new() { Has = Link(page.Locator("body"), rebuild) });
+        var row = page.GetByTestId("project-row").Filter(new() { Has = page.GetByRole(AriaRole.Link, new() { Name = rebuild, Exact = true }) });
         await Expect(row.GetByTestId("project-rebuild-of")).ToContainTextAsync(original);
-        await Expect(page.GetByTestId("project-row").Filter(new() { Has = Link(page.Locator("body"), original) }).GetByTestId("project-rebuild-of"))
+        await Expect(page.GetByTestId("project-row").Filter(new() { Has = page.GetByRole(AriaRole.Link, new() { Name = original, Exact = true }) }).GetByTestId("project-rebuild-of"))
             .ToHaveCountAsync(0);
     }
 

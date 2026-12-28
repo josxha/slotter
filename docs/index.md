@@ -108,7 +108,7 @@ hide:
 
     ---
 
-    Keep instructions and rules as pages; the booking page links those of the chosen resource.
+    Keep instructions and rules as pages; each resource has an overview page with its rules and pages.
 
     [Wiki](features/wiki.md)
 
