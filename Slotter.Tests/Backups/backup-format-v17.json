@@ -79,7 +79,6 @@
   ],
   "BlockedTimeResources": [
     "BlockedTimeId",
-    "Instances",
     "ResourceId"
   ],
   "BlockedTimes": [
@@ -89,6 +88,7 @@
     "End",
     "EventId",
     "Id",
+    "Instances",
     "Reason",
     "Start"
   ],
@@ -469,14 +469,12 @@
     "GroupId",
     "Id",
     "Instances",
-    "Kind",
     "MinDurationMinutes",
     "Name",
     "NormalizedName",
     "Overrides",
     "Price",
     "PriceUnit",
-    "SetId",
     "SlotMinutes",
     "Translations"
   ],
@@ -484,5 +482,31 @@
     "Key",
     "UserId",
     "Value"
+  ],
+  "WikiPageRoles": [
+    "PageId",
+    "RoleId"
+  ],
+  "WikiPageVersions": [
+    "AuthorId",
+    "Content",
+    "CreatedAt",
+    "Id",
+    "Number",
+    "PageId",
+    "Title"
+  ],
+  "WikiPages": [
+    "Address",
+    "Audience",
+    "Content",
+    "Id",
+    "NormalizedTitle",
+    "ParentId",
+    "PlainText",
+    "ResourceId",
+    "Revision",
+    "Title",
+    "UpdatedAt"
   ]
 }

@@ -6321,6 +6321,297 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Booking_Violation_NotBookable" xml:space="preserve">
     <value>Diese Ressource kann nicht gebucht werden.</value>
   </data>
+  <data name="Permission_ManageWiki" xml:space="preserve">
+    <value>Wiki verwalten</value>
+  </data>
+  <data name="Permission_ManageWiki_Description" xml:space="preserve">
+    <value>Wiki-Seiten anlegen, ändern, wiederherstellen und löschen; alle Seiten lesen.</value>
+  </data>
+  <data name="EventCategory_Wiki" xml:space="preserve">
+    <value>Wiki</value>
+  </data>
+  <data name="Event_Wiki_Created" xml:space="preserve">
+    <value>{Actor} hat die Wiki-Seite {Subject} angelegt.</value>
+  </data>
+  <data name="Event_Wiki_Changed" xml:space="preserve">
+    <value>{Actor} hat die Wiki-Seite {Subject} geändert.</value>
+  </data>
+  <data name="Event_Wiki_Restored" xml:space="preserve">
+    <value>{Actor} hat eine ältere Version der Wiki-Seite {Subject} wiederhergestellt.</value>
+  </data>
+  <data name="Event_Wiki_Deleted" xml:space="preserve">
+    <value>{Actor} hat die Wiki-Seite {Subject} gelöscht.</value>
+  </data>
+  <data name="Backups_Section_Wiki" xml:space="preserve">
+    <value>Wiki</value>
+  </data>
+  <data name="Nav_Wiki" xml:space="preserve">
+    <value>Wiki</value>
+  </data>
+  <data name="Wiki_Title" xml:space="preserve">
+    <value>Wiki</value>
+  </data>
+  <data name="Wiki_New" xml:space="preserve">
+    <value>Neue Seite</value>
+  </data>
+  <data name="Wiki_Export" xml:space="preserve">
+    <value>Wiki exportieren</value>
+  </data>
+  <data name="Wiki_Search" xml:space="preserve">
+    <value>Suchen</value>
+  </data>
+  <data name="Wiki_NoResults" xml:space="preserve">
+    <value>Keine Seite gefunden.</value>
+  </data>
+  <data name="Wiki_Empty" xml:space="preserve">
+    <value>Es gibt noch keine Seiten.</value>
+  </data>
+  <data name="Wiki_NotFound" xml:space="preserve">
+    <value>Seite nicht gefunden.</value>
+  </data>
+  <data name="Wiki_BackToWiki" xml:space="preserve">
+    <value>Zurück zum Wiki</value>
+  </data>
+  <data name="Wiki_Back" xml:space="preserve">
+    <value>Zurück</value>
+  </data>
+  <data name="Wiki_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Wiki_DownloadMarkdown" xml:space="preserve">
+    <value>Als Markdown herunterladen</value>
+  </data>
+  <data name="Wiki_Print" xml:space="preserve">
+    <value>Drucken</value>
+  </data>
+  <data name="Wiki_Edit" xml:space="preserve">
+    <value>Bearbeiten</value>
+  </data>
+  <data name="Wiki_History" xml:space="preserve">
+    <value>Verlauf</value>
+  </data>
+  <data name="Wiki_LastChanged" xml:space="preserve">
+    <value>Zuletzt geändert am {0}</value>
+  </data>
+  <data name="Wiki_Delete_Title" xml:space="preserve">
+    <value>Seite löschen</value>
+  </data>
+  <data name="Wiki_Delete_Confirm" xml:space="preserve">
+    <value>Die Seite „{0}“ mit allen Versionen löschen?</value>
+  </data>
+  <data name="Wiki_Deleted" xml:space="preserve">
+    <value>Seite „{0}“ gelöscht.</value>
+  </data>
+  <data name="Wiki_DeletedUser" xml:space="preserve">
+    <value>gelöschter Nutzer</value>
+  </data>
+  <data name="Wiki_Form_TitleNew" xml:space="preserve">
+    <value>Neue Seite</value>
+  </data>
+  <data name="Wiki_Form_TitleEdit" xml:space="preserve">
+    <value>Seite bearbeiten</value>
+  </data>
+  <data name="Wiki_Form_Title" xml:space="preserve">
+    <value>Titel</value>
+  </data>
+  <data name="Wiki_Form_Address" xml:space="preserve">
+    <value>Adresse</value>
+  </data>
+  <data name="Wiki_Form_AddressHelp" xml:space="preserve">
+    <value>Teil des Links zur Seite: Kleinbuchstaben, Ziffern und Bindestriche. Eine Änderung macht Links auf die alte Adresse ungültig.</value>
+  </data>
+  <data name="Wiki_Form_Parent" xml:space="preserve">
+    <value>Übergeordnete Seite</value>
+  </data>
+  <data name="Wiki_Form_Content" xml:space="preserve">
+    <value>Inhalt</value>
+  </data>
+  <data name="Wiki_Form_ContentHelp" xml:space="preserve">
+    <value>Auf eine andere Seite verlinken Sie mit ihrer Adresse, z. B. /wiki/lasercutter.</value>
+  </data>
+  <data name="Wiki_Form_Audience" xml:space="preserve">
+    <value>Wer die Seite lesen darf</value>
+  </data>
+  <data name="Wiki_Form_AudienceHelp" xml:space="preserve">
+    <value>Unterseiten können nur diejenigen lesen, die auch die übergeordnete Seite lesen dürfen.</value>
+  </data>
+  <data name="Wiki_Form_Roles" xml:space="preserve">
+    <value>Rollen</value>
+  </data>
+  <data name="Wiki_Form_Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Wiki_Form_Saved" xml:space="preserve">
+    <value>Seite gespeichert.</value>
+  </data>
+  <data name="Wiki_Form_HasErrors" xml:space="preserve">
+    <value>Bitte korrigieren Sie die markierten Felder.</value>
+  </data>
+  <data name="Wiki_PageTree" xml:space="preserve">
+    <value>Seiten</value>
+  </data>
+  <data name="Wiki_MorePages" xml:space="preserve">
+    <value>{0} weitere</value>
+  </data>
+  <data name="Wiki_Resources" xml:space="preserve">
+    <value>Ressourcen</value>
+  </data>
+  <data name="Wiki_ResourcesHelp" xml:space="preserve">
+    <value>Buchungsregeln und Seiten jeder Ressource.</value>
+  </data>
+  <data name="Wiki_Form_ParentHelp" xml:space="preserve">
+    <value>Eine Seite oder eine Ressource. Seiten unter einer Ressource erscheinen auf ihrer Übersichtsseite.</value>
+  </data>
+  <data name="Wiki_Form_ParentResource" xml:space="preserve">
+    <value>{0} (Ressource)</value>
+  </data>
+  <data name="Wiki_Resource_Rules" xml:space="preserve">
+    <value>Buchungsregeln</value>
+  </data>
+  <data name="Wiki_Resource_NoLimit" xml:space="preserve">
+    <value>Keine Grenze</value>
+  </data>
+  <data name="Wiki_Resource_NoCancellation" xml:space="preserve">
+    <value>Nutzer können ihre Buchungen nicht stornieren</value>
+  </data>
+  <data name="Wiki_Resource_None" xml:space="preserve">
+    <value>Keine</value>
+  </data>
+  <data name="Wiki_Audience_Public" xml:space="preserve">
+    <value>Öffentlich</value>
+  </data>
+  <data name="Wiki_Audience_Public_Help" xml:space="preserve">
+    <value>auch nicht angemeldete Besucher</value>
+  </data>
+  <data name="Wiki_Audience_SignedIn" xml:space="preserve">
+    <value>Alle angemeldeten Nutzer</value>
+  </data>
+  <data name="Wiki_Audience_Roles" xml:space="preserve">
+    <value>Ausgewählte Rollen</value>
+  </data>
+  <data name="Wiki_History_Title" xml:space="preserve">
+    <value>Versionsverlauf</value>
+  </data>
+  <data name="Wiki_History_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Wiki_History_Time" xml:space="preserve">
+    <value>Gespeichert</value>
+  </data>
+  <data name="Wiki_History_Author" xml:space="preserve">
+    <value>Autor</value>
+  </data>
+  <data name="Wiki_History_Restore" xml:space="preserve">
+    <value>Wiederherstellen</value>
+  </data>
+  <data name="Wiki_History_RestoreConfirm" xml:space="preserve">
+    <value>Version {0} wiederherstellen? Sie wird als neueste Version gespeichert.</value>
+  </data>
+  <data name="Wiki_History_Restored" xml:space="preserve">
+    <value>Version {0} wiederhergestellt.</value>
+  </data>
+  <data name="Wiki_History_VersionBy" xml:space="preserve">
+    <value>Version {0}, gespeichert am {1} von {2}</value>
+  </data>
+  <data name="Wiki_History_VersionNotFound" xml:space="preserve">
+    <value>Version nicht gefunden.</value>
+  </data>
+  <data name="Wiki_Issue_TitleRequired" xml:space="preserve">
+    <value>Der Titel ist erforderlich.</value>
+  </data>
+  <data name="Wiki_Issue_TitleTooLong" xml:space="preserve">
+    <value>Der Titel darf höchstens 200 Zeichen haben.</value>
+  </data>
+  <data name="Wiki_Issue_TitleTaken" xml:space="preserve">
+    <value>Der Titel wird bereits verwendet.</value>
+  </data>
+  <data name="Wiki_Issue_AddressInvalid" xml:space="preserve">
+    <value>Verwenden Sie 1–100 Kleinbuchstaben, Ziffern und einzelne Bindestriche, am Anfang und Ende ein Buchstabe oder eine Ziffer; „new“ und „index“ sind nicht erlaubt.</value>
+  </data>
+  <data name="Wiki_Issue_AddressTaken" xml:space="preserve">
+    <value>Die Adresse wird bereits verwendet.</value>
+  </data>
+  <data name="Wiki_Issue_ContentTooLong" xml:space="preserve">
+    <value>Der Inhalt ist zu lang.</value>
+  </data>
+  <data name="Wiki_Issue_ParentCycle" xml:space="preserve">
+    <value>Eine Seite kann nicht unter sich selbst oder einer ihrer Unterseiten liegen.</value>
+  </data>
+  <data name="Wiki_Issue_ParentNotFound" xml:space="preserve">
+    <value>Die übergeordnete Seite existiert nicht mehr.</value>
+  </data>
+  <data name="Wiki_Issue_RolesRequired" xml:space="preserve">
+    <value>Wählen Sie mindestens eine Rolle.</value>
+  </data>
+  <data name="Wiki_Issue_ChangedMeanwhile" xml:space="preserve">
+    <value>Die Seite wurde zwischenzeitlich geändert. Öffnen Sie sie erneut, um die Änderungen zu sehen.</value>
+  </data>
+  <data name="Wiki_Issue_HasChildren" xml:space="preserve">
+    <value>Die Seite hat {0} Unterseiten. Verschieben oder löschen Sie diese zuerst.</value>
+  </data>
+  <data name="Wiki_Issue_HasChild" xml:space="preserve">
+    <value>Die Seite hat 1 Unterseite. Verschieben oder löschen Sie diese zuerst.</value>
+  </data>
+  <data name="Wiki_Issue_NotFound" xml:space="preserve">
+    <value>Seite nicht gefunden.</value>
+  </data>
+  <data name="Wiki_Issue_NotAllowed" xml:space="preserve">
+    <value>Sie dürfen das Wiki nicht ändern.</value>
+  </data>
+  <data name="WikiEditor_Table" xml:space="preserve">
+    <value>Tabelle</value>
+  </data>
+  <data name="WikiEditor_TableRows" xml:space="preserve">
+    <value>Zeilen</value>
+  </data>
+  <data name="WikiEditor_TableColumns" xml:space="preserve">
+    <value>Spalten</value>
+  </data>
+  <data name="WikiEditor_TableHeaderRow" xml:space="preserve">
+    <value>Kopfzeile</value>
+  </data>
+  <data name="WikiEditor_TableOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="WikiEditor_TableCancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="WikiEditor_TableInsertRowAbove" xml:space="preserve">
+    <value>Zeile oberhalb einfügen</value>
+  </data>
+  <data name="WikiEditor_TableInsertRowBelow" xml:space="preserve">
+    <value>Zeile unterhalb einfügen</value>
+  </data>
+  <data name="WikiEditor_TableInsertColumnLeft" xml:space="preserve">
+    <value>Spalte links einfügen</value>
+  </data>
+  <data name="WikiEditor_TableInsertColumnRight" xml:space="preserve">
+    <value>Spalte rechts einfügen</value>
+  </data>
+  <data name="WikiEditor_TableDeleteRow" xml:space="preserve">
+    <value>Zeile löschen</value>
+  </data>
+  <data name="WikiEditor_TableDeleteColumn" xml:space="preserve">
+    <value>Spalte löschen</value>
+  </data>
+  <data name="WikiEditor_TableDeleteTable" xml:space="preserve">
+    <value>Tabelle löschen</value>
+  </data>
+  <data name="WikiEditor_TableMergeRight" xml:space="preserve">
+    <value>Mit rechter Zelle verbinden</value>
+  </data>
+  <data name="WikiEditor_TableMergeDown" xml:space="preserve">
+    <value>Mit unterer Zelle verbinden</value>
+  </data>
+  <data name="WikiEditor_TableSplitCell" xml:space="preserve">
+    <value>Zelle teilen</value>
+  </data>
+  <data name="WikiEditor_TableEdit" xml:space="preserve">
+    <value>Tabelleneigenschaften</value>
+  </data>
+  <data name="WikiEditor_TableUpdate" xml:space="preserve">
+    <value>Übernehmen</value>
+  </data>
   <data name="Res_Form_OverridesBookingHorizon" xml:space="preserve">
     <value>Überschreibt Buchungshorizont</value>
   </data>

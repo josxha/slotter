@@ -187,6 +187,7 @@ backups: Short password
 backups: Subscription link left out
 backups: User matched by email
 backups: Wrong password on restore
+backups: Wiki section
 block-management-ui: Block a member
 block-management-ui: Block of an event
 block-management-ui: Block of an event (2)
@@ -1305,3 +1306,51 @@ event-management-ui: Default period shown
 event-management-ui: Events of a period
 event-management-ui: Past events
 event-management-ui: Running event stays listed
+wiki-ui: Without permission
+wiki-ui: No readable page
+wiki-ui: Public page
+wiki-ui: Sections
+wiki-ui: Page tree
+wiki-ui: Search
+wiki-ui: Parent path
+wiki-ui: Not readable
+wiki-ui: Download a page
+wiki-ui: Export the wiki
+wiki-ui: Save
+wiki-ui: History listed
+wiki-ui: German
+wiki-ui: Resources card
+wiki-ui: Page tree of a resource
+wiki-ui: Overview
+wiki-ui: Overview needs sign-in
+wiki: Missing title
+wiki: Duplicate title
+wiki: Address from the title
+wiki: Invalid address
+wiki: Reserved address
+wiki: Address kept after renaming
+wiki: Address changed
+wiki: Script removed
+wiki: Link to another page kept
+wiki: Unsafe link target removed
+wiki: Image removed
+wiki: Cycle rejected
+wiki: Role page hidden
+wiki: Child of a restricted page
+wiki: Last role deleted
+wiki: Found by content
+wiki: Markup not searched
+wiki: Version on change
+wiki: No version without content change
+wiki: Restore
+wiki: Changed in the meantime
+wiki: Pages of a resource
+wiki: Page as Markdown
+wiki: Only readable pages
+wiki: Links between exported pages
+wiki: Page with children
+wiki: Author deleted
+wiki: Created
+wiki: Restored
+wiki: Resource deleted
+wiki: Resource page needs sign-in

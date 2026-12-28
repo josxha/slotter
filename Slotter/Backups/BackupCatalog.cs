@@ -12,6 +12,7 @@ public enum BackupSection
     Bookings,
     Announcements,
     EmailTemplates,
+    Wiki,
     EventLog,
 }
 
@@ -66,6 +67,7 @@ public static class BackupCatalog
         ],
         [BackupSection.Announcements] = [new("Announcements"), new("AnnouncementRoles")],
         [BackupSection.EmailTemplates] = [new("EmailTemplates")],
+        [BackupSection.Wiki] = [new("WikiPages"), new("WikiPageRoles"), new("WikiPageVersions")],
         [BackupSection.EventLog] = [new("EventLogEntries")],
     };
 
@@ -80,6 +82,7 @@ public static class BackupCatalog
         [BackupSection.Bookings] = [BackupSection.Users, BackupSection.Resources, BackupSection.Budgets],
         [BackupSection.Announcements] = [BackupSection.Roles],
         [BackupSection.EmailTemplates] = [],
+        [BackupSection.Wiki] = [BackupSection.Roles, BackupSection.Users, BackupSection.Resources],
         [BackupSection.EventLog] = [],
     };
 

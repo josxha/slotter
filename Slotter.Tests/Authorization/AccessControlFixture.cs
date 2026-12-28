@@ -128,6 +128,8 @@ public sealed class AccessControlFixture : IDisposable
         services.AddScoped<Slotter.Events.RegistrationEmailSender>();
         services.AddScoped<Slotter.Events.EventRegistrationService>();
         services.AddScoped<Slotter.Announcements.AnnouncementService>();
+        services.AddScoped<Slotter.Wiki.WikiService>();
+        services.AddScoped<Slotter.Wiki.WikiExport>();
         services.AddScoped<Slotter.Budgets.BudgetService>();
         services.AddScoped<Slotter.Announcements.AnnouncementEmailSender>();
         services.AddScoped<Slotter.Home.HomeService>();

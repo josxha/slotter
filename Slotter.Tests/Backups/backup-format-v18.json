@@ -1,0 +1,514 @@
+{
+  "AnnouncementRoles": [
+    "AnnouncementId",
+    "RoleId"
+  ],
+  "Announcements": [
+    "Audience",
+    "CreatedAt",
+    "EmailRecipients",
+    "EmailSentAt",
+    "Id",
+    "Pinned",
+    "Text",
+    "Title",
+    "Translations",
+    "VisibleFrom",
+    "VisibleUntil"
+  ],
+  "AspNetRoleClaims": [
+    "ClaimType",
+    "ClaimValue",
+    "Id",
+    "RoleId"
+  ],
+  "AspNetRoles": [
+    "ConcurrencyStamp",
+    "Id",
+    "Name",
+    "NormalizedName"
+  ],
+  "AspNetUserClaims": [
+    "ClaimType",
+    "ClaimValue",
+    "Id",
+    "UserId"
+  ],
+  "AspNetUserLogins": [
+    "LoginProvider",
+    "ProviderDisplayName",
+    "ProviderKey",
+    "UserId"
+  ],
+  "AspNetUserRoles": [
+    "RoleId",
+    "UserId"
+  ],
+  "AspNetUserTokens": [
+    "LoginProvider",
+    "Name",
+    "UserId",
+    "Value"
+  ],
+  "AspNetUsers": [
+    "AccessFailedCount",
+    "CalendarFeedToken",
+    "ConcurrencyStamp",
+    "CreatedAt",
+    "Email",
+    "EmailConfirmed",
+    "FirstName",
+    "Id",
+    "IsDeactivated",
+    "LastActivityAt",
+    "LastName",
+    "LockoutEnabled",
+    "LockoutEnd",
+    "LoginMethod",
+    "NormalizedEmail",
+    "NormalizedUserName",
+    "PasswordHash",
+    "PhoneNumber",
+    "PhoneNumberConfirmed",
+    "PreferredCulture",
+    "PrivacyPolicyConfirmedAt",
+    "SecurityStamp",
+    "TermsAcceptedAt",
+    "TwoFactorEnabled",
+    "UserName"
+  ],
+  "BlockedTimeResources": [
+    "BlockedTimeId",
+    "Instances",
+    "ResourceId"
+  ],
+  "BlockedTimes": [
+    "ChangedAt",
+    "CreatedAt",
+    "CreatedById",
+    "End",
+    "EventId",
+    "Id",
+    "Reason",
+    "Start"
+  ],
+  "BookingAttributeValues": [
+    "BookingId",
+    "Key",
+    "Label",
+    "Position",
+    "Type",
+    "Value",
+    "ValueLabel"
+  ],
+  "BookingChanges": [
+    "ActorId",
+    "At",
+    "BookingId",
+    "Fields",
+    "Id",
+    "Kind"
+  ],
+  "BookingFieldAssignments": [
+    "FieldId",
+    "Id",
+    "Position",
+    "Required",
+    "ResourceGroupId",
+    "ResourceId"
+  ],
+  "BookingFieldValues": [
+    "BookingId",
+    "FieldId",
+    "FilledBy",
+    "GivenBy",
+    "GivenById",
+    "Id",
+    "Items",
+    "Label",
+    "Phase",
+    "Position",
+    "Type",
+    "Value"
+  ],
+  "BookingFields": [
+    "Choices",
+    "FilledBy",
+    "Id",
+    "Label",
+    "MaxLength",
+    "Name",
+    "NormalizedName",
+    "Phase",
+    "Type",
+    "Url"
+  ],
+  "BookingValues": [
+    "BookingId",
+    "Id",
+    "OptionName",
+    "OptionNameTranslations",
+    "Price",
+    "PriceMode",
+    "PriceUnit",
+    "ValueId",
+    "ValueName",
+    "ValueNameTranslations"
+  ],
+  "Bookings": [
+    "BookedById",
+    "BudgetId",
+    "BudgetPurpose",
+    "CancelledAt",
+    "CancelledById",
+    "ChangedAt",
+    "ChangedById",
+    "CompletedAt",
+    "CompletedById",
+    "CreatedAt",
+    "Culture",
+    "End",
+    "EventId",
+    "Id",
+    "Note",
+    "PricePerDay",
+    "PricePerHour",
+    "ReminderSentAt",
+    "ResourceId",
+    "ResourceName",
+    "ResourceNameTranslations",
+    "ScheduledAt",
+    "SendReminder",
+    "Start",
+    "UserId"
+  ],
+  "BudgetChanges": [
+    "ActorId",
+    "At",
+    "BudgetId",
+    "Fields",
+    "Id",
+    "Kind"
+  ],
+  "BudgetMembers": [
+    "BudgetId",
+    "UserId"
+  ],
+  "Budgets": [
+    "Amount",
+    "CreatedAt",
+    "CreatedById",
+    "Description",
+    "FirstDay",
+    "Id",
+    "LastDay",
+    "MayOverdraw",
+    "Name",
+    "OwnerId",
+    "PurposeMode"
+  ],
+  "EmailTemplates": [
+    "ActionLabel",
+    "BodyHtml",
+    "Culture",
+    "Id",
+    "Subject",
+    "Type",
+    "UpdatedAt"
+  ],
+  "EventChanges": [
+    "ActorId",
+    "At",
+    "EventId",
+    "Fields",
+    "Id",
+    "Kind"
+  ],
+  "EventCompletionRoles": [
+    "EventId",
+    "RoleId"
+  ],
+  "EventLogEntries": [
+    "ActorName",
+    "ActorUserId",
+    "Category",
+    "Details",
+    "Id",
+    "Level",
+    "OccurredAt",
+    "RequestId",
+    "SubjectId",
+    "SubjectName",
+    "SubjectType",
+    "Type"
+  ],
+  "EventQuestions": [
+    "Choices",
+    "EventId",
+    "Id",
+    "Label",
+    "MaxLength",
+    "Position",
+    "Required",
+    "Type",
+    "Url"
+  ],
+  "EventRegistrationRoles": [
+    "EventId",
+    "RoleId"
+  ],
+  "EventRegistrations": [
+    "Answers",
+    "BudgetId",
+    "BudgetPurpose",
+    "CancellationReason",
+    "CancelledAt",
+    "CancelledById",
+    "CompletedAt",
+    "CompletedById",
+    "Culture",
+    "EventId",
+    "Fee",
+    "Id",
+    "RegisteredAt",
+    "ReminderSentAt",
+    "ScheduledAt",
+    "SendReminder",
+    "Status",
+    "UserId"
+  ],
+  "EventResources": [
+    "EventId",
+    "Instances",
+    "Mode",
+    "ResourceId"
+  ],
+  "EventTemplateCompletionRoles": [
+    "RoleId",
+    "TemplateId"
+  ],
+  "EventTemplateQuestions": [
+    "Choices",
+    "Id",
+    "Label",
+    "MaxLength",
+    "Position",
+    "Required",
+    "TemplateId",
+    "Type",
+    "Url"
+  ],
+  "EventTemplateRegistrationRoles": [
+    "RoleId",
+    "TemplateId"
+  ],
+  "EventTemplateResources": [
+    "Instances",
+    "Mode",
+    "ResourceId",
+    "TemplateId"
+  ],
+  "EventTemplates": [
+    "ChangedAt",
+    "Description",
+    "DurationMinutes",
+    "Fee",
+    "Id",
+    "MinimumLeadAmount",
+    "MinimumLeadUnit",
+    "MinimumParticipants",
+    "Name",
+    "Places",
+    "RegistrationAccess",
+    "RegistrationEnabled",
+    "Translations"
+  ],
+  "Events": [
+    "BudgetId",
+    "CancellationReason",
+    "CancelledAt",
+    "CancelledAutomatically",
+    "CancelledById",
+    "ChangedAt",
+    "CreatedAt",
+    "CreatedById",
+    "Description",
+    "End",
+    "Fee",
+    "Id",
+    "MinimumCheckedAt",
+    "MinimumLeadAmount",
+    "MinimumLeadUnit",
+    "MinimumParticipants",
+    "Name",
+    "Places",
+    "RegistrationAccess",
+    "RegistrationEnabled",
+    "ResponsibleUserId",
+    "Start",
+    "Status",
+    "Translations"
+  ],
+  "OpeningHoursExceptionWindows": [
+    "EndMinute",
+    "ExceptionId",
+    "Id",
+    "StartMinute"
+  ],
+  "OpeningHoursExceptions": [
+    "EndDate",
+    "Id",
+    "IsClosed",
+    "Reason",
+    "ScheduleId",
+    "StartDate"
+  ],
+  "OpeningHoursSchedules": [
+    "Color",
+    "Id",
+    "Name",
+    "NormalizedName",
+    "ParentScheduleId",
+    "ValidFrom",
+    "ValidUntil"
+  ],
+  "OpeningHoursWeeklyWindows": [
+    "DayOfWeek",
+    "EndMinute",
+    "Id",
+    "ScheduleId",
+    "StartMinute"
+  ],
+  "Payments": [
+    "At",
+    "BookingId",
+    "BudgetId",
+    "ById",
+    "EventRegistrationId",
+    "Id",
+    "Provider",
+    "Status"
+  ],
+  "ResourceGroupRoleSchedules": [
+    "GroupId",
+    "RoleId",
+    "ScheduleId"
+  ],
+  "ResourceGroupRoles": [
+    "GroupId",
+    "RoleId"
+  ],
+  "ResourceGroups": [
+    "BookableByAll",
+    "BookingHorizonMinutes",
+    "BufferAfterMinutes",
+    "BufferBeforeMinutes",
+    "CancellationDeadlineMinutes",
+    "DefaultScheduleId",
+    "Description",
+    "EndRule",
+    "Id",
+    "MinDurationMinutes",
+    "Name",
+    "NormalizedName",
+    "Price",
+    "PriceUnit",
+    "SlotMinutes",
+    "Translations"
+  ],
+  "ResourceOptionAssignments": [
+    "OptionId",
+    "Required",
+    "ResourceId"
+  ],
+  "ResourceOptionValueRoles": [
+    "RoleId",
+    "ValueId"
+  ],
+  "ResourceOptionValues": [
+    "EndRule",
+    "Id",
+    "MinDurationMinutes",
+    "Name",
+    "NormalizedName",
+    "OptionId",
+    "Position",
+    "Price",
+    "PriceMode",
+    "PriceUnit",
+    "SlotMinutes",
+    "Translations",
+    "UsableByAll"
+  ],
+  "ResourceOptions": [
+    "Description",
+    "DisplayName",
+    "Id",
+    "Name",
+    "NormalizedName",
+    "Translations"
+  ],
+  "ResourceRoleSchedules": [
+    "ResourceId",
+    "RoleId",
+    "ScheduleId"
+  ],
+  "ResourceRoles": [
+    "ResourceId",
+    "RoleId"
+  ],
+  "Resources": [
+    "BookableByAll",
+    "BookingHorizonMinutes",
+    "BufferAfterMinutes",
+    "BufferBeforeMinutes",
+    "CancellationDeadlineMinutes",
+    "DefaultScheduleId",
+    "Description",
+    "EndRule",
+    "GroupId",
+    "Id",
+    "Instances",
+    "Kind",
+    "MinDurationMinutes",
+    "Name",
+    "NormalizedName",
+    "Overrides",
+    "Price",
+    "PriceUnit",
+    "SetId",
+    "SlotMinutes",
+    "Translations"
+  ],
+  "UserAttributeValues": [
+    "Key",
+    "UserId",
+    "Value"
+  ],
+  "WikiPageRoles": [
+    "PageId",
+    "RoleId"
+  ],
+  "WikiPageVersions": [
+    "AuthorId",
+    "Content",
+    "CreatedAt",
+    "Id",
+    "Number",
+    "PageId",
+    "Title"
+  ],
+  "WikiPages": [
+    "Address",
+    "Audience",
+    "Content",
+    "Id",
+    "NormalizedTitle",
+    "ParentId",
+    "PlainText",
+    "ResourceId",
+    "Revision",
+    "Title",
+    "UpdatedAt"
+  ]
+}

@@ -107,6 +107,14 @@ public static class EventTypes
         public const string Sent = "Sent";
     }
 
+    public static class Wiki
+    {
+        public const string Created = "Created";
+        public const string Changed = "Changed";
+        public const string Restored = "Restored";
+        public const string Deleted = "Deleted";
+    }
+
     public static class Budgets
     {
         public const string Created = "Created";

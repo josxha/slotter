@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261228001817_ResourceSets")]
-partial class ResourceSets
+[Migration("20261228003038_AddWiki")]
+partial class _20261228003038_AddWiki
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -337,7 +337,7 @@ partial class ResourceSets
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Announcements,EmailTemplates",
+                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Announcements,EmailTemplates,Wiki",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false
@@ -380,6 +380,9 @@ partial class ResourceSets
                 b.Property<int?>("EventId")
                     .HasColumnType("integer");
 
+                b.Property<int?>("Instances")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Reason")
                     .IsRequired()
                     .HasMaxLength(200)
@@ -407,9 +410,6 @@ partial class ResourceSets
                 b.Property<int>("ResourceId")
                     .HasColumnType("integer");
 
-                b.Property<int?>("Instances")
-                    .HasColumnType("integer");
-
                 b.HasKey("BlockedTimeId", "ResourceId");
 
                 b.HasIndex("ResourceId");
@@ -435,9 +435,6 @@ partial class ResourceSets
                 b.Property<int>("Instances")
                     .HasColumnType("integer");
 
-                b.Property<int>("Kind")
-                    .HasColumnType("integer");
-
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -455,9 +452,6 @@ partial class ResourceSets
                     .HasColumnType("integer")
                     .HasColumnName("DefaultScheduleId");
 
-                b.Property<int?>("SetId")
-                    .HasColumnType("integer");
-
                 b.Property<string>("Translations")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
@@ -472,8 +466,6 @@ partial class ResourceSets
                     .IsUnique();
 
                 b.HasIndex("OwnDefaultScheduleId");
-
-                b.HasIndex("SetId");
 
                 b.ToTable("Resources");
             });
@@ -2117,6 +2109,123 @@ partial class ResourceSets
                 b.ToTable("UserAttributeValues");
             });
 
+        modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Address")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Audience")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("NormalizedTitle")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<int?>("ParentId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("PlainText")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int?>("ResourceId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Revision")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Address")
+                    .IsUnique();
+
+                b.HasIndex("NormalizedTitle")
+                    .IsUnique();
+
+                b.HasIndex("ParentId");
+
+                b.HasIndex("ResourceId");
+
+                b.ToTable("WikiPages");
+            });
+
+        modelBuilder.Entity("Slotter.Wiki.WikiPageRole", b =>
+            {
+                b.Property<int>("PageId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RoleId")
+                    .HasColumnType("text");
+
+                b.HasKey("PageId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("WikiPageRoles");
+            });
+
+        modelBuilder.Entity("Slotter.Wiki.WikiPageVersion", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("AuthorId")
+                    .HasColumnType("text");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer");
+
+                b.Property<int>("PageId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AuthorId");
+
+                b.HasIndex("PageId", "Number")
+                    .IsUnique();
+
+                b.ToTable("WikiPageVersions");
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
             {
                 b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -2225,11 +2334,6 @@ partial class ResourceSets
                     .HasForeignKey("OwnDefaultScheduleId")
                     .OnDelete(DeleteBehavior.Restrict);
 
-                b.HasOne("Slotter.Bookables.Resource", "Set")
-                    .WithMany("Members")
-                    .HasForeignKey("SetId")
-                    .OnDelete(DeleteBehavior.Restrict);
-
                 b.OwnsOne("Slotter.Bookables.BookingSettings", "Own", b1 =>
                     {
                         b1.Property<int>("ResourceId")
@@ -2292,8 +2396,6 @@ partial class ResourceSets
 
                 b.Navigation("Own")
                     .IsRequired();
-
-                b.Navigation("Set");
             });
 
         modelBuilder.Entity("Slotter.Bookables.ResourceGroup", b =>
@@ -2892,6 +2994,48 @@ partial class ResourceSets
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>
+            {
+                b.HasOne("Slotter.Wiki.WikiPage", null)
+                    .WithMany()
+                    .HasForeignKey("ParentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Slotter.Bookables.Resource", null)
+                    .WithMany()
+                    .HasForeignKey("ResourceId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("Slotter.Wiki.WikiPageRole", b =>
+            {
+                b.HasOne("Slotter.Wiki.WikiPage", null)
+                    .WithMany("Roles")
+                    .HasForeignKey("PageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Wiki.WikiPageVersion", b =>
+            {
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("AuthorId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Wiki.WikiPage", null)
+                    .WithMany()
+                    .HasForeignKey("PageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Slotter.Announcements.Announcement", b =>
             {
                 b.Navigation("Roles");
@@ -2905,8 +3049,6 @@ partial class ResourceSets
         modelBuilder.Entity("Slotter.Bookables.Resource", b =>
             {
                 b.Navigation("FieldAssignments");
-
-                b.Navigation("Members");
 
                 b.Navigation("Options");
 
@@ -2980,6 +3122,11 @@ partial class ResourceSets
                 b.Navigation("Exceptions");
 
                 b.Navigation("WeeklyWindows");
+            });
+
+        modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>
+            {
+                b.Navigation("Roles");
             });
 #pragma warning restore 612, 618
     }

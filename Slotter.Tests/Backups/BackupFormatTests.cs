@@ -371,19 +371,19 @@ public sealed class BackupFormatTests
     }
 
     [Fact]
-    public void Version_16_resources_become_single_resources_with_one_instance()
+    public void Version_17_resources_become_single_resources_with_one_instance()
     {
         var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is ResourceSetsUpgrade);
         var resource = new BackupRecord("Resources", new JsonObject { ["Id"] = 1, ["Instances"] = 4 });
         var booking = new BackupRecord("Bookings", new JsonObject { ["Id"] = 2 });
 
-        Assert.Equal(16, upgrade.FromVersion);
+        Assert.Equal(17, upgrade.FromVersion);
         Assert.Equal("""{"Id":1,"Instances":1,"Kind":0,"SetId":null}""", Assert.Single(upgrade.Upgrade(resource)).Row.ToJsonString());
         Assert.Same(booking, Assert.Single(upgrade.Upgrade(booking)));
     }
 
     [Fact]
-    public void Version_16_blocked_instances_move_to_the_resources_of_the_block()
+    public void Version_17_blocked_instances_move_to_the_resources_of_the_block()
     {
         var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is ResourceSetsUpgrade);
         var counted = Assert.Single(upgrade.Upgrade(new BackupRecord("BlockedTimes", new JsonObject { ["Id"] = 1, ["Instances"] = 2 })));

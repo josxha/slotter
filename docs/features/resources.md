@@ -28,6 +28,8 @@ Name, options and booking fields belong to the resource; all other settings come
 
 **Copy** on a resource starts a new resource with the same settings.
 
+Each resource has an overview page in the [wiki](wiki.md#resource-pages) with its description, its rules and its pages.
+
 ## Sets
 
 A set bundles resources that users book without choosing one, e.g. 4 printers of the same model or the seats of a room. Users book the set; each booking takes one of its members, but not a specific one.
@@ -55,7 +57,7 @@ Besides booking access, these permissions of a user's [roles](roles.md) decide w
 
 ## Delete a resource
 
-Deleting a resource asks for confirmation and names the number of affected bookings. Its bookings are deleted, and users of upcoming bookings get a cancellation email.
+Deleting a resource asks for confirmation and names the number of affected bookings. Its bookings are deleted, and users of upcoming bookings get a cancellation email. Its [wiki](wiki.md) pages stay as top-level pages.
 
 ## Rules
 

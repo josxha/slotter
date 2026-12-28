@@ -26,7 +26,7 @@
 
 ## 6. Blocked instances per resource
 
-- [x] 6.1 `BlockedTimeResource.Instances` replaces `BlockedTime.Instances` (same migration, backup format 17 upgrade moves the value); queries, conflicts, booking page, calendar, events and event log read it (verify: `BlockedTimeServiceTests`, `BlockedTimeConflictsTests`, `EventServiceTests`, `BackupFormatTests`)
+- [x] 6.1 `BlockedTimeResource.Instances` replaces `BlockedTime.Instances` (same migration, backup format 18 upgrade moves the value); queries, conflicts, booking page, calendar, events and event log read it (verify: `BlockedTimeServiceTests`, `BlockedTimeConflictsTests`, `EventServiceTests`, `BackupFormatTests`)
 - [x] 6.2 Block form: sets and single resources only; per set with more than one member "all members", "number of members" or "selected members"; block list shows counts per resource (verify: bUnit block pages)
 - [x] 6.3 Bind the new and changed block scenarios (verify: local run of these scenarios)
 - [x] 6.4 Blocks feature page (verify: Zensical strict build)
