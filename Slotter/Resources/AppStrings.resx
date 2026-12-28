@@ -7137,4 +7137,7 @@ a place became free for this event. Register on the event page; whoever register
   <data name="Event_Resources_WaitingListNotified" xml:space="preserve">
     <value>{Count} users on the waiting list of the event {Subject} ({Interval}) were notified of a free place</value>
   </data>
+  <data name="Event_Resources_WaitingListRegistered" xml:space="preserve">
+    <value>{UserName} registered and left the waiting list of the event {Subject} ({Interval})</value>
+  </data>
 </root>

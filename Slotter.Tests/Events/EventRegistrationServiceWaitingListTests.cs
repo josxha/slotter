@@ -170,7 +170,8 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
         Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(Ben, id));
         Assert.Equal(20m, (await _service.GetPageAsync(P(Ben), id))!.Own!.Fee);
         Assert.DoesNotContain(F.Emails.Sent, m => m.Type == EmailTypes.WaitingListEnded);
-        Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.WaitingListLeft);
+        Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.WaitingListRegistered);
+        Assert.DoesNotContain(await F.EventsAsync(), e => e.Type == EventTypes.Resources.WaitingListLeft);
         Assert.Equal(RegistrationProblemCode.NoPlacesLeft, Assert.Single((await _service.RegisterAsync(P(Jdoe), id, NoAnswers, true)).Problems).Code);
         Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(Jdoe, id));
         Assert.Equal(0, await _service.ProcessAsync());
@@ -355,6 +356,33 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
         Assert.Equal(0, await _service.ProcessAsync());
         Assert.Empty(PlaceFreeMails());
         Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(Jdoe, id));
+    }
+
+    [Fact]
+    public async Task Free_places_are_kept_only_while_somebody_waits()
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input(places: 3));
+        await RegisterAsync(Anna, id);
+        Assert.Equal(0, await _service.ProcessAsync());
+        Assert.Null(await AnnouncedAsync(id));
+
+        await RegisterAsync(Ben, id);
+        await RegisterAsync(Assistant, id);
+        await JoinAsync(Jdoe, id);
+        Assert.True((await _service.CancelOwnAsync(P(Ben), id)).Succeeded);
+        Assert.Equal(1, await _service.ProcessAsync());
+        Assert.Equal(1, await AnnouncedAsync(id));
+
+        Assert.True((await _service.LeaveWaitingListAsync(P(Jdoe), id)).Succeeded);
+        Assert.Equal(0, await _service.ProcessAsync());
+        Assert.Null(await AnnouncedAsync(id));
+    }
+
+    private async Task<int?> AnnouncedAsync(int id)
+    {
+        await using var db = await F.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+        return await db.Events.Where(e => e.Id == id).Select(e => e.AnnouncedFreePlaces).SingleAsync();
     }
 
     [Fact]

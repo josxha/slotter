@@ -61,7 +61,7 @@ public sealed class RegistrationEmailSender(
         }
     }
 
-    /// <summary>Confirmation of joining the waiting list, with the position.</summary>
+    /// <summary>Confirmation of joining the waiting list.</summary>
     public Task<bool> SendWaitingListJoinedAsync(Event ev, EventRegistration registration, CancellationToken ct = default) =>
         SendToParticipantAsync(EmailTypes.WaitingListJoined, ev, registration, null, ct);
 

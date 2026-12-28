@@ -7137,4 +7137,7 @@ für diese Veranstaltung ist ein Platz frei geworden. Melde dich auf der Veranst
   <data name="Event_Resources_WaitingListNotified" xml:space="preserve">
     <value>{Count} Personen auf der Warteliste der Veranstaltung {Subject} ({Interval}) wurden über einen freien Platz benachrichtigt</value>
   </data>
+  <data name="Event_Resources_WaitingListRegistered" xml:space="preserve">
+    <value>{UserName} hat sich angemeldet und die Warteliste der Veranstaltung {Subject} ({Interval}) verlassen</value>
+  </data>
 </root>

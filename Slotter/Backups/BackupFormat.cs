@@ -528,12 +528,24 @@ public sealed class AddProjectsUpgrade : IBackupUpgrade
 
 /// <summary>
 /// Version 20 → 21: events got the nullable count of free places announced to the waiting list, which restores as null. Waiting-list
-/// entries of older versions may carry a fee, answers, a budget reservation or a payment from the wallet; the waiting-list job releases
-/// them after the restore like those of the database.
+/// entries lose answers and budget like in the migration; their fee stays, and the waiting-list job refunds a wallet payment after the
+/// restore and clears it.
 /// </summary>
 public sealed class WaitingListNoticesUpgrade : IBackupUpgrade
 {
     public int FromVersion => 20;
 
-    public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
+    {
+        if (record.Table != "EventRegistrations" || record.Row["Status"]?.ToString() != nameof(Events.EventRegistrationStatus.Waiting))
+        {
+            return [record];
+        }
+
+        var row = record.Row.DeepClone().AsObject();
+        row["Answers"] = row["Answers"] is JsonArray ? new JsonArray() : "[]";
+        row["BudgetId"] = null;
+        row["BudgetPurpose"] = null;
+        return [record with { Row = row }];
+    }
 }

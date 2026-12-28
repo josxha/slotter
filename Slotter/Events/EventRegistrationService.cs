@@ -45,9 +45,7 @@ public sealed record EventOverviewItem(
     decimal? Fee,
     int? Places,
     int? FreePlaces,
-    EventRegistrationStatus? Registration)
-{
-}
+    EventRegistrationStatus? Registration);
 
 /// <summary>The current user's registration for an event.</summary>
 public sealed record OwnRegistration(
@@ -127,7 +125,6 @@ public sealed record EventPageInfo(
     /// <summary>Users on the waiting list.</summary>
     public int Waiting { get; init; }
 
-
     /// <summary>Null if the user may join the waiting list now.</summary>
     public RegistrationProblemCode? JoinProblem { get; init; }
 
@@ -155,7 +152,6 @@ public sealed record MyRegistration(
     EventRegistrationStatus Status,
     string? CancellationReason)
 {
-
     /// <summary>A waiting-list entry ended because registration closed (not left or removed).</summary>
     public bool RegistrationClosed { get; init; }
 }
@@ -528,7 +524,7 @@ public sealed class EventRegistrationService(
         {
             if (leftWaitingList)
             {
-                await RecordAsync(actor, EventTypes.Resources.WaitingListLeft, ev, registration.UserId, null, ct);
+                await RecordAsync(actor, EventTypes.Resources.WaitingListRegistered, ev, registration.UserId, null, ct);
             }
 
             await RecordAsync(actor, EventTypes.Resources.RegistrationCreated, ev, registration.UserId, null, ct);
@@ -629,7 +625,7 @@ public sealed class EventRegistrationService(
         {
             // Read without the write lock first; most minutes have nothing to do.
             if (!await db.EventRegistrations.AnyAsync(r => r.Status == EventRegistrationStatus.Waiting && r.Event!.Start <= now, ct)
-                && !await ChangedFreePlaces(db).AnyAsync(ct)
+                && (await ChangedFreePlacesAsync(db, tracked: false, ct)).Count == 0
                 && !await LegacyWaiting(db).AnyAsync(ct))
             {
                 return 0;
@@ -645,25 +641,14 @@ public sealed class EventRegistrationService(
             }
 
             await db.SaveChangesAsync(ct);
-            var changed = await ChangedFreePlaces(db).ToListAsync(ct);
-            var candidates = await db.Events.Include(e => e.RegistrationRoles).Where(e => changed.Contains(e.Id)).ToListAsync(ct);
-            var counts = await ActiveCountsAsync(db, changed, ct);
-            foreach (var ev in candidates)
+            foreach (var (ev, free, waiting) in await ChangedFreePlacesAsync(db, tracked: true, ct))
             {
-                var free = EventRegistrationRules.AnnounceableFreePlaces(State(ev, counts.GetValueOrDefault(ev.Id)), now);
-                if (free > (ev.AnnouncedFreePlaces ?? 0))
+                if (waiting.Count > 0 && free > (ev.AnnouncedFreePlaces ?? 0))
                 {
-                    var waiting = await db.EventRegistrations
-                        .Where(r => r.EventId == ev.Id && r.Status == EventRegistrationStatus.Waiting
-                                    && db.Users.Any(u => u.Id == r.UserId && !u.IsDeactivated))
-                        .OrderBy(r => r.RegisteredAt).ThenBy(r => r.Id).ToListAsync(ct);
-                    if (waiting.Count > 0)
-                    {
-                        notices.Add((ev, waiting));
-                    }
+                    notices.Add((ev, waiting));
                 }
 
-                ev.AnnouncedFreePlaces = free == 0 ? null : free;
+                ev.AnnouncedFreePlaces = waiting.Count > 0 && free > 0 ? free : null;
             }
 
             await db.SaveChangesAsync(ct);
@@ -690,34 +675,57 @@ public sealed class EventRegistrationService(
     }
 
     /// <summary>
-    /// Events whose free places may differ from the last notice: scheduled, registration on, not started, with places and a waiting user or
-    /// with a stored notice. Free places are compared in memory with <see cref="EventRegistrationRules.AnnounceableFreePlaces"/>.
+    /// Events whose free places differ from <see cref="Event.AnnouncedFreePlaces"/>, with the free places (see
+    /// <see cref="EventRegistrationRules.AnnounceableFreePlaces"/>) and the active users on the waiting list, sorted by joining. The count
+    /// is kept only while somebody waits; otherwise it is null. Read without the write lock to check whether anything is to do, and again
+    /// inside the transaction with <paramref name="tracked"/> events.
     /// </summary>
-    private IQueryable<int> ChangedFreePlaces(ApplicationDbContext db)
+    private async Task<List<(Event Event, int Free, List<EventRegistration> Waiting)>> ChangedFreePlacesAsync(ApplicationDbContext db,
+        bool tracked, CancellationToken ct)
     {
         var now = clock.Now;
-        return db.Events
-            .Where(e => e.Status == EventStatus.Scheduled && e.RegistrationEnabled && e.Start > now
-                        && (e.Places == null
-                            ? (e.AnnouncedFreePlaces ?? 0) != EventRegistrationRules.UnlimitedPlaces
-                              && db.EventRegistrations.Any(r => r.EventId == e.Id && r.Status == EventRegistrationStatus.Waiting)
-                            : (e.Places - db.EventRegistrations.Count(r => r.EventId == e.Id && r.Status == EventRegistrationStatus.Registered) > 0
-                                  ? e.Places - db.EventRegistrations.Count(r => r.EventId == e.Id && r.Status == EventRegistrationStatus.Registered)
-                                  : 0)
-                              != (e.AnnouncedFreePlaces ?? 0)))
-            .Select(e => e.Id);
+        var events = tracked ? db.Events : db.Events.AsNoTracking();
+        var candidates = await events.Include(e => e.RegistrationRoles)
+            .Where(e => e.AnnouncedFreePlaces != null
+                        || (e.Status == EventStatus.Scheduled && e.RegistrationEnabled && e.Start > now
+                            && db.EventRegistrations.Any(r => r.EventId == e.Id && r.Status == EventRegistrationStatus.Waiting)))
+            .ToListAsync(ct);
+        if (candidates.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = candidates.Select(e => e.Id).ToList();
+        var counts = await ActiveCountsAsync(db, ids, ct);
+        var waiting = (await db.EventRegistrations.AsNoTracking()
+                .Where(r => ids.Contains(r.EventId) && r.Status == EventRegistrationStatus.Waiting
+                            && db.Users.Any(u => u.Id == r.UserId && !u.IsDeactivated))
+                .OrderBy(r => r.RegisteredAt).ThenBy(r => r.Id).ToListAsync(ct))
+            .ToLookup(r => r.EventId);
+        List<(Event, int, List<EventRegistration>)> changed = [];
+        foreach (var ev in candidates)
+        {
+            var free = EventRegistrationRules.AnnounceableFreePlaces(State(ev, counts.GetValueOrDefault(ev.Id)), now);
+            var entries = waiting[ev.Id].ToList();
+            if ((entries.Count > 0 && free > 0 ? free : (int?)null) != ev.AnnouncedFreePlaces)
+            {
+                changed.Add((ev, free, entries));
+            }
+        }
+
+        return changed;
     }
 
     /// <summary>
-    /// Waiting-list entries joined while joining stored a fee, answers and a payment (before the list only notified of free places); new
-    /// entries have no fee.
+    /// Waiting-list entries that paid the fee from the wallet when joining (before the list only notified of free places). The migration
+    /// cleared fee, answers and budget of all other entries; new entries have no fee.
     /// </summary>
     private static IQueryable<EventRegistration> LegacyWaiting(ApplicationDbContext db) =>
-        db.EventRegistrations.Where(r => r.Status == EventRegistrationStatus.Waiting && (r.Fee != null || r.BudgetId != null));
+        db.EventRegistrations.Where(r => r.Status == EventRegistrationStatus.Waiting && r.Fee != null);
 
     /// <summary>
-    /// Releases the budget reservations of <see cref="LegacyWaiting"/> entries, refunds their payments from the wallet and clears fee and
-    /// answers, once. Returns the refunds for the event log.
+    /// Refunds the wallet payments of <see cref="LegacyWaiting"/> entries and clears fee, answers and budget, once. Returns the refunds for
+    /// the event log.
     /// </summary>
     private async Task<List<WalletMove>> ReleaseLegacyWaitingAsync(ApplicationDbContext db, CancellationToken ct)
     {
