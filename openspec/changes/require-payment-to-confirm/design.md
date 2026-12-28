@@ -30,7 +30,7 @@
 ## Risks / Trade-offs
 
 - [A deadline at the start means a place taken shortly before an event and not paid frees only at the start] → operators choose a shorter `Payments:Deadline`; open question below.
-- [Self-service bookings without wallet or budget always wait for staff] → intended; operators set `Payments:Deadline` to their desk hours.
+- [Self-service bookings without wallet or budget always wait for staff] → intended; operators set `Payments:Deadline` to how fast they confirm payments.
 - [Expiry job runs up to a minute late] → acceptable; the spec allows "within a minute".
 - [Two writers confirm at once (wallet pay-later and mark as paid)] → serialized by `WriteLock`; confirmation is idempotent.
 

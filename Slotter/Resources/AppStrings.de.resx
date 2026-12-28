@@ -7147,10 +7147,10 @@ für diese Veranstaltung ist ein Platz frei geworden. Du kannst dich auf der Ver
     <value>Zahlung ausstehend bis {0}</value>
   </data>
   <data name="Payment_HowToPay_Wallet" xml:space="preserve">
-    <value>Bezahle aus deinem Wallet oder vor Ort vor Ablauf der Frist; sonst wird storniert.</value>
+    <value>Bezahle vor Ablauf der Frist, z. B. aus deinem Wallet; sonst wird storniert.</value>
   </data>
   <data name="Payment_HowToPay_Manual" xml:space="preserve">
-    <value>Bezahle vor Ort vor Ablauf der Frist; sonst wird storniert.</value>
+    <value>Bezahle vor Ablauf der Frist; sonst wird storniert.</value>
   </data>
   <data name="Payment_ExpiredUnpaid" xml:space="preserve">
     <value>storniert, nicht rechtzeitig bezahlt</value>

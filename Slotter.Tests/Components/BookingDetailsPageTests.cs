@@ -143,7 +143,7 @@ public sealed class BookingDetailsPageTests : PageTestContext
         var page = Render(id);
         Assert.Equal("Payment not paid, €12.00 open", Payment(page));
         // Staff without wallet offer: the hint names the manual payment.
-        Assert.Matches(@"^Awaiting payment until .+, €12\.00 open\. Pay it at the desk", Alert(page, "awaiting-payment"));
+        Assert.Matches(@"^Awaiting payment until .+, €12\.00 open\. Pay it before the deadline;", Alert(page, "awaiting-payment"));
 
         var mark = ClickAsync(page, "Mark as paid");
         await AnswerDialogAsync("Mark as paid");

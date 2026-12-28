@@ -7147,10 +7147,10 @@ a place became free for this event. You can register on the event page.
     <value>Awaiting payment until {0}</value>
   </data>
   <data name="Payment_HowToPay_Wallet" xml:space="preserve">
-    <value>Pay it from your wallet or at the desk before the deadline; otherwise it is cancelled.</value>
+    <value>Pay it before the deadline, e.g. from your wallet; otherwise it is cancelled.</value>
   </data>
   <data name="Payment_HowToPay_Manual" xml:space="preserve">
-    <value>Pay it at the desk before the deadline; otherwise it is cancelled.</value>
+    <value>Pay it before the deadline; otherwise it is cancelled.</value>
   </data>
   <data name="Payment_ExpiredUnpaid" xml:space="preserve">
     <value>cancelled, not paid in time</value>
