@@ -39,10 +39,10 @@ Projects use `WikiContentEditor` and `WikiHtml` of the wiki as they are. Alterna
 Members are only rows in `ProjectMember`; a project without rows shows no members. `ProjectDeletionParticipant` removes the memberships of a deleted account (the foreign key clears its authorship of versions) and removes all version authors of projects left without members. The event log keeps the user names it recorded, as for other features. Deleting a project sets `OriginalId` of its rebuilds to null through the foreign key.
 
 ### Search and list
-Case-insensitive `ILIKE` over title and `PlainText`, filtered by readability, ordered by `UpdatedAt` descending. The list loads all matching projects without paging; enough for a few hundred projects.
+Case-insensitive `ILIKE` over title and `PlainText`, filtered by readability, ordered by `UpdatedAt` descending, optionally limited to the projects of one member. The list shows a card per project in a `MudGrid` (room for an image later). The list loads all matching projects without paging; enough for a few hundred projects.
 
 ### Concurrent edits
-The form keeps `Revision`; saving with a different stored value fails with the "changed in the meantime" message, as for wiki pages. Member changes do not change `Revision`. Save, restore and version insert run in one transaction under `WriteLock`.
+The form keeps `Revision`; saving with a different stored value fails with the "changed in the meantime" message, as for wiki pages. Member changes from the form are saved with it, in the same transaction, and apply the member rules (no deactivated accounts, last member removed → authors removed); they add no version. Member changes alone do not change `Revision`. Save, restore and version insert run in one transaction under `WriteLock`.
 
 ### Permissions
 New category `Projects` with `CreateProjects` and `ModerateProjects`. Reading needs no policy (there is no fallback policy); the pages check visibility through the service.

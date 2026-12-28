@@ -13,7 +13,7 @@ The navigation SHALL show "Projects" among the entries for daily work, leading t
 - **THEN** the navigation has a "Projects" entry
 
 ### Requirement: Project list
-The page `/projects` SHALL list the project pages the viewer may read with title, members, date of the last change and, for rebuilds, the title of the original when readable. It SHALL offer a search field and, for signed-in users, "Only my projects". Holders of "Create projects" SHALL be offered "New project".
+The page `/projects` SHALL show the project pages the viewer may read as a grid of cards, each with title, members, date of the last change and, for rebuilds, the title of the original when readable. It SHALL offer a search field, a member filter with a user field, and, for signed-in users, "Only my projects". Holders of "Create projects" SHALL be offered "New project".
 
 #### Scenario: Rebuild marked
 - **GIVEN** the public project "Laser-cut box" and its public rebuild "Laser-cut box v2"
@@ -25,8 +25,13 @@ The page `/projects` SHALL list the project pages the viewer may read with title
 - **WHEN** "jdoe" opens `/projects`
 - **THEN** "New project" is not offered
 
+#### Scenario: Member filter
+- **GIVEN** the public projects "Laser-cut box" with member "jdoe" and "Printed enclosure" with member "anna"
+- **WHEN** "ben" filters `/projects` by member "anna"
+- **THEN** only "Printed enclosure" is shown
+
 ### Requirement: Project page
-The page `/projects/{id}` SHALL show the title, the members (or that the project has no members), the content, the bill of materials with name, description, count and web link, the date of the last change, the original if it is a rebuild, and its rebuilds. A signed-in user who may not read the page SHALL get a "page not found" notice, as for an unknown id; a visitor who is not signed in SHALL get the sign-in page.
+The page `/projects/{id}` SHALL show at the top, below the title, the members (or that the project has no members), the original if it is a rebuild, and its rebuilds; then the content, the bill of materials with name, description, count and web link, and the date of the last change. The page SHALL NOT change members. A signed-in user who may not read the page SHALL get a "page not found" notice, as for an unknown id; a visitor who is not signed in SHALL get the sign-in page.
 
 #### Scenario: Rebuilds listed
 - **GIVEN** the public project "Laser-cut box" and its public rebuild "Laser-cut box v2"
@@ -39,7 +44,7 @@ The page `/projects/{id}` SHALL show the title, the members (or that the project
 - **THEN** "Plywood 3 mm" is shown with count 2 and a link to `https://example.org/plywood`
 
 ### Requirement: Project page actions
-Users who may change the project page SHALL be offered edit, members, history and delete; delete SHALL ask for confirmation. Holders of "Create projects" SHALL be offered "Rebuild".
+Users who may change the project page SHALL be offered edit, history and delete; delete SHALL ask for confirmation. Holders of "Create projects" SHALL be offered "Rebuild".
 
 #### Scenario: Not a member
 - **GIVEN** the public project "Laser-cut box" with member "anna"
@@ -61,12 +66,12 @@ The form at `/projects/new`, `/projects/{id}/edit` and `/projects/{id}/rebuild` 
 - **THEN** the content field contains "Cut from 3 mm plywood"
 
 ### Requirement: Manage members
-Members and holders of "Moderate projects" SHALL add members with a user field and remove members on the project page; removing SHALL ask for confirmation. A member SHALL be offered "Leave project".
+The project form SHALL show the members and let members and holders of "Moderate projects" add members with a user field and remove them; member changes SHALL be saved with the form. A new project SHALL always have its creator as member. Saving a form that removes the user's own membership or the last member SHALL ask for confirmation.
 
 #### Scenario: Add member
 - **GIVEN** the project "Laser-cut box" with member "jdoe"
-- **WHEN** "jdoe" adds "anna" on the project page "Laser-cut box"
-- **THEN** "anna" is shown as member
+- **WHEN** "jdoe" adds "anna" in the form of "Laser-cut box" and saves
+- **THEN** the project page "Laser-cut box" shows "anna" as member
 
 ### Requirement: Project history
 The page `/projects/{id}/history` SHALL list the versions newest first with time and author, for everyone who may read the project page. Opening a version SHALL show its title, content and bill of materials. Users who may change the page SHALL be offered "Restore" for each older version, which SHALL ask for confirmation.

@@ -31,7 +31,14 @@
 
 - [x] 6.1 Add `docs/features/projects.md` with screenshots, update README, `docs/index.md`, `docs/features/index.md`, `docs/features/backups.md`, `docs/get-started/backups.md` and the data inventory in `docs/get-started/privacy.md`; add a decision for projects; verified by the strict docs build
 
+## 7. Feedback: list grid, member filter, members in the form
+
+- [ ] 7.1 Add the member filter to `ProjectService.SearchAsync` and save member changes with `SaveAsync`; verified by `ProjectServiceTests`
+- [ ] 7.2 Show the list as a card grid with a member filter; verified by `ProjectPagesTests`
+- [ ] 7.3 Show members, original and rebuilds at the top of the project page without member actions; verified by `ProjectPagesTests`
+- [ ] 7.4 Move member management into the project form (chips, user field, confirmation when removing yourself or the last member); verified by `ProjectPagesTests`
+- [ ] 7.5 Update acceptance steps, docs and screenshots; verified by the changed scenarios and the strict docs build
+
 ## Workflow follow-up
 
-- Merge PR #218 (`add-wiki`) first and rebase.
 - Draft PR with screenshots, AI review, the person tries it, archive, ready.

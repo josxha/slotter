@@ -99,7 +99,7 @@ For a project page, its rebuilds the user may read SHALL be offered, newest firs
 - **THEN** no link to the original is shown
 
 ### Requirement: Search projects
-A search SHALL find the project pages the user may read whose title or text contains the search term, ignoring case and markup. Results SHALL be sorted by the time of the last change, newest first. The search MAY be limited to the projects the user is a member of.
+A search SHALL find the project pages the user may read whose title or text contains the search term, ignoring case and markup. Results SHALL be sorted by the time of the last change, newest first. The search MAY be limited to the projects the user is a member of, and to the projects a chosen user is a member of.
 
 #### Scenario: Found by content
 - **GIVEN** the public project "Laser-cut box" whose content contains "plywood"
@@ -110,6 +110,11 @@ A search SHALL find the project pages the user may read whose title or text cont
 - **GIVEN** the public projects "Laser-cut box" with member "jdoe" and "Printed enclosure" with member "anna"
 - **WHEN** "anna" searches her own projects without search term
 - **THEN** the result is "Printed enclosure"
+
+#### Scenario: Filtered by member
+- **GIVEN** the public projects "Laser-cut box" with member "jdoe" and "Printed enclosure" with member "anna"
+- **WHEN** "ben" searches the projects of member "jdoe" without search term
+- **THEN** the result is "Laser-cut box"
 
 ### Requirement: Project versions
 Each save that creates a project page or changes its title, content or bill of materials SHALL keep a version with title, content, bill of materials, author and time. A rebuild SHALL start with one version by its creator. Versions SHALL be kept until the page is deleted.
