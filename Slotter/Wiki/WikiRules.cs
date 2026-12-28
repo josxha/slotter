@@ -40,6 +40,22 @@ public sealed record WikiPageAccess(int Id, int? ParentId, WikiAudience Audience
 /// <summary>Addresses, validation and readability of wiki pages; free of EF Core and UI so it can be unit-tested.</summary>
 public static class WikiRules
 {
+    /// <summary>Characters of the text the start page shows per section.</summary>
+    public const int PreviewLength = 200;
+
+    /// <summary>The beginning of <paramref name="plainText"/>: whitespace collapsed, cut after a whole word with "…" when longer.</summary>
+    public static string Preview(string plainText)
+    {
+        var text = string.Join(' ', plainText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (text.Length <= PreviewLength)
+        {
+            return text;
+        }
+
+        var cut = text.LastIndexOf(' ', PreviewLength);
+        return string.Concat(text.AsSpan(0, cut > 0 ? cut : PreviewLength), "…");
+    }
+
     /// <summary>Addresses that are paths of the wiki's own pages.</summary>
     public static readonly IReadOnlySet<string> ReservedAddresses = new HashSet<string>(StringComparer.Ordinal) { "new", "index" };
 
@@ -174,7 +190,7 @@ public static class WikiRules
     /// <summary>Whether a page's own audience includes a viewer; <paramref name="roleIds"/> is null for visitors who are not signed in.</summary>
     public static bool AudienceIncludes(WikiPageAccess page, IReadOnlySet<string>? roleIds) => page.Audience switch
     {
-        WikiAudience.Everyone => true,
+        WikiAudience.Public => true,
         WikiAudience.SignedIn => roleIds is not null,
         _ => roleIds is not null && page.RoleIds.Any(roleIds.Contains),
     };

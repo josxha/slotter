@@ -47,7 +47,7 @@ public sealed class WikiData(SlotterDriver driver)
     }
 
     /// <summary>Creates a page and returns its ID; <paramref name="role"/> restricts it to that role (created if needed).</summary>
-    public async Task<int> CreateAsync(string title, string content = "<p>Details follow.</p>", WikiAudience audience = WikiAudience.Everyone,
+    public async Task<int> CreateAsync(string title, string content = "<p>Details follow.</p>", WikiAudience audience = WikiAudience.Public,
         string? role = null, string? parent = null, string? address = null, string? resource = null, string author = Editor)
     {
         var page = new WikiPage

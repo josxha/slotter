@@ -64,7 +64,7 @@ public sealed class WikiRulesTests
     [Fact]
     public void Validation_drops_roles_unless_the_audience_is_roles()
     {
-        var page = new WikiPage { Title = " Rules ", Audience = WikiAudience.Everyone, Roles = [new WikiPageRole { RoleId = "r" }] };
+        var page = new WikiPage { Title = " Rules ", Audience = WikiAudience.Public, Roles = [new WikiPageRole { RoleId = "r" }] };
         Assert.Empty(WikiRules.NormalizeAndValidate(page));
         Assert.Equal(("Rules", "RULES"), (page.Title, page.NormalizedTitle));
         Assert.Empty(page.Roles);
@@ -85,9 +85,9 @@ public sealed class WikiRulesTests
     {
         var pages = new List<WikiPageAccess>
         {
-            new(1, null, WikiAudience.Everyone, []),
+            new(1, null, WikiAudience.Public, []),
             new(2, null, WikiAudience.Roles, ["staff"]),
-            new(3, 2, WikiAudience.Everyone, []),
+            new(3, 2, WikiAudience.Public, []),
             new(4, 1, WikiAudience.SignedIn, []),
             new(5, null, WikiAudience.Roles, []),
         };
@@ -101,7 +101,19 @@ public sealed class WikiRulesTests
     [Fact]
     public void Readable_survives_a_stored_cycle()
     {
-        var pages = new List<WikiPageAccess> { new(1, 2, WikiAudience.Everyone, []), new(2, 1, WikiAudience.Everyone, []) };
+        var pages = new List<WikiPageAccess> { new(1, 2, WikiAudience.Public, []), new(2, 1, WikiAudience.Public, []) };
         Assert.Empty(WikiRules.Readable(pages, null, false));
+    }
+
+    [Fact]
+    public void Preview_collapses_whitespace_and_keeps_short_text() => Assert.Equal("Wear goggles. Then start", WikiRules.Preview("  Wear goggles.\n\nThen   start "));
+
+    [Fact]
+    public void Preview_cuts_long_text_after_a_whole_word()
+    {
+        var preview = WikiRules.Preview(string.Join(' ', Enumerable.Repeat("goggles", 40)));
+        Assert.EndsWith("goggles…", preview);
+        Assert.True(preview.Length <= WikiRules.PreviewLength + 1);
+        Assert.Equal(new string('x', WikiRules.PreviewLength) + "…", WikiRules.Preview(new string('x', 300)));
     }
 }

@@ -6354,9 +6354,6 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Wiki_LastChanged" xml:space="preserve">
     <value>Zuletzt geändert am {0}</value>
   </data>
-  <data name="Wiki_ChildPages" xml:space="preserve">
-    <value>Unterseiten</value>
-  </data>
   <data name="Wiki_Delete_Title" xml:space="preserve">
     <value>Seite löschen</value>
   </data>
@@ -6382,7 +6379,7 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
     <value>Adresse</value>
   </data>
   <data name="Wiki_Form_AddressHelp" xml:space="preserve">
-    <value>Teil des Links zur Seite: Kleinbuchstaben, Ziffern und Bindestriche. Sie kann später nicht geändert werden.</value>
+    <value>Teil des Links zur Seite: Kleinbuchstaben, Ziffern und Bindestriche. Eine Änderung macht Links auf die alte Adresse ungültig.</value>
   </data>
   <data name="Wiki_Form_Parent" xml:space="preserve">
     <value>Übergeordnete Seite</value>
@@ -6417,10 +6414,16 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="Wiki_Form_HasErrors" xml:space="preserve">
     <value>Bitte korrigieren Sie die markierten Felder.</value>
   </data>
-  <data name="Wiki_Audience_Everyone" xml:space="preserve">
-    <value>Alle</value>
+  <data name="Wiki_PageTree" xml:space="preserve">
+    <value>Seiten</value>
   </data>
-  <data name="Wiki_Audience_Everyone_Help" xml:space="preserve">
+  <data name="Wiki_MorePages" xml:space="preserve">
+    <value>{0} weitere</value>
+  </data>
+  <data name="Wiki_Audience_Public" xml:space="preserve">
+    <value>Öffentlich</value>
+  </data>
+  <data name="Wiki_Audience_Public_Help" xml:space="preserve">
     <value>auch nicht angemeldete Besucher</value>
   </data>
   <data name="Wiki_Audience_SignedIn" xml:space="preserve">

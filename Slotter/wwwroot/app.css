@@ -97,7 +97,7 @@ h1:focus {
    tables. */
 .legal-document, .wiki-content { max-width: 860px; }
 :is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) { line-height: 1.6; }
-:is(.legal-document, .wiki-content) > :first-child { margin-top: 0; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) > :first-child { margin-top: 0; }
 :is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) :is(h1, h2, h3, h4) { margin: 1.5em 0 0.5em; line-height: 1.25; }
 :is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) h1 { font-size: 2rem; font-weight: 400; }
 :is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) h2 { font-size: 1.5rem; font-weight: 400; }
@@ -112,11 +112,16 @@ h1:focus {
 :is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) :is(th, td) { border: 1px solid var(--mud-palette-lines-default); padding: 6px 12px; text-align: left; vertical-align: top; }
 
 /* Printing a wiki page (also to PDF): only the page content, without navigation and actions. */
+/* Shown page in the wiki page menu; MudBlazor has no font-weight utility class. */
+.wiki-tree a[aria-current="page"] { font-weight: 700; }
+
 @media print {
     .mud-appbar, .mud-drawer, .no-print, .mud-snackbar-provider { display: none !important; }
     .mud-main-content { padding: 0 !important; margin: 0 !important; }
     .wiki-content { border: none !important; padding: 0 !important; }
     .wiki-content table { display: table; overflow: visible; }
+    /* The page menu is hidden in print; the content column takes the full width (MudItem has no print breakpoint). */
+    .wiki-main { flex-basis: 100% !important; max-width: 100% !important; }
 }
 
 /* Header of a value in the option form: a text button showing the name in its own case; MudButton upper-cases its text and does

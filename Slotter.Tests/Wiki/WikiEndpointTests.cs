@@ -20,7 +20,7 @@ public sealed class WikiEndpointTests : IAsyncLifetime
         using var scope = _factory.Services.CreateScope();
         var principal = await scope.ServiceProvider.GetRequiredService<IUserClaimsPrincipalFactory<ApplicationUser>>().CreateAsync(admin);
         var service = scope.ServiceProvider.GetRequiredService<WikiService>();
-        foreach (var (title, audience) in new[] { ("Laser cutter", WikiAudience.Everyone), ("Members", WikiAudience.SignedIn) })
+        foreach (var (title, audience) in new[] { ("Laser cutter", WikiAudience.Public), ("Members", WikiAudience.SignedIn) })
         {
             var result = await service.SaveAsync(principal, new WikiPage { Title = title, Content = "<p><strong>Text</strong></p>", Audience = audience });
             Assert.True(result.Succeeded);

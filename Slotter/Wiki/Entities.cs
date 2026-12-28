@@ -3,8 +3,8 @@ namespace Slotter.Wiki;
 /// <summary>Who may read a wiki page (besides holders of <see cref="Authorization.Permissions.ManageWiki"/>).</summary>
 public enum WikiAudience
 {
-    /// <summary>Everyone, also visitors who are not signed in.</summary>
-    Everyone,
+    /// <summary>Public: also visitors who are not signed in.</summary>
+    Public,
 
     /// <summary>All signed-in users.</summary>
     SignedIn,

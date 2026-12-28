@@ -26,23 +26,23 @@ public sealed class WikiUiSteps(SlotterDriver driver, NavigationSteps navigation
     [Given(@"^(?:only )?a page for role ""(\w+)""$")]
     public Task ForRole(string role) => wiki.CreateAsync("Staff area", role: role);
 
-    [Given(@"^a page for everyone$")]
-    public Task ForEveryone() => wiki.CreateAsync("Laser cutter");
+    [Given(@"^a public page$")]
+    public Task Public() => wiki.CreateAsync("Laser cutter");
 
-    [Given(@"^the pages ""([^""]+)"" and its child ""([^""]+)"", both for everyone$")]
+    [Given(@"^the pages ""([^""]+)"" and its child ""([^""]+)"", both public$")]
     public async Task WithChild(string parent, string child)
     {
         await wiki.CreateAsync(parent);
         await wiki.CreateAsync(child, parent: parent);
     }
 
-    [Given(@"^a page ""([^""]+)"" for everyone whose content contains ""([^""]+)""$")]
+    [Given(@"^a public page ""([^""]+)"" whose content contains ""([^""]+)""$")]
     public Task WithText(string title, string text) => wiki.CreateAsync(title, $"<p>{text}</p>");
 
     [Given(@"^a page with address `([^`]+)` for role ""(\w+)""$")]
     public Task AddressForRole(string address, string role) => wiki.CreateAsync("Staff area", address: address, role: role);
 
-    [Given(@"^a page ""([^""]+)"" with address `([^`]+)` for everyone$")]
+    [Given(@"^a public page ""([^""]+)"" with address `([^`]+)`$")]
     public Task WithAddress(string title, string address) => wiki.CreateAsync(title, address: address);
 
     [Given(@"^the page ""([^""]+)"" with versions by ""(\w+)"" and ""(\w+)"", ""\w+"" last$")]
@@ -52,16 +52,33 @@ public sealed class WikiUiSteps(SlotterDriver driver, NavigationSteps navigation
         Assert.True((await wiki.ChangeAsync(title, p => p.Content = "<p>Wear goggles</p>", last)).Succeeded);
     }
 
-    [Given(@"^the page ""([^""]+)"" for everyone linked to ""([^""]+)""$")]
+    [Given(@"^the public page ""([^""]+)"" linked to ""([^""]+)""$")]
     public Task Linked(string title, string resource) => wiki.CreateAsync(title, resource: resource);
 
-    // --- Tree and search ---
+    [Given(@"^the public pages ""([^""]+)"" with content ""([^""]+)"" and its child ""([^""]+)""$")]
+    public async Task SectionWithChild(string parent, string text, string child)
+    {
+        await wiki.CreateAsync(parent, $"<p>{text}</p>");
+        await wiki.CreateAsync(child, parent: parent);
+    }
 
-    [Then(@"^""([^""]+)"" is shown below ""([^""]+)""$")]
+    // --- Sections, page menu and search ---
+
+    [Then(@"^the card ""([^""]+)"" shows ""([^""]+)"" and a link to ""([^""]+)""$")]
+    public async Task CardShows(string title, string text, string child)
+    {
+        var page = await driver.PageAsync();
+        var card = page.GetByTestId("wiki-section").Filter(new() { Has = page.GetByRole(AriaRole.Link, new() { Name = title, Exact = true }) });
+        await Expect(card).ToHaveCountAsync(1);
+        await Expect(card).ToContainTextAsync(text);
+        await Expect(Link(card, child)).ToBeVisibleAsync();
+    }
+
+    [Then(@"^the page menu shows ""([^""]+)"" below ""([^""]+)""$")]
     public async Task ShownBelow(string child, string parent)
     {
         var page = await driver.PageAsync();
-        var nodes = page.GetByTestId("wiki-tree").GetByTestId("wiki-node");
+        var nodes = page.GetByTestId("wiki-page-tree").GetByTestId("wiki-node");
         ILocator Named(string name) => page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
         var parentNode = nodes.Filter(new() { Has = Named(parent) }).First;
         await Expect(Link(parentNode.GetByTestId("wiki-node"), child)).ToBeVisibleAsync();
@@ -133,7 +150,7 @@ public sealed class WikiUiSteps(SlotterDriver driver, NavigationSteps navigation
 
     // --- Edit ---
 
-    [When(@"^an authorized user saves the new page ""([^""]+)"" for everyone with content ""([^""]+)""$")]
+    [When(@"^an authorized user saves the new public page ""([^""]+)"" with content ""([^""]+)""$")]
     public async Task SavesNew(string title, string content)
     {
         await navigation.AuthorizedUserOpens("/wiki/new");
@@ -143,7 +160,7 @@ public sealed class WikiUiSteps(SlotterDriver driver, NavigationSteps navigation
         await page.GetByLabel(driver.Text("Wiki_Form_Title"), new() { Exact = false }).First.FillAsync(title);
         await editor.ClickAsync();
         await page.Keyboard.TypeAsync(content);
-        await page.GetByRole(AriaRole.Radio, new() { Name = driver.Text("Wiki_Audience_Everyone") }).CheckAsync();
+        await page.GetByRole(AriaRole.Radio, new() { Name = driver.Text("Wiki_Audience_Public") }).CheckAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Wiki_Form_Save"), Exact = true }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex($"/wiki/{Regex.Escape(WikiRules.AddressFrom(title))}$"));
     }

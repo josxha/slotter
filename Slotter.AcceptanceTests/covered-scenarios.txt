@@ -1269,7 +1269,8 @@ event-management-ui: Running event stays listed
 wiki-ui: Without permission
 wiki-ui: No readable page
 wiki-ui: Public page
-wiki-ui: Tree
+wiki-ui: Sections
+wiki-ui: Page tree
 wiki-ui: Search
 wiki-ui: Parent path
 wiki-ui: Not readable
@@ -1285,6 +1286,7 @@ wiki: Address from the title
 wiki: Invalid address
 wiki: Reserved address
 wiki: Address kept after renaming
+wiki: Address changed
 wiki: Script removed
 wiki: Link to another page kept
 wiki: Unsafe link target removed

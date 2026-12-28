@@ -22,7 +22,7 @@ public sealed class WikiExportTests : BookingTestBase
         _export = Scope.ServiceProvider.GetRequiredService<WikiExport>();
     }
 
-    private async Task CreateAsync(string title, string content, WikiAudience audience = WikiAudience.Everyone, string[]? roles = null)
+    private async Task CreateAsync(string title, string content, WikiAudience audience = WikiAudience.Public, string[]? roles = null)
     {
         var result = await _service.SaveAsync(Admin, new WikiPage
         {

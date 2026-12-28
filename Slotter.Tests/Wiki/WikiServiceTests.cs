@@ -21,7 +21,7 @@ public sealed class WikiServiceTests : BookingTestBase
         F.Time.SetLocal(new DateTime(2027, 3, 10, 9, 0, 0));
     }
 
-    private async Task<string> CreateAsync(string title, WikiAudience audience = WikiAudience.Everyone, string content = "<p>Text</p>",
+    private async Task<string> CreateAsync(string title, WikiAudience audience = WikiAudience.Public, string content = "<p>Text</p>",
         int? parentId = null, string address = "", string[]? roles = null, int[]? resources = null)
     {
         var result = await _service.SaveAsync(Admin, new WikiPage
@@ -52,9 +52,61 @@ public sealed class WikiServiceTests : BookingTestBase
 
         var page = await EditAsync("laser-cutter-safety-rules");
         page.Title = "Laser cutter Trotec";
-        page.Address = "ignored";
         Assert.True((await _service.SaveAsync(Admin, page)).Succeeded);
         Assert.Equal("Laser cutter Trotec", (await EditAsync("laser-cutter-safety-rules")).Title);
+    }
+
+    [Fact]
+    public async Task Address_can_be_changed_when_editing()
+    {
+        await InitAsync();
+        await CreateAsync("Laser cutter");
+        await CreateAsync("Milling machine");
+
+        var page = await EditAsync("laser-cutter");
+        page.Address = " trotec ";
+        var result = await _service.SaveAsync(Admin, page);
+        Assert.Equal("trotec", result.Address);
+        Assert.Equal(WikiPageState.NotFound, (await _service.GetViewAsync(Admin, "laser-cutter")).State);
+        Assert.Equal("Laser cutter", (await _service.GetViewAsync(Admin, "trotec")).View!.Page.Title);
+
+        page = await EditAsync("trotec");
+        page.Address = "milling-machine";
+        Assert.Equal(WikiIssueCode.AddressTaken, Assert.Single((await _service.SaveAsync(Admin, page)).Errors).Code);
+        page.Address = "";
+        var empty = Assert.Single((await _service.SaveAsync(Admin, page)).Errors);
+        Assert.Equal((WikiIssueCode.AddressInvalid, WikiFields.Address), (empty.Code, empty.Field));
+    }
+
+    [Fact]
+    public async Task Sections_are_top_level_pages_with_preview_and_readable_children()
+    {
+        await InitAsync();
+        var machines = await _service.GetViewAsync(Admin, await CreateAsync("Machines", content: "<p>All   machines</p><p>of the lab</p>"));
+        await CreateAsync("Milling machine", parentId: machines.View!.Page.Id);
+        await CreateAsync("Laser cutter", parentId: machines.View.Page.Id);
+        await CreateAsync("Staff notes", WikiAudience.Roles, parentId: machines.View.Page.Id, roles: [StaffRole]);
+        await CreateAsync("About", content: "");
+
+        var sections = await _service.GetSectionsAsync(Visitor);
+
+        Assert.Equal(["About", "Machines"], sections.Select(s => s.Page.Title));
+        Assert.Equal("", sections[0].Preview);
+        Assert.Equal("All machines of the lab", sections[1].Preview);
+        Assert.Equal(["Laser cutter", "Milling machine"], sections[1].Children.Select(c => c.Title));
+    }
+
+    [Fact]
+    public async Task Page_view_has_the_readable_tree()
+    {
+        await InitAsync();
+        var machines = await _service.GetViewAsync(Admin, await CreateAsync("Machines"));
+        await CreateAsync("Laser cutter", parentId: machines.View!.Page.Id);
+        await CreateAsync("Staff area", WikiAudience.Roles, roles: [StaffRole]);
+
+        var view = (await _service.GetViewAsync(Visitor, "laser-cutter")).View!;
+
+        Assert.Equal(["Machines", "Laser cutter"], Titles(view.Tree));
     }
 
     [Fact]
@@ -282,7 +334,7 @@ public sealed class WikiServiceTests : BookingTestBase
         var roles = F.Roles(Scope);
         var editors = (await roles.SaveAsync(Admin, null, "Editors", [Slotter.Authorization.Permissions.ManageWiki])).Id!;
         Assert.True((await roles.AddMemberAsync(Admin, editors, Ben.Id)).Succeeded);
-        var result = await _service.SaveAsync(P(Ben), new WikiPage { Title = "Laser cutter", Audience = WikiAudience.Everyone });
+        var result = await _service.SaveAsync(P(Ben), new WikiPage { Title = "Laser cutter", Audience = WikiAudience.Public });
         Assert.True(result.Succeeded);
 
         Assert.True((await Scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteAsync(Admin, Ben.Id, true)).Succeeded);

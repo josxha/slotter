@@ -1,14 +1,16 @@
-@* Links to wiki pages; child pages are indented below their page. *@
-<MudStack Spacing="1" Class="@(Nested ? "pl-6 pt-1" : null)">
+@* Links to wiki pages; child pages are indented below their page. The current page is marked with aria-current, which app.css shows bold. *@
+<MudStack Spacing="1" Class="@(Nested ? "pl-6 pt-1" : "wiki-tree")">
     @foreach (var node in Nodes)
     {
+        var current = node.Page.Address == Current;
         <div data-testid="wiki-node">
-            <MudLink Href="@WikiText.Href(node.Page.Address)" Class="d-inline-flex align-center gap-2 break-words">
+            <MudLink Href="@WikiText.Href(node.Page.Address)" Class="d-inline-flex align-center gap-2 break-words"
+                     aria-current="@(current ? "page" : null)">
                 <MudIcon Icon="@Icons.Material.Outlined.Article" Size="Size.Small"/>@node.Page.Title
             </MudLink>
             @if (node.Children.Count > 0)
             {
-                <WikiTree Nodes="node.Children" Nested="true"/>
+                <WikiTree Nodes="node.Children" Nested="true" Current="@Current"/>
             }
         </div>
     }
@@ -18,6 +20,9 @@
     [Parameter, EditorRequired] public IReadOnlyList<WikiTreeNode> Nodes { get; set; } = [];
 
     [Parameter] public bool Nested { get; set; }
+
+    /// <summary>Address of the page that is shown.</summary>
+    [Parameter] public string? Current { get; set; }
 
     /// <summary>Pages without their children, e.g. search results.</summary>
     public static IReadOnlyList<WikiTreeNode> Flat(IEnumerable<WikiPageLink> pages) => pages.Select(p => new WikiTreeNode(p, [])).ToList();

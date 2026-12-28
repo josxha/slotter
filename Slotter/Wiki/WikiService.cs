@@ -22,10 +22,16 @@ public sealed record WikiPageLink(int Id, string Title, string Address);
 /// <summary>A page of the tree with its readable child pages, sorted by title.</summary>
 public sealed record WikiTreeNode(WikiPageLink Page, IReadOnlyList<WikiTreeNode> Children);
 
+/// <summary>A top-level page as the start page shows it.</summary>
+/// <param name="Preview">The beginning of its text.</param>
+/// <param name="Children">Its readable child pages, sorted by title.</param>
+public sealed record WikiSection(WikiPageLink Page, string Preview, IReadOnlyList<WikiPageLink> Children);
+
 /// <summary>A page as the page view shows it.</summary>
 /// <param name="Parents">From the top-level page down to the direct parent.</param>
+/// <param name="Tree">All pages the viewer may read, for the page menu.</param>
 /// <param name="UpdatedAt">UTC time of the last change of title or content.</param>
-public sealed record WikiPageView(WikiPage Page, IReadOnlyList<WikiPageLink> Parents, IReadOnlyList<WikiPageLink> Children, DateTime UpdatedAt);
+public sealed record WikiPageView(WikiPage Page, IReadOnlyList<WikiPageLink> Parents, IReadOnlyList<WikiTreeNode> Tree, DateTime UpdatedAt);
 
 public enum WikiPageState
 {
@@ -71,6 +77,22 @@ public sealed class WikiService(
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var (readable, _) = await ReadableAsync(db, viewer, ct);
+        return await TreeAsync(db, readable, ct);
+    }
+
+    /// <summary>Readable top-level pages with the beginning of their text and their readable child pages, sorted by title.</summary>
+    public async Task<IReadOnlyList<WikiSection>> GetSectionsAsync(ClaimsPrincipal viewer, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var (readable, _) = await ReadableAsync(db, viewer, ct);
+        var tree = await TreeAsync(db, readable, ct);
+        var ids = tree.Select(n => n.Page.Id).ToList();
+        var texts = await db.WikiPages.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.PlainText, ct);
+        return tree.Select(n => new WikiSection(n.Page, WikiRules.Preview(texts[n.Page.Id]), n.Children.Select(c => c.Page).ToList())).ToList();
+    }
+
+    private static async Task<IReadOnlyList<WikiTreeNode>> TreeAsync(ApplicationDbContext db, IReadOnlySet<int> readable, CancellationToken ct)
+    {
         var pages = await db.WikiPages.AsNoTracking().Where(p => readable.Contains(p.Id))
             .Select(p => new { p.Id, p.Title, p.Address, p.ParentId }).ToListAsync(ct);
         var children = pages.ToLookup(p => p.ParentId);
@@ -128,10 +150,7 @@ public sealed class WikiService(
             parents.Insert(0, new WikiPageLink(parent.Id, parent.Title, parent.Address));
         }
 
-        var children = all.Where(p => p.ParentId == page.Id && readable.Contains(p.Id))
-            .OrderBy(p => p.Title, StringComparer.CurrentCultureIgnoreCase)
-            .Select(p => new WikiPageLink(p.Id, p.Title, p.Address)).ToList();
-        return (WikiPageState.Found, new WikiPageView(page, parents, children, page.UpdatedAt));
+        return (WikiPageState.Found, new WikiPageView(page, parents, await TreeAsync(db, readable, ct), page.UpdatedAt));
     }
 
     /// <summary>A page with roles and resources for the edit form; null if the address is unknown.</summary>
@@ -203,13 +222,11 @@ public sealed class WikiService(
         input.Content = WikiHtml.Sanitize(input.Content);
         var issues = WikiRules.NormalizeAndValidate(input);
         var isNew = input.Id == 0;
-        if (isNew)
+        input.Address = input.Address.Trim();
+        // A new page without address gets one from the title; an existing page keeps an address.
+        if ((input.Address.Length > 0 || !isNew) && !WikiRules.IsValidAddress(input.Address))
         {
-            input.Address = input.Address.Trim();
-            if (input.Address.Length > 0 && !WikiRules.IsValidAddress(input.Address))
-            {
-                issues.Add(new(WikiIssueCode.AddressInvalid, WikiFields.Address));
-            }
+            issues.Add(new(WikiIssueCode.AddressInvalid, WikiFields.Address));
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -254,7 +271,7 @@ public sealed class WikiService(
             issues.Add(new(WikiIssueCode.RolesRequired, WikiFields.Roles));
         }
 
-        if (isNew && input.Address.Length > 0 && await db.WikiPages.AnyAsync(p => p.Address == input.Address, ct))
+        if (input.Address.Length > 0 && await db.WikiPages.AnyAsync(p => p.Address == input.Address && p.Id != input.Id, ct))
         {
             issues.Add(new(WikiIssueCode.AddressTaken, WikiFields.Address));
         }
@@ -276,6 +293,11 @@ public sealed class WikiService(
         }
 
         var contentChanged = isNew || entity.Title != input.Title || entity.Content != input.Content;
+        if (!isNew)
+        {
+            entity.Address = input.Address;
+        }
+
         entity.Title = input.Title;
         entity.NormalizedTitle = input.NormalizedTitle;
         entity.Content = input.Content;

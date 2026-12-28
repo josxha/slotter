@@ -2,13 +2,15 @@
 
 The wiki holds instructions, safety rules and other information as pages, for example how to operate the laser cutter. Everyone with access to a page can read it under **Wiki**; creating and changing pages needs the permission "Manage wiki".
 
-![A wiki page](../images/screenshots/wiki-page.png)
+![A wiki page with the page menu](../images/screenshots/wiki-page.png)
 
 ## Read pages
 
-**Wiki** lists the pages as a tree: pages with the pages below them. The search finds pages by title and text. A page shows its path of parent pages, the pages below it and when it was last changed.
+**Wiki** shows a card for each top-level page, with the beginning of its text and the pages below it. The search finds pages by title and text. A page shows its path of parent pages and when it was last changed; a menu beside it lists all pages as a tree.
 
-Each page decides who may read it: everyone including visitors who are not signed in, all signed-in users, or selected roles. A page below another page is readable only for those who may read the page above it, too. The navigation shows **Wiki** once there is a page the user may read.
+![The wiki start page with a card per section](../images/screenshots/wiki-sections.png)
+
+Each page decides who may read it: the public including visitors who are not signed in, all signed-in users, or selected roles. A page below another page is readable only for those who may read the page above it, too. The navigation shows **Wiki** once there is a page the user may read.
 
 ## Write pages
 
@@ -17,7 +19,7 @@ Each page decides who may read it: everyone including visitors who are not signe
 3. Choose the parent page, who may read the page, and the resources it belongs to.
 4. Save.
 
-The address of a page is taken from its title when it is created and stays the same when the title changes, so links keep working. Each change of title or content is kept as a version. **History** lists the versions with author and time; an older version can be restored, which saves it as the newest version. A page with pages below it cannot be deleted. Changes are recorded in the [event log](event-log.md), and the wiki can be included in [backups](backups.md).
+The address of a page is taken from its title when it is created and stays the same when the title changes. It can be changed in the form; links to the old address then no longer work. Each change of title or content is kept as a version. **History** lists the versions with author and time; an older version can be restored, which saves it as the newest version. A page with pages below it cannot be deleted. Changes are recorded in the [event log](event-log.md), and the wiki can be included in [backups](backups.md).
 
 ## Pages on the booking page
 

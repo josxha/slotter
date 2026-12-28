@@ -45,7 +45,7 @@ public sealed class WikiSteps(SlotterDriver driver, WikiData wiki, ServiceSteps 
     }
 
     private static WikiPage New(string title, string content = "<p>Details follow.</p>", string address = "") =>
-        new() { Title = title, Content = content, Address = address, Audience = WikiAudience.Everyone };
+        new() { Title = title, Content = content, Address = address, Audience = WikiAudience.Public };
 
     private async Task<string> StoredContentAsync()
     {
@@ -113,6 +113,12 @@ public sealed class WikiSteps(SlotterDriver driver, WikiData wiki, ServiceSteps 
         Assert.True(_result!.Succeeded, "The page was not saved.");
         Assert.Equal(address, await wiki.AddressAsync(_title!));
     }
+
+    [When(@"^a user changes its address to `([^`]+)`$")]
+    public async Task ChangesAddress(string address) => _result = await wiki.ChangeAsync(_title!, p => p.Address = address);
+
+    [Then(@"^no page has the address `([^`]+)`$")]
+    public async Task NoPageWithAddress(string address) => Assert.Null(await wiki.WithAsync(s => s.GetForEditAsync(address)));
 
     // --- Content formatting ---
 
@@ -194,7 +200,7 @@ public sealed class WikiSteps(SlotterDriver driver, WikiData wiki, ServiceSteps 
     [Then(@"^no page is found$")]
     public void NotFound() => Assert.Empty(_found!);
 
-    [Given(@"^a page ""([^""]+)"" for role ""(\w+)"" with the child page ""([^""]+)"" for everyone$")]
+    [Given(@"^a page ""([^""]+)"" for role ""(\w+)"" with the public child page ""([^""]+)""$")]
     public async Task RestrictedWithChild(string title, string role, string child)
     {
         await wiki.CreateAsync(title, role: role);
@@ -234,10 +240,10 @@ public sealed class WikiSteps(SlotterDriver driver, WikiData wiki, ServiceSteps 
 
     // --- Search ---
 
-    [Given(@"^a page ""([^""]+)"" for everyone whose content contains ""([^""]+)""$")]
+    [Given(@"^a public page ""([^""]+)"" whose content contains ""([^""]+)""$")]
     public Task WithText(string title, string text) => wiki.CreateAsync(title, $"<p>{text}</p>");
 
-    [Given(@"^a page ""([^""]+)"" for everyone whose content contains only a paragraph ""([^""]+)""$")]
+    [Given(@"^a public page ""([^""]+)"" whose content contains only a paragraph ""([^""]+)""$")]
     public Task OnlyParagraph(string title, string text) => wiki.CreateAsync(title, $"<p>{text}</p>");
 
     [When(@"^""(\w+)"" searches for ""([^""]+)""$")]
@@ -353,10 +359,10 @@ public sealed class WikiSteps(SlotterDriver driver, WikiData wiki, ServiceSteps 
 
     // --- Resources ---
 
-    [Given(@"^the pages ""([^""]+)"" for everyone and ""([^""]+)"" for role ""(\w+)"", both linked to ""([^""]+)""$")]
-    public async Task LinkedPages(string everyone, string restricted, string role, string resource)
+    [Given(@"^the public page ""([^""]+)"" and the page ""([^""]+)"" for role ""(\w+)"", both linked to ""([^""]+)""$")]
+    public async Task LinkedPages(string publicPage, string restricted, string role, string resource)
     {
-        await wiki.CreateAsync(everyone, resource: resource);
+        await wiki.CreateAsync(publicPage, resource: resource);
         await wiki.CreateAsync(restricted, role: role, resource: resource);
     }
 
@@ -372,7 +378,7 @@ public sealed class WikiSteps(SlotterDriver driver, WikiData wiki, ServiceSteps 
 
     // --- Export ---
 
-    [Given(@"^a page ""([^""]+)"" with address `([^`]+)` for everyone whose content contains a bold ""([^""]+)""$")]
+    [Given(@"^a public page ""([^""]+)"" with address `([^`]+)` whose content contains a bold ""([^""]+)""$")]
     public Task WithBold(string title, string address, string text) => wiki.CreateAsync(title, $"<p><strong>{text}</strong> always.</p>", address: address);
 
     [When(@"^""(\w+)"" exports ""([^""]+)"" as Markdown$")]
@@ -392,14 +398,14 @@ public sealed class WikiSteps(SlotterDriver driver, WikiData wiki, ServiceSteps 
         Assert.Contains(text, markdown);
     }
 
-    [Given(@"^the pages ""([^""]+)"" for everyone and ""([^""]+)"" for role ""(\w+)""$")]
-    public async Task EveryoneAndRole(string everyone, string restricted, string role)
+    [Given(@"^the public page ""([^""]+)"" and the page ""([^""]+)"" for role ""(\w+)""$")]
+    public async Task PublicAndRole(string publicPage, string restricted, string role)
     {
-        await wiki.CreateAsync(everyone);
+        await wiki.CreateAsync(publicPage);
         await wiki.CreateAsync(restricted, role: role);
     }
 
-    [Given(@"^the pages ""([^""]+)"" and ""([^""]+)"" for everyone, ""([^""]+)"" links to `([^`]+)`$")]
+    [Given(@"^the public pages ""([^""]+)"" and ""([^""]+)"", ""([^""]+)"" links to `([^`]+)`$")]
     public async Task LinkingPages(string first, string second, string linking, string target)
     {
         foreach (var title in new[] { first, second })

@@ -25,7 +25,7 @@ public sealed class WikiPagesTests : PageTestContext
 
     /// <summary>Creates a page and returns its ID.</summary>
     private Task<int> CreateAsync(string title, string content = "<p>Text</p>", int? parentId = null,
-        WikiAudience audience = WikiAudience.Everyone) =>
+        WikiAudience audience = WikiAudience.Public) =>
         WithAsync<WikiService, int>(async s =>
         {
             var page = new WikiPage { Title = title, Content = content, ParentId = parentId, Audience = audience };
@@ -47,16 +47,25 @@ public sealed class WikiPagesTests : PageTestContext
         page.FindAll($"[data-testid='{testId}'] a").Select(i => i.TextContent.Trim()).ToArray();
 
     [Fact]
-    public async Task List_shows_the_tree_and_search_results()
+    public async Task List_shows_sections_and_search_results()
     {
-        var machines = await CreateAsync("Machines");
+        var machines = await CreateAsync("Machines", "<p>Our machines</p>");
         await CreateAsync("Laser cutter", "<p>Wear goggles</p>", machines);
+        for (var i = 1; i <= 6; i++)
+        {
+            await CreateAsync($"Machine {i}", parentId: machines);
+        }
+
         await CreateAsync("Area rules", "<p>Shoes</p>");
 
         var page = RenderPage<WikiIndex>();
 
-        page.WaitForElement("[data-testid='wiki-tree']");
-        Assert.Equal(["Area rules", "Machines", "Laser cutter"], Links(page, "wiki-tree"));
+        page.WaitForElement("[data-testid='wiki-sections']");
+        var sections = page.FindAll("[data-testid='wiki-section']");
+        Assert.Equal(["Area rules", "Shoes"], sections[0].QuerySelectorAll("a, p").Select(e => e.TextContent.Trim()));
+        Assert.Contains("Our machines", sections[1].TextContent);
+        Assert.Equal(["Machines", "Laser cutter", "Machine 1", "Machine 2", "Machine 3", "Machine 4", "2 more"],
+            sections[1].QuerySelectorAll("a").Select(a => a.TextContent.Trim()));
         Assert.Contains(page.FindAll("a"), a => a.GetAttribute("href") == "wiki/new");
         Assert.Equal("wiki/export.zip", page.Find("[data-testid='wiki-export']").GetAttribute("href"));
 
@@ -78,7 +87,7 @@ public sealed class WikiPagesTests : PageTestContext
     }
 
     [Fact]
-    public async Task Page_shows_content_parents_children_and_actions()
+    public async Task Page_shows_content_parents_tree_and_actions()
     {
         var machines = await CreateAsync("Machines");
         await CreateAsync("Laser cutter", "<p><strong>Wear goggles</strong></p><script>alert(1)</script>", machines);
@@ -90,7 +99,10 @@ public sealed class WikiPagesTests : PageTestContext
         Assert.Contains("<strong>Wear goggles</strong>", page.Find("[data-testid='wiki-content']").InnerHtml);
         Assert.DoesNotContain("script", page.Find("[data-testid='wiki-content']").InnerHtml);
         Assert.Contains("Machines", page.Find("[data-testid='wiki-parents']").TextContent);
-        Assert.Contains("Lenses", page.Find("[data-testid='wiki-children']").TextContent);
+        var tree = page.Find("[data-testid='wiki-page-tree']");
+        Assert.Equal(["Machines", "Laser cutter", "Lenses"], tree.QuerySelectorAll("a").Select(a => a.TextContent.Trim()));
+        Assert.Equal("page", tree.QuerySelector("a[href='wiki/laser-cutter']")!.GetAttribute("aria-current"));
+        Assert.Single(tree.QuerySelectorAll("[aria-current]"));
         Assert.StartsWith("Last changed on ", page.Find("[data-testid='wiki-updated']").TextContent.Trim());
         Assert.Equal("wiki/laser-cutter/export.md", page.Find("[data-testid='wiki-download']").GetAttribute("href"));
         Assert.Contains(page.FindAll("a"), a => a.GetAttribute("href") == "wiki/laser-cutter/edit");
@@ -190,18 +202,25 @@ public sealed class WikiPagesTests : PageTestContext
     }
 
     [Fact]
-    public async Task Edit_keeps_the_address_and_offers_the_parent_from_the_query()
+    public async Task Edit_changes_the_address_only_when_entered_and_offers_the_parent_from_the_query()
     {
         var machines = await CreateAsync("Machines");
         await CreateAsync("Laser cutter", parentId: machines);
 
         var edit = RenderPage<WikiEdit>(p => p.Add(x => x.Address, "laser-cutter"));
         edit.WaitForElement("[data-testid='wiki-title']");
-        Assert.Empty(edit.FindAll("[data-testid='wiki-address']"));
         await TypeAsync(edit, "Title", "Laser");
+        Assert.Equal("laser-cutter", Field(edit, "Address").GetAttribute("value"));
         await ClickAsync(edit, "Save");
         edit.WaitForAssertion(() => Assert.EndsWith("/wiki/laser-cutter", Navigation.Uri));
         Assert.Contains(await StoredAsync(), p => p.Title == "Laser" && p.Address == "laser-cutter");
+
+        var rename = RenderPage<WikiEdit>(p => p.Add(x => x.Address, "laser-cutter"));
+        rename.WaitForElement("[data-testid='wiki-address']");
+        await TypeAsync(rename, "Address", "trotec");
+        await ClickAsync(rename, "Save");
+        rename.WaitForAssertion(() => Assert.EndsWith("/wiki/trotec", Navigation.Uri));
+        Assert.Contains(await StoredAsync(), p => p.Title == "Laser" && p.Address == "trotec");
 
         var unknown = RenderPage<WikiEdit>(p => p.Add(x => x.Address, "unknown"));
         unknown.WaitForAssertion(() => Assert.Contains("Page not found.", unknown.Markup));

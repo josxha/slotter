@@ -38,16 +38,21 @@ else if (view is not null)
     </MudStack>
     <StatusArea/>
     <MudText Typo="Typo.caption" Class="d-block mb-4" data-testid="wiki-updated">@L["Wiki_LastChanged", WikiText.Time(Clock.ToLocal(view.UpdatedAt))]</MudText>
-    <MudPaper Outlined="true" Class="pa-6 wiki-content" data-testid="wiki-content">
-        @((MarkupString)WikiHtml.ForDisplay(view.Page.Content))
-    </MudPaper>
-    @if (view.Children.Count > 0)
-    {
-        <MudText Typo="Typo.h6" Class="mt-6 no-print">@L["Wiki_ChildPages"]</MudText>
-        <div class="no-print" data-testid="wiki-children">
-            <WikiTree Nodes="WikiTree.Flat(view.Children)"/>
-        </div>
-    }
+    <MudGrid Spacing="4">
+        <MudItem xs="12" md="9" Class="wiki-main">
+            <MudPaper Outlined="true" Class="pa-6 wiki-content" data-testid="wiki-content">
+                @((MarkupString)WikiHtml.ForDisplay(view.Page.Content))
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="3" Class="no-print">
+            <nav aria-label="@L["Wiki_PageTree"]" data-testid="wiki-page-tree">
+                <MudPaper Outlined="true" Class="pa-4">
+                    <MudText Typo="Typo.subtitle2" Class="mb-2">@L["Wiki_PageTree"]</MudText>
+                    <WikiTree Nodes="view.Tree" Current="@view.Page.Address"/>
+                </MudPaper>
+            </nav>
+        </MudItem>
+    </MudGrid>
 }
 else
 {

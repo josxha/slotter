@@ -19,7 +19,7 @@
               Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" Class="mb-4" Style="max-width: 32rem"
               data-testid="wiki-search"/>
 
-@if (tree is null)
+@if (sections is null)
 {
     <MudProgressLinear Indeterminate="true"/>
 }
@@ -36,21 +36,47 @@ else if (results is not null)
         </div>
     }
 }
-else if (tree.Count == 0)
+else if (sections.Count == 0)
 {
     <MudText>@L["Wiki_Empty"]</MudText>
 }
 else
 {
-    <div data-testid="wiki-tree">
-        <WikiTree Nodes="tree"/>
-    </div>
+    <MudGrid Spacing="4" data-testid="wiki-sections">
+        @foreach (var section in sections)
+        {
+            <MudItem xs="12" sm="6" lg="4">
+                <MudCard Outlined="true" Class="h-100" data-testid="wiki-section">
+                    <MudCardContent>
+                        <MudLink Href="@WikiText.Href(section.Page.Address)" Typo="Typo.h6" Class="d-block mb-2 break-words">@section.Page.Title</MudLink>
+                        @if (section.Preview.Length > 0)
+                        {
+                            <MudText Typo="Typo.body2" Class="mb-3 break-words">@section.Preview</MudText>
+                        }
+                        @if (section.Children.Count > 0)
+                        {
+                            <WikiTree Nodes="WikiTree.Flat(section.Children.Take(MaxChildren))"/>
+                            @if (section.Children.Count > MaxChildren)
+                            {
+                                <MudLink Href="@WikiText.Href(section.Page.Address)" Typo="Typo.body2" Class="d-block mt-1">
+                                    @L["Wiki_MorePages", section.Children.Count - MaxChildren]
+                                </MudLink>
+                            }
+                        }
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        }
+    </MudGrid>
 }
 
 @code {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
-    private IReadOnlyList<WikiTreeNode>? tree;
+    /// <summary>Child pages listed per card; the section page's menu lists all.</summary>
+    private const int MaxChildren = 5;
+
+    private IReadOnlyList<WikiSection>? sections;
     private IReadOnlyList<WikiPageLink>? results;
     private string? term;
     private bool manager;
@@ -59,7 +85,7 @@ else
     {
         var user = (await AuthState).User;
         manager = await Service.MayManageAsync(user);
-        tree = await Service.GetTreeAsync(user);
+        sections = await Service.GetSectionsAsync(user);
     }
 
     private async Task SearchAsync(string? value)

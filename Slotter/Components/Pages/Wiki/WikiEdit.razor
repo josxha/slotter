@@ -25,12 +25,9 @@ else if (model is not null)
                 <MudTextField T="string" Value="model.Title" ValueChanged="TitleChanged" Label="@L["Wiki_Form_Title"]" Required="true"
                               MaxLength="WikiPage.TitleMaxLength" Error="@HasError(WikiFields.Title)" ErrorText="@ErrorText(WikiFields.Title)"
                               Immediate="true" data-testid="wiki-title"/>
-                @if (model.Id == 0)
-                {
-                    <MudTextField T="string" Value="model.Address" ValueChanged="AddressChanged" Label="@L["Wiki_Form_Address"]"
-                                  HelperText="@L["Wiki_Form_AddressHelp"]" MaxLength="WikiPage.AddressMaxLength" Immediate="true"
-                                  Error="@HasError(WikiFields.Address)" ErrorText="@ErrorText(WikiFields.Address)" data-testid="wiki-address"/>
-                }
+                <MudTextField T="string" Value="model.Address" ValueChanged="AddressChanged" Label="@L["Wiki_Form_Address"]"
+                              HelperText="@L["Wiki_Form_AddressHelp"]" MaxLength="WikiPage.AddressMaxLength" Immediate="true"
+                              Error="@HasError(WikiFields.Address)" ErrorText="@ErrorText(WikiFields.Address)" data-testid="wiki-address"/>
                 <MudSelect T="int?" @bind-Value="model.ParentId" Label="@L["Wiki_Form_Parent"]" Clearable="true"
                            ToStringFunc="@(id => parents.FirstOrDefault(p => p.Id == id)?.Title ?? "")"
                            Error="@HasError(WikiFields.Parent)" ErrorText="@ErrorText(WikiFields.Parent)" Style="max-width: 32rem" data-testid="wiki-parent">
@@ -50,8 +47,8 @@ else if (model is not null)
         <MudPaper Class="pa-4" Outlined="true">
             <MudText Typo="Typo.h6">@L["Wiki_Form_Audience"]</MudText>
             <MudRadioGroup T="WikiAudience" @bind-Value="model.Audience">
-                <MudRadio Value="WikiAudience.Everyone" Color="Color.Primary">
-                    @L["Wiki_Audience_Everyone"] <MudText Typo="Typo.caption" Inline="true">(@L["Wiki_Audience_Everyone_Help"])</MudText>
+                <MudRadio Value="WikiAudience.Public" Color="Color.Primary">
+                    @L["Wiki_Audience_Public"] <MudText Typo="Typo.caption" Inline="true">(@L["Wiki_Audience_Public_Help"])</MudText>
                 </MudRadio>
                 <MudRadio Value="WikiAudience.SignedIn" Color="Color.Primary">@L["Wiki_Audience_SignedIn"]</MudRadio>
                 <MudRadio Value="WikiAudience.Roles" Color="Color.Primary">@L["Wiki_Audience_Roles"]</MudRadio>

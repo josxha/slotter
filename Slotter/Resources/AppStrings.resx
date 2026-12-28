@@ -6354,9 +6354,6 @@ the organizers removed you from the waiting list for this event.
   <data name="Wiki_LastChanged" xml:space="preserve">
     <value>Last changed on {0}</value>
   </data>
-  <data name="Wiki_ChildPages" xml:space="preserve">
-    <value>Pages below</value>
-  </data>
   <data name="Wiki_Delete_Title" xml:space="preserve">
     <value>Delete page</value>
   </data>
@@ -6382,7 +6379,7 @@ the organizers removed you from the waiting list for this event.
     <value>Address</value>
   </data>
   <data name="Wiki_Form_AddressHelp" xml:space="preserve">
-    <value>Part of the link to the page: lowercase letters, digits and hyphens. It cannot be changed later.</value>
+    <value>Part of the link to the page: lowercase letters, digits and hyphens. Changing it breaks links to the old address.</value>
   </data>
   <data name="Wiki_Form_Parent" xml:space="preserve">
     <value>Parent page</value>
@@ -6417,10 +6414,16 @@ the organizers removed you from the waiting list for this event.
   <data name="Wiki_Form_HasErrors" xml:space="preserve">
     <value>Please correct the marked fields.</value>
   </data>
-  <data name="Wiki_Audience_Everyone" xml:space="preserve">
-    <value>Everyone</value>
+  <data name="Wiki_PageTree" xml:space="preserve">
+    <value>Pages</value>
   </data>
-  <data name="Wiki_Audience_Everyone_Help" xml:space="preserve">
+  <data name="Wiki_MorePages" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="Wiki_Audience_Public" xml:space="preserve">
+    <value>Public</value>
+  </data>
+  <data name="Wiki_Audience_Public_Help" xml:space="preserve">
     <value>also visitors who are not signed in</value>
   </data>
   <data name="Wiki_Audience_SignedIn" xml:space="preserve">
