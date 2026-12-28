@@ -1,0 +1,58 @@
+# Design
+
+## Context
+
+- The open change `add-wiki` adds `WikiContentEditor` (Radzen HTML editor) and the `WikiHtml` sanitizer with plain-text extraction. Project pages use the same formatting rules, so they reuse both.
+- Budgets (#61) already model members with equal rights and an owner; the name "project" was kept free for this feature.
+- `Signed-in users` starts without permissions; operators grant "Create projects" to it to let every user create projects.
+
+## Goals / Non-Goals
+
+**Goals:**
+- One editor and one sanitizer for formatted text across the wiki and projects.
+- Equal rights for all members, no owner field.
+
+**Non-Goals:**
+- Versions, diff, real-time co-editing.
+- Full-text index; expected volume is small (hundreds of pages).
+
+## Decisions
+
+### Shared formatted-text components
+`WikiContentEditor` and `WikiHtml` are renamed to `FormattedTextEditor` and `FormattedHtml` (in `Components/Shared` and `Slotter/Text`) and used by both features. Alternative: a copy per feature; rejected because the allowlist must stay identical (the spec refers to the wiki's formatting rules).
+
+### Data model
+- `Project`: Id, Title, Content, PlainText, Visibility (`Public`, `SignedIn`), OriginalId (nullable, foreign key to `Project` with `ON DELETE SET NULL`), Revision, CreatedAt, UpdatedAt.
+- `ProjectMember`: ProjectId (cascade), UserId (cascade on account delete), AddedAt; key (ProjectId, UserId).
+- Addresses use the numeric id (`/projects/{id}`); titles are not unique, so no slug.
+
+### Rights
+`ProjectRules.CanEdit(project, userId, permissions)` = member or "Moderate projects"; `CanRead` = public, or signed in, or member, or moderator. Rules stay free of EF Core and are unit-tested. Services check them again on every write.
+
+### Rebuild
+`/projects/{id}/rebuild` opens the form with title and content of the original; saving creates a new project with `OriginalId` and the creator as member in one transaction. Rebuilds of rebuilds keep only the direct original.
+
+### Last member and account deletion
+Removing the last member is rejected in the service. `ProjectUserDeletionParticipant` runs before the account row is deleted: it deletes projects whose only member is the account (logging each deletion) and lets the cascade remove the other memberships. Deleting a project sets `OriginalId` of its rebuilds to null through the foreign key.
+
+### Search and list
+Case-insensitive `ILIKE` over title and `PlainText`, filtered by readability, ordered by `UpdatedAt` descending, paged with MudTable server data.
+
+### Concurrent edits
+The form keeps `Revision`; saving with a different stored value fails with the "changed in the meantime" message, as for wiki pages. Member changes do not change `Revision`.
+
+### Permissions
+New category `Projects` with `CreateProjects` and `ModerateProjects`. Reading needs no policy; pages for anonymous visitors use `[AllowAnonymous]` and check visibility.
+
+### Backups
+New section `Projects` (projects, members), depends on users; format version +1, older backups upgrade with an empty section. Restore inserts projects before setting `OriginalId`.
+
+## Risks / Trade-offs
+
+- [Members can remove each other] → Intended by the issue (equal rights); every member change is logged, and moderators can restore members.
+- [Copied content diverges silently from the original] → Intended; the rebuild links to the original.
+- [Backups delta written on top of `add-wiki`] → `add-wiki` is archived first; the delta of this change already includes the wiki section.
+
+## Migration Plan
+
+One EF Core migration adds the two tables; no existing data changes. Rollback: revert the migration.
