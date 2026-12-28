@@ -10,8 +10,11 @@ namespace Slotter.Bookings;
 public sealed record SlotResource(Resource Resource, IReadOnlyList<OpeningHoursSchedule> Schedules, IReadOnlyList<BookedInterval> Booked,
     RuleOverrides Overrides = default);
 
-/// <summary>Rules the booking user may override: violations are warnings (see "Ignore buffer times", "Ignore minimum duration").</summary>
-public readonly record struct RuleOverrides(bool Buffers, bool MinimumDuration);
+/// <summary>
+/// Rules the booking user may override: violations are warnings (see "Ignore buffer times", "Ignore minimum duration",
+/// "Ignore booking horizon").
+/// </summary>
+public readonly record struct RuleOverrides(bool Buffers, bool MinimumDuration, bool BookingHorizon = false);
 
 /// <summary>
 /// The requested resource: a single resource, or any one of several candidates (e.g. any resource of a group).
@@ -21,7 +24,7 @@ public sealed record SlotItem(IReadOnlyList<SlotResource> Candidates, ResourceOp
 
 /// <summary>
 /// Free start times for a booking with a fixed duration, by the rules of <see cref="BookingRules.Check"/> (opening hours with end rule,
-/// minimum duration, slot grid), "start not in the past" and <see cref="BookingConflicts"/>. Access and option values do not depend
+/// minimum duration, slot grid), "start not in the past", the booking horizon and <see cref="BookingConflicts"/>. Access and option values do not depend
 /// on the time and are not checked here.
 /// </summary>
 public static class BookingSlots
@@ -91,6 +94,7 @@ public static class BookingSlots
         BookingRules.Effective(slot.Resource, Values(ruleValue)) is var rules
         // Same rule as "start not in the past": the running slot may still be booked.
         && start.AddMinutes(rules.Grid) > now
+        && (slot.Overrides.BookingHorizon || slot.Resource.LatestStart(now) is not { } latest || start <= latest)
         && BookingRules.IsOnSlotBoundary(start, rules.Grid)
         // The end can miss the slot grid after midnight if the grid does not divide a day (e.g. 50 minutes).
         && BookingRules.IsOnSlotBoundary(end, rules.Grid)

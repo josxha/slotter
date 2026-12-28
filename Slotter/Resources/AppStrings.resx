@@ -6279,4 +6279,31 @@ the organizers removed you from the waiting list for this event.
   <data name="ViewAs_Issue_NotMember" xml:space="preserve">
     <value>The view would hold a role you can neither hold nor grant.</value>
   </data>
+  <data name="Res_Form_OverridesBookingHorizon" xml:space="preserve">
+    <value>Overrides booking horizon</value>
+  </data>
+  <data name="Res_Form_BookingHorizon" xml:space="preserve">
+    <value>Booking horizon</value>
+  </data>
+  <data name="Res_Form_BookingHorizonHelp" xml:space="preserve">
+    <value>Bookings can start at most this far ahead. Empty: no limit.</value>
+  </data>
+  <data name="Res_Form_NoBookingHorizon" xml:space="preserve">
+    <value>no limit</value>
+  </data>
+  <data name="Res_Err_BookingHorizonInvalid" xml:space="preserve">
+    <value>Enter at least 1 minute and at most {0}, or leave empty.</value>
+  </data>
+  <data name="Booking_Problem_BeyondHorizon" xml:space="preserve">
+    <value>{Resource} can be booked at most {Duration} ahead, latest start {From}.</value>
+  </data>
+  <data name="Permission_IgnoreBookingHorizon" xml:space="preserve">
+    <value>Ignore booking horizon</value>
+  </data>
+  <data name="Permission_IgnoreBookingHorizon_Description" xml:space="preserve">
+    <value>Book further ahead than the booking horizon of a resource; only a warning is shown.</value>
+  </data>
+  <data name="Book_Horizon" xml:space="preserve">
+    <value>Bookings can start at most {0} ahead (latest start {1}).</value>
+  </data>
 </root>

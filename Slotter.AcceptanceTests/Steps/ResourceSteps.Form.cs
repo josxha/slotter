@@ -16,7 +16,7 @@ public sealed partial class ResourceSteps
     private IPage? _form;
 
     /// <summary>The duration fields of the resource form as the scenarios name them.</summary>
-    private const string Duration = "(cancellation deadline|slot length|minimum duration|buffer before|buffer after)";
+    private const string Duration = "(cancellation deadline|booking horizon|slot length|minimum duration|buffer before|buffer after)";
 
     [Given(@"^""([^""]+)"" has the " + Duration + @" (\d+) minutes$")]
     public async Task HasDuration(string name, string field, int minutes)
@@ -29,6 +29,7 @@ public sealed partial class ResourceSteps
         Action<int> set = field switch
         {
             "cancellation deadline" => m => resource.CancellationDeadlineMinutes = m,
+            "booking horizon" => m => resource.BookingHorizonMinutes = m,
             "slot length" => m => resource.SlotMinutes = m,
             "minimum duration" => m => resource.MinDurationMinutes = m,
             "buffer before" => m => resource.BufferBeforeMinutes = m,
@@ -56,6 +57,7 @@ public sealed partial class ResourceSteps
         await OverrideAsync(page, field switch
         {
             "cancellation deadline" => "Res_Form_OverridesCancellation",
+            "booking horizon" => "Res_Form_OverridesBookingHorizon",
             "slot length" => "Res_Form_OverridesSlot",
             "minimum duration" => "Res_Form_OverridesMinDuration",
             _ => "Res_Form_OverridesBuffers",
@@ -214,6 +216,7 @@ public sealed partial class ResourceSteps
     private ILocator NumberField(IPage page, string field) => page.GetByLabel(driver.Text(field switch
     {
         "cancellation deadline" => "Res_Form_CancellationDeadline",
+        "booking horizon" => "Res_Form_BookingHorizon",
         "slot length" => "Res_Form_SlotMinutes",
         "minimum duration" => "Res_Form_MinDuration",
         "buffer before" => "Res_Form_BufferBefore",

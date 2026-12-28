@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227222938_AddEventMinimumParticipants";
+    public override string LastMigrationId => "20261227235136_AddBookingHorizon";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2228,6 +2228,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                             .HasColumnType("boolean")
                             .HasColumnName("BookableByAll");
 
+                        b1.Property<int?>("BookingHorizonMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("BookingHorizonMinutes");
+
                         b1.Property<int>("BufferAfterMinutes")
                             .HasColumnType("integer")
                             .HasColumnName("BufferAfterMinutes");
@@ -2294,6 +2298,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                         b1.Property<bool>("BookableByAll")
                             .HasColumnType("boolean")
                             .HasColumnName("BookableByAll");
+
+                        b1.Property<int?>("BookingHorizonMinutes")
+                            .HasColumnType("integer")
+                            .HasColumnName("BookingHorizonMinutes");
 
                         b1.Property<int>("BufferAfterMinutes")
                             .HasColumnType("integer")

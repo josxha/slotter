@@ -921,7 +921,7 @@ public sealed partial class BookingService(
     public async Task<RuleOverrides> GetOverridesAsync(ClaimsPrincipal actor, CancellationToken ct = default)
     {
         var booker = await resources.GetPartyAsync(UserId(actor), ct);
-        return new RuleOverrides(booker.IgnoresBuffers, booker.IgnoresMinimumDuration);
+        return new RuleOverrides(booker.IgnoresBuffers, booker.IgnoresMinimumDuration, booker.IgnoresBookingHorizon);
     }
 
     /// <summary>Null if <paramref name="actor"/> may not book for <paramref name="forUserId"/> at all.</summary>
@@ -929,7 +929,7 @@ public sealed partial class BookingService(
     {
         var actorId = UserId(actor);
         var booker = await resources.GetPartyAsync(actorId, ct);
-        var overrides = new RuleOverrides(booker.IgnoresBuffers, booker.IgnoresMinimumDuration);
+        var overrides = new RuleOverrides(booker.IgnoresBuffers, booker.IgnoresMinimumDuration, booker.IgnoresBookingHorizon);
         if (forUserId is null || forUserId == actorId)
         {
             return booker.IsAdministrator || booker.MayBookSelf ? new(booker, false, overrides) : null;
@@ -1114,10 +1114,18 @@ public sealed partial class BookingService(
             problems.Add(new(BookingProblemCode.StartInPast, Field: BookingFields.Interval));
         }
 
+        BookingParty? actor = null;
+        if (request.Start != unchangedStart && resource.LatestStart(clock.Now) is { } latest && request.Start > latest)
+        {
+            actor = await resources.GetPartyAsync(actorId, ct);
+            (actor.IgnoresBookingHorizon ? warnings : problems).Add(new(BookingProblemCode.BeyondHorizon, resource.LocalName(),
+                Field: BookingFields.Interval, From: latest, Count: resource.BookingHorizonMinutes));
+        }
+
         var fields = BookingFieldRules.For(resource, BookingFieldPhase.Booking);
         problems.AddRange(BookingFieldRules.Check(fields, request.Fields));
         var ignoresBuffers = (resource.BufferBeforeMinutes > 0 || resource.BufferAfterMinutes > 0)
-            && (await resources.GetPartyAsync(actorId, ct)).IgnoresBuffers;
+            && (actor ?? await resources.GetPartyAsync(actorId, ct)).IgnoresBuffers;
         return new Plan(resource, BookingRules.SelectedValues(resource, request.ValueIds), problems, warnings, ignoresBuffers, fields);
     }
 

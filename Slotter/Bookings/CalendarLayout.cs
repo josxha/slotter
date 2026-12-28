@@ -47,6 +47,7 @@ public sealed record CalendarEntry(DateTime Start, DateTime End, CalendarEntryKi
 /// <param name="Slots">Slot starts of the resource's grid within the shown range; empty unless <paramref name="CanBook"/>.</param>
 /// <param name="FreeSlots">Per entry of <paramref name="Slots"/>: open, not ended and with a free instance.</param>
 /// <param name="Highlights">Open hours of the resource's schedules that have a colour, for any role.</param>
+/// <param name="LatestStart">Latest start of a selection under the viewer's booking horizon; null = no limit.</param>
 public sealed record CalendarResource(
     int Id,
     string Name,
@@ -61,7 +62,12 @@ public sealed record CalendarResource(
     IReadOnlyList<(DateTime Start, DateTime End)> Closed,
     IReadOnlyList<DateTime> Slots,
     IReadOnlyList<bool> FreeSlots,
-    IReadOnlyList<CalendarHighlight> Highlights);
+    IReadOnlyList<CalendarHighlight> Highlights,
+    DateTime? LatestStart = null)
+{
+    /// <summary>True if a selection may start at the slot <paramref name="index"/> under the booking horizon.</summary>
+    public bool CanStartAt(int index) => LatestStart is not { } latest || Slots[index] <= latest;
+}
 
 /// <summary>Open hours of one coloured schedule within the shown range.</summary>
 public sealed record CalendarHighlight(DateTime Start, DateTime End, string Schedule, ScheduleColor Color);
@@ -298,7 +304,8 @@ public static class CalendarLayout
     /// <summary>
     /// The interval booked by selecting the slots <paramref name="first"/> to <paramref name="last"/> (indexes into
     /// <see cref="CalendarResource.Slots"/>, any order): from the earlier slot to the end of the later one, extended to the minimum
-    /// duration. Null if an index is out of range or a covered slot, including the extension, is not free.
+    /// duration. Null if an index is out of range, the start lies beyond the booking horizon or a covered slot, including the extension,
+    /// is not free. Covered slots after the start may lie beyond the horizon.
     /// </summary>
     public static (DateTime Start, DateTime End)? Selection(CalendarResource resource, int first, int last)
     {
@@ -309,7 +316,7 @@ public static class CalendarLayout
         }
 
         b = Math.Max(b, a + MinSlots(resource) - 1);
-        if (b >= resource.Slots.Count)
+        if (b >= resource.Slots.Count || !resource.CanStartAt(a))
         {
             return null;
         }

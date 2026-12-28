@@ -686,6 +686,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         s.Property(x => x.MinDurationMinutes).HasColumnName("MinDurationMinutes");
         s.Property(x => x.EndRule).HasColumnName("EndRule").HasConversion<string>().HasMaxLength(32);
         s.Property(x => x.CancellationDeadlineMinutes).HasColumnName("CancellationDeadlineMinutes");
+        s.Property(x => x.BookingHorizonMinutes).HasColumnName("BookingHorizonMinutes");
         s.Property(x => x.BufferBeforeMinutes).HasColumnName("BufferBeforeMinutes");
         s.Property(x => x.BufferAfterMinutes).HasColumnName("BufferAfterMinutes");
         s.Property(x => x.BookableByAll).HasColumnName("BookableByAll");

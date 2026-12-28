@@ -96,6 +96,9 @@ public sealed class SettingsModel
             case ResourceOverrides.CancellationDeadline:
                 Values.CancellationDeadlineMinutes = d.CancellationDeadlineMinutes;
                 break;
+            case ResourceOverrides.BookingHorizon:
+                Values.BookingHorizonMinutes = d.BookingHorizonMinutes;
+                break;
             case ResourceOverrides.Buffers:
                 (Values.BufferBeforeMinutes, Values.BufferAfterMinutes) = (d.BufferBeforeMinutes, d.BufferAfterMinutes);
                 break;

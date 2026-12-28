@@ -72,6 +72,15 @@ public sealed class ServiceSteps(SlotterDriver driver)
                 && problem.From == At(deadline.Groups[2].Value, Offset(deadline.Groups[1].Value));
         }
 
+        // "can be booked at most 7 days ahead, latest start Monday 09:00 next week"
+        var horizon = Regex.Match(message, @"^can be booked at most (\d+) days ahead, latest start (\w+) (\d\d:\d\d)( next week)?$");
+        if (horizon.Success)
+        {
+            var offset = Offset(horizon.Groups[2].Value) + (horizon.Groups[4].Success ? 7 : 0);
+            return problem is { Code: BookingProblemCode.BeyondHorizon } && problem.Count == int.Parse(horizon.Groups[1].Value) * 1440
+                && problem.From == At(horizon.Groups[3].Value, offset);
+        }
+
         var code = message switch
         {
             "start is in the past" => BookingProblemCode.StartInPast,

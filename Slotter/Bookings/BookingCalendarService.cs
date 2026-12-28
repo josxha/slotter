@@ -315,6 +315,7 @@ public sealed class BookingCalendarService(
                     .Select(b => new BookedInterval(b.Start, b.End))
                     .ToList();
                 booked.AddRange(BlockedTimeQueries.Intervals(resourceBlocked, resource.Instances));
+                var latestStart = party.LatestStart(resource, now);
                 var freeSlots = slots
                     .Select(s => CalendarLayout.IsFree(s, resource.SlotMinutes, resource.Instances, open[resource.Id], booked, now,
                         party.IgnoresBuffers ? 0 : resource.BufferBeforeMinutes, party.IgnoresBuffers ? 0 : resource.BufferAfterMinutes))
@@ -324,7 +325,7 @@ public sealed class BookingCalendarService(
                     resource.SlotMinutes, resource.EffectiveMinDurationMinutes, canBook,
                     rows.Select(r => (IReadOnlyList<CalendarEntry>)r).ToList(), freeRow,
                     from < to ? CalendarLayout.Closed(from, to, open[resource.Id]) : [], slots, freeSlots,
-                    from < to ? CalendarLayout.Highlights(from, to, colored[resource.Id]) : []));
+                    from < to ? CalendarLayout.Highlights(from, to, colored[resource.Id]) : [], latestStart));
             }
 
             return new CalendarDay(day, from, to, result);

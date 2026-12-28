@@ -89,15 +89,16 @@ public sealed class ResourceGroupsSteps(SlotterDriver driver, CatalogSteps catal
             s.SaveAsync(actor, new ResourceGroup { Name = name, DefaultScheduleId = lab }));
     }
 
-    [Then(@"^""([^""]+)"" has price 0\.00 per hour, slot length 30 minutes, cancellation deadline 1440 minutes, buffers 0, access for all signed-in users and default schedule ""Lab""$")]
+    [Then(@"^""([^""]+)"" has price 0\.00 per hour, slot length 30 minutes, cancellation deadline 1440 minutes, no booking horizon, buffers 0, access for all signed-in users and default schedule ""Lab""$")]
     public async Task HasStandardDefaults(string name)
     {
         catalog.ExpectSaved();
         var id = (await FindAsync(name))!.Id;
         var group = (await driver.WithAsync<ResourceGroupService, ResourceGroup?>(s => s.GetAsync(id)))!;
         var d = group.Defaults;
-        Assert.Equal((0m, PriceUnit.Hour, 30, (int?)1440, 0, 0, true, (int?)await driver.ScheduleAsync()),
-            (d.Price, d.PriceUnit, d.SlotMinutes, d.CancellationDeadlineMinutes, d.BufferBeforeMinutes, d.BufferAfterMinutes, d.BookableByAll, group.DefaultScheduleId));
+        Assert.Equal((0m, PriceUnit.Hour, 30, (int?)1440, (int?)null, 0, 0, true, (int?)await driver.ScheduleAsync()),
+            (d.Price, d.PriceUnit, d.SlotMinutes, d.CancellationDeadlineMinutes, d.BookingHorizonMinutes, d.BufferBeforeMinutes, d.BufferAfterMinutes,
+                d.BookableByAll, group.DefaultScheduleId));
         Assert.Null(d.MinDurationMinutes);
         Assert.Equal(EndRule.WithinOpeningHours, d.EndRule);
     }

@@ -11,7 +11,7 @@ Book a resource for a period, keep track of your bookings and cancel them. Staff
 1. **Resource**: choose a resource you may book. Filter by group, or choose **any** resource of a group when it does not matter which one you get.
 2. **Options**: choose the values the resource asks for, e.g. the material.
 3. **Duration**: enter the hours or days, or pick a common duration.
-4. **Day**: the calendar offers only days with a free start time. Notes show [blocks](blocks.md) of the resource in that month, e.g. maintenance.
+4. **Day**: the calendar offers only days with a free start time. Notes show [blocks](blocks.md) of the resource in that month, e.g. maintenance, and how far ahead the resource can be booked.
 5. **Start time**: all free start times of the day, each with its end. With **any**, you then choose one of the resources that are free at that time.
 6. **Details**: add a note, answer the questions of the resource and of the operator (e.g. accept the terms of use), and decide whether you want a reminder email. The price is shown before you book.
 
