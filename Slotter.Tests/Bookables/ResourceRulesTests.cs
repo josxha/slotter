@@ -60,18 +60,6 @@ public class ResourceRulesTests
     }
 
     [Theory]
-    [InlineData(0, false)]
-    [InlineData(1, true)]
-    [InlineData(100, true)]
-    [InlineData(101, false)]
-    public void Instances_from_1_to_100(int instances, bool valid)
-    {
-        var r = Valid();
-        r.Instances = instances;
-        Assert.Equal(valid, !Codes(r).Contains(ResourceIssueCodes.InstancesOutOfRange));
-    }
-
-    [Theory]
     [InlineData(5, true)]
     [InlineData(15, true)]
     [InlineData(240, true)]

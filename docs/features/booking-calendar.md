@@ -13,7 +13,7 @@ The booking calendar shows a day or a week with resources as rows and hours as c
 ## What the grid shows
 
 - Your own bookings, bookings of others (with names only for staff), events and blocks.
-- A resource with several instances shows how many are still free: its bookings fill as few rows as possible, followed by a free row.
+- A [set](resources.md#sets) shows how many of its members are still free: its bookings fill as few rows as possible, followed by a free row. Members have no rows; a blocked member shows as a blocked row of its set without its name.
 - Select an entry to open it: your bookings, all bookings for staff, events you may see and, for block managers, blocks. Back returns to the same calendar view.
 - Times outside your opening hours are hatched, past times shaded. Coloured [opening hours](opening-hours.md) appear as bands, explained in the legend.
 

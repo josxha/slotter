@@ -615,6 +615,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(r => r.OwnDefaultScheduleId).HasColumnName("DefaultScheduleId");
             e.HasOne<OpeningHoursSchedule>().WithMany().HasForeignKey(r => r.OwnDefaultScheduleId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(r => r.Group).WithMany().HasForeignKey(r => r.GroupId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(r => r.Set).WithMany(r => r.Members).HasForeignKey(r => r.SetId).OnDelete(DeleteBehavior.Restrict);
             // The settings that apply come from the group; every query needs it.
             e.Navigation(r => r.Group).AutoInclude();
             e.HasMany(r => r.Options).WithOne().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);

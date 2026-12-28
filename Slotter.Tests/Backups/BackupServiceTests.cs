@@ -325,28 +325,28 @@ public sealed class BackupServiceTests : BookingTestBase
     public async Task Conflicting_record_takes_backup_values_only_when_preferred()
     {
         await InitAsync();
-        var laser = await CreateResourceAsync("Laser cutter", r => r.Instances = 2);
+        var laser = await CreateResourceAsync("Laser cutter", r => r.Description = "Old");
         var backup = await CreateAsync(BackupSection.Resources);
         await using (var db = await DbAsync())
         {
-            await db.Resources.Where(r => r.Id == laser).ExecuteUpdateAsync(s => s.SetProperty(r => r.Instances, 3));
+            await db.Resources.Where(r => r.Id == laser).ExecuteUpdateAsync(s => s.SetProperty(r => r.Description, "New"));
         }
 
         var preview = await PreviewAsync(backup, BackupSection.Resources);
         var conflict = Assert.Single(preview.Conflicts);
         Assert.Equal("Laser cutter", conflict.Label);
-        Assert.Contains(conflict.Changes, c => c is { Field: "Instances", Backup: "2", System: "3" });
+        Assert.Contains(conflict.Changes, c => c is { Field: "Description", Backup: "Old", System: "New" });
 
         await RestoreAsync(backup, Request([BackupSection.Resources]));
         await using (var db = await DbAsync())
         {
-            Assert.Equal(3, (await db.Resources.SingleAsync(r => r.Id == laser)).Instances);
+            Assert.Equal("New", (await db.Resources.SingleAsync(r => r.Id == laser)).Description);
         }
 
         await RestoreAsync(backup, Request([BackupSection.Resources], preferBackup: true));
         await using (var db = await DbAsync())
         {
-            Assert.Equal(2, (await db.Resources.SingleAsync(r => r.Id == laser)).Instances);
+            Assert.Equal("Old", (await db.Resources.SingleAsync(r => r.Id == laser)).Description);
         }
     }
 
@@ -434,6 +434,31 @@ public sealed class BackupServiceTests : BookingTestBase
             Assert.Equal(5, await db.Bookings.CountAsync(b => b.UserId == Jdoe.Id && b.ResourceId == laser));
             Assert.Equal(1, await db.Users.CountAsync(u => u.NormalizedEmail == "JDOE@EXAMPLE.ORG"));
             Assert.Equal(1, await db.Resources.CountAsync(r => r.Name == "Laser cutter"));
+        }
+    }
+
+    [Fact]
+    public async Task Merge_restore_recounts_sets_and_gives_members_the_group_of_their_set()
+    {
+        await InitAsync();
+        var prusa = await CreateResourceAsync("Prusa MK4", r => r.Instances = 2);
+        var backup = await CreateAsync(BackupSection.Resources);
+        var otherGroup = (await Scope.ServiceProvider.GetRequiredService<ResourceGroupService>()
+            .SaveAsync(Admin, new ResourceGroup { DefaultScheduleId = Lab, Name = "Other printers" })).Id!.Value;
+        await using (var db = await DbAsync())
+        {
+            // Bypasses the service, as a merge would: one member gone without a recount, the set in another group.
+            await db.Resources.Where(r => r.Name == "Prusa MK4 2").ExecuteDeleteAsync();
+            await db.Resources.Where(r => r.Id == prusa).ExecuteUpdateAsync(u => u.SetProperty(r => r.GroupId, otherGroup));
+        }
+
+        await RestoreAsync(backup, Request([BackupSection.Resources]));
+
+        await using (var db = await DbAsync())
+        {
+            Assert.Equal(2, await db.Resources.Where(r => r.Id == prusa).Select(r => r.Instances).SingleAsync());
+            Assert.All(await db.Resources.Where(r => r.SetId == prusa).ToListAsync(), m => Assert.Equal(otherGroup, m.GroupId));
+            Assert.Equal(2, await db.Resources.CountAsync(r => r.SetId == prusa));
         }
     }
 

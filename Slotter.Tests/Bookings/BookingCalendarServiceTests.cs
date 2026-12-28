@@ -421,4 +421,23 @@ public sealed class BookingCalendarServiceTests : BookingTestBase
         Assert.Contains(Assert.Single(reported), t => t == typeof(ResourceGroup));
         Assert.Equal(["Committed"], (await _calendar.GetGroupsAsync()).Select(g => g.Name));
     }
+
+    [Fact]
+    public async Task Blocked_member_shows_in_its_set_row_without_its_name()
+    {
+        await InitAsync();
+        var printer = await CreateResourceAsync("Prusa MK4", r => r.Instances = 2);
+        var right = (await Resources.GetMembersAsync(printer))[1].Id;
+        var blocks = Scope.ServiceProvider.GetRequiredService<Slotter.BlockedTimes.BlockedTimeService>();
+        Assert.True((await blocks.SaveAsync(Admin, null, null,
+            new Slotter.BlockedTimes.BlockedTimeInput([right], At(Monday, "08:00"), At(Monday, "18:00"), null, "Broken nozzle"))).Succeeded);
+
+        var day = await _calendar.GetDayAsync(P(Jdoe), Monday, []);
+
+        var row = Assert.Single(day.Resources);
+        Assert.Equal("Prusa MK4", row.Name);
+        var entry = Assert.Single(row.Rows.SelectMany(r => r), e => e.Kind == CalendarEntryKind.Blocked);
+        Assert.Equal(("Broken nozzle", 1, 2), (entry.Reason, entry.Blocked, entry.Instances));
+        Assert.DoesNotContain(await _calendar.GetResourcesAsync(), r => r.Name.StartsWith("Prusa MK4 "));
+    }
 }

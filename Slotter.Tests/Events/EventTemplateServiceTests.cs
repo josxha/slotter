@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Slotter.Authorization;
+using Slotter.Bookables;
 using Slotter.Bookings;
 using Slotter.EventLog;
 using Slotter.Events;
@@ -102,6 +103,19 @@ public sealed class EventTemplateServiceTests : BookingTestBase
             Input("x", 60, new EventResourceInput(999, EventResourceMode.Use, null)))).Problems).Code);
         Assert.Equal(EventProblemCode.AccessRolesRequired, Assert.Single((await _service.SaveAsync(Admin, null,
             Input() with { Registration = new EventRegistrationInput(true, EventRegistrationAccess.Roles) })).Problems).Code);
+    }
+
+    [Fact]
+    public async Task Member_can_be_blocked_but_not_used()
+    {
+        await InitAsync();
+        await CreateResourceAsync("Prusa MK4", r => r.Instances = 2);
+        await using var db = await DbAsync();
+        var member = await db.Resources.Where(r => r.Name == "Prusa MK4 1").Select(r => r.Id).SingleAsync();
+
+        var problem = Assert.Single((await _service.SaveAsync(Admin, null, Input("x", 60, new EventResourceInput(member, EventResourceMode.Use, null)))).Problems);
+        Assert.Equal((EventProblemCode.Resource, BookingViolation.NotBookable), (problem.Code, problem.Detail!.Issue!.Violation));
+        Assert.True((await _service.SaveAsync(Admin, null, Input("x", 60, new EventResourceInput(member, EventResourceMode.Block, null)))).Succeeded);
     }
 
     [Fact]

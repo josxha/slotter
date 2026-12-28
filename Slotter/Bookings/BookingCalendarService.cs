@@ -27,7 +27,7 @@ public sealed class BookingCalendarService(
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var groups = (await db.ResourceGroups.AsNoTracking()
-            .Where(g => db.Resources.Any(r => r.GroupId == g.Id))
+            .Where(g => db.Resources.Bookable().Any(r => r.GroupId == g.Id))
             .ToListAsync(ct))
             .Select(g => new NamedItem<int>(g.Id, g.LocalName()))
             .ToList();
@@ -38,7 +38,7 @@ public sealed class BookingCalendarService(
     public async Task<List<NamedItem<int>>> GetResourcesAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var list = (await db.Resources.AsNoTracking().Select(r => new { r.Id, r.Name, r.Translations }).ToListAsync(ct))
+        var list = (await db.Resources.AsNoTracking().Bookable().Select(r => new { r.Id, r.Name, r.Translations }).ToListAsync(ct))
             .Select(r => new NamedItem<int>(r.Id, Localized.LocalName(r.Name, r.Translations))).ToList();
         return list.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
@@ -130,6 +130,7 @@ public sealed class BookingCalendarService(
     {
         public IQueryable<Resource> Apply(IQueryable<Resource> query)
         {
+            query = query.Bookable();
             if (GroupIds.Count == 0 && ResourceIds.Count == 0)
             {
                 return query;
@@ -160,6 +161,11 @@ public sealed class BookingCalendarService(
             .ThenBy(r => r.LocalName(), StringComparer.CurrentCultureIgnoreCase)
             .ToList();
         var ids = list.Select(r => r.Id).ToList();
+        // Blocked members show in the rows of their set.
+        var membersOf = (await db.Resources.AsNoTracking().IgnoreAutoIncludes().Where(r => r.SetId != null && ids.Contains(r.SetId.Value))
+                .Select(r => new { r.Id, SetId = r.SetId!.Value }).ToListAsync(ct))
+            .GroupBy(r => r.SetId).ToDictionary(g => g.Key, g => g.Select(r => r.Id).ToHashSet());
+        var blockedIds = ids.Concat(membersOf.Values.SelectMany(m => m)).ToList();
 
         // A day around the range for buffers that reach into it.
         var (queryFirst, queryLast) = (first.AddMinutes(-Resource.MaxBufferMinutes), last.AddMinutes(Resource.MaxBufferMinutes));
@@ -169,7 +175,7 @@ public sealed class BookingCalendarService(
             .ToListAsync(ct);
         var blocked = await db.BlockedTimes.AsNoTracking()
             .Include(b => b.Resources)
-            .Where(b => b.Resources.Any(r => ids.Contains(r.ResourceId)) && b.Start < last && (b.End == null || first < b.End))
+            .Where(b => b.Resources.Any(r => blockedIds.Contains(r.ResourceId)) && b.Start < last && (b.End == null || first < b.End))
             .ToListAsync(ct);
         var names = mayViewAll ? await NamesAsync(db, bookings.Where(b => b.EventId == null).Select(b => b.UserId), ct) : [];
         var eventIds = bookings.Select(b => b.EventId).Concat(blocked.Select(b => b.EventId)).OfType<int>().Distinct().ToList();
@@ -279,30 +285,33 @@ public sealed class BookingCalendarService(
                     });
                 }
 
-                var resourceBlocked = dayBlocked.Where(b => b.Resources.Any(r => r.ResourceId == resource.Id)).ToList();
-                foreach (var b in resourceBlocked)
+                var members = membersOf.GetValueOrDefault(resource.Id) ?? [];
+                var resourceBlocked = dayBlocked
+                    .Where(b => b.Resources.Any(r => r.ResourceId == resource.Id || members.Contains(r.ResourceId))).ToList();
+                var blockedIntervals = BlockedTimeQueries.Intervals(resourceBlocked, resource.Id, resource.Instances, members.Contains);
+                // One entry per blocked instance; a blocked member is one instance of its set, shown without its name.
+                foreach (var interval in blockedIntervals)
                 {
-                    var count = BlockedTimeConflicts.Blocked(b.Instances, resource.Instances);
-                    var start = Clip(b.Start, from, to);
-                    var end = Clip(b.End ?? dayEnd, from, to);
+                    var b = resourceBlocked.First(x => x.Id == interval.BlockedTimeId);
+                    var count = interval.MemberId is null ? BlockedTimeConflicts.Blocked(b.Resources.First(r => r.ResourceId == resource.Id).Instances, resource.Instances) : 1;
+                    var intervalEnd = interval.End == DateTime.MaxValue ? dayEnd : interval.End;
+                    var start = Clip(interval.Start, from, to);
+                    var end = Clip(intervalEnd, from, to);
                     if (start >= end)
                     {
                         continue;
                     }
 
-                    for (var i = 0; i < count; i++)
+                    entries.Add(new CalendarEntry(start, end, CalendarEntryKind.Blocked,
+                        Reason: b.EventId is { } blockEvent ? eventNames.GetValueOrDefault(blockEvent, b.Reason) : b.Reason, Blocked: count,
+                        Instances: resource.Instances,
+                        EventName: b.EventId is { } eventId ? eventNames.GetValueOrDefault(eventId) : null,
+                        EventId: b.EventId is { } e && viewableEvents.Contains(e) ? e : null,
+                        BlockId: b.EventId is null && mayManageBlocks ? b.Id : null,
+                        Key: KeyOf(b.EventId is { } k ? $"e{k}" : $"x{b.Id}"))
                     {
-                        entries.Add(new CalendarEntry(start, end, CalendarEntryKind.Blocked,
-                            Reason: b.EventId is { } blockEvent ? eventNames.GetValueOrDefault(blockEvent, b.Reason) : b.Reason, Blocked: count,
-                            Instances: resource.Instances,
-                            EventName: b.EventId is { } eventId ? eventNames.GetValueOrDefault(eventId) : null,
-                            EventId: b.EventId is { } e && viewableEvents.Contains(e) ? e : null,
-                            BlockId: b.EventId is null && mayManageBlocks ? b.Id : null,
-                            Key: KeyOf(b.EventId is { } k ? $"e{k}" : $"x{b.Id}"))
-                        {
-                            LabelStart = Clip(b.Start, day, dayEnd), LabelEnd = Clip(b.End ?? dayEnd, day, dayEnd),
-                        });
-                    }
+                        LabelStart = Clip(interval.Start, day, dayEnd), LabelEnd = Clip(intervalEnd, day, dayEnd),
+                    });
                 }
 
                 var (rows, freeRow) = CalendarLayout.Rows(resource.Instances, entries.Where(e => e.Start < e.End));
@@ -314,7 +323,7 @@ public sealed class BookingCalendarService(
                                 && day.AddMinutes(-Resource.MaxBufferMinutes) < b.End)
                     .Select(b => new BookedInterval(b.Start, b.End))
                     .ToList();
-                booked.AddRange(BlockedTimeQueries.Intervals(resourceBlocked, resource.Instances));
+                booked.AddRange(blockedIntervals);
                 var latestStart = party.LatestStart(resource, now);
                 var freeSlots = slots
                     .Select(s => CalendarLayout.IsFree(s, resource.SlotMinutes, resource.Instances, open[resource.Id], booked, now,

@@ -1422,12 +1422,6 @@
   <data name="Res_Form_Price" xml:space="preserve">
     <value>Preis</value>
   </data>
-  <data name="Res_Form_Instances" xml:space="preserve">
-    <value>Exemplare</value>
-  </data>
-  <data name="Res_Form_InstancesHelp" xml:space="preserve">
-    <value>Anzahl paralleler Buchungen</value>
-  </data>
   <data name="Res_Form_SlotMinutes" xml:space="preserve">
     <value>Zeitraster</value>
   </data>
@@ -1529,9 +1523,6 @@
   </data>
   <data name="Res_Err_PriceInvalid" xml:space="preserve">
     <value>Gib einen Preis ab 0 mit höchstens 2 Nachkommastellen ein.</value>
-  </data>
-  <data name="Res_Err_InstancesOutOfRange" xml:space="preserve">
-    <value>Gib eine Zahl von {0} bis {1} ein.</value>
   </data>
   <data name="Res_Err_SlotLengthInvalid" xml:space="preserve">
     <value>Gib {0} bis {1} ein, die einen Tag ohne Rest teilen (z. B. 15 Minuten, 2 Stunden, 1 Tag).</value>
@@ -2663,9 +2654,6 @@ deine Buchung wurde storniert.
   <data name="Blocked_Field_Period" xml:space="preserve">
     <value>Zeitraum</value>
   </data>
-  <data name="Blocked_Field_Instances" xml:space="preserve">
-    <value>Gesperrte Instanzen</value>
-  </data>
   <data name="Blocked_Field_Reason" xml:space="preserve">
     <value>Grund</value>
   </data>
@@ -2690,9 +2678,6 @@ deine Buchung wurde storniert.
   <data name="Blocked_Deleted" xml:space="preserve">
     <value>Sperrung gelöscht.</value>
   </data>
-  <data name="Blocked_AllInstances" xml:space="preserve">
-    <value>Alle Instanzen</value>
-  </data>
   <data name="Blocked_AllResources" xml:space="preserve">
     <value>Alle Ressourcen</value>
   </data>
@@ -2713,9 +2698,6 @@ deine Buchung wurde storniert.
   </data>
   <data name="Blocked_OpenEnd" xml:space="preserve">
     <value>Bis auf Weiteres</value>
-  </data>
-  <data name="Blocked_InstancesHelp" xml:space="preserve">
-    <value>Je Ressource gesperrt; mehr als vorhanden sperrt alle.</value>
   </data>
   <data name="Blocked_ReasonHelp" xml:space="preserve">
     <value>Wird Nutzern auf der Buchungsseite angezeigt.</value>
@@ -6279,6 +6261,66 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   <data name="ViewAs_Issue_NotMember" xml:space="preserve">
     <value>Die Ansicht hätte eine Rolle, die Sie weder haben noch vergeben dürfen.</value>
   </data>
+  <data name="Res_Form_Kind" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="Res_Kind_Single" xml:space="preserve">
+    <value>Einzelne Ressource</value>
+  </data>
+  <data name="Res_Kind_Set" xml:space="preserve">
+    <value>Mehrere austauschbare Ressourcen</value>
+  </data>
+  <data name="Res_Kind_Member" xml:space="preserve">
+    <value>Mitglied eines Sets</value>
+  </data>
+  <data name="Res_Kind_Single_Help" xml:space="preserve">
+    <value>Wird einzeln gebucht</value>
+  </data>
+  <data name="Res_Kind_Set_Help" xml:space="preserve">
+    <value>Nutzer buchen eines der Mitglieder, ohne es auszuwählen</value>
+  </data>
+  <data name="Res_Kind_Member_Help" xml:space="preserve">
+    <value>Nicht buchbar; eine Instanz des Sets</value>
+  </data>
+  <data name="Res_Form_Set" xml:space="preserve">
+    <value>Gehört zum Set</value>
+  </data>
+  <data name="Res_Form_SetHelp" xml:space="preserve">
+    <value>Gruppe, Einstellungen, Optionen und Zugang kommen vom Set</value>
+  </data>
+  <data name="Res_Form_Members" xml:space="preserve">
+    <value>Mitglieder</value>
+  </data>
+  <data name="Res_Form_AddMember" xml:space="preserve">
+    <value>Mitglied hinzufügen</value>
+  </data>
+  <data name="Res_Form_MembersAfterSave" xml:space="preserve">
+    <value>Speichere das Set, um Mitglieder hinzuzufügen.</value>
+  </data>
+  <data name="Res_Form_NoMembers" xml:space="preserve">
+    <value>Noch keine Mitglieder. Ein Set ohne Mitglieder kann nicht gebucht werden.</value>
+  </data>
+  <data name="Res_List_ShowMembers" xml:space="preserve">
+    <value>Mitglieder von {0} anzeigen</value>
+  </data>
+  <data name="Res_List_HideMembers" xml:space="preserve">
+    <value>Mitglieder von {0} ausblenden</value>
+  </data>
+  <data name="Res_Err_SetRequired" xml:space="preserve">
+    <value>Set auswählen.</value>
+  </data>
+  <data name="Res_Err_SetHasMembers" xml:space="preserve">
+    <value>Das Set hat noch Mitglieder.</value>
+  </data>
+  <data name="Res_Err_MemberSettings" xml:space="preserve">
+    <value>Ein Mitglied hat keine Varianten oder Buchungsfelder; diese hat sein Set.</value>
+  </data>
+  <data name="Res_Err_HasUpcomingBookings" xml:space="preserve">
+    <value>Die Ressource hat anstehende Buchungen und kann weder Mitglied noch Set werden.</value>
+  </data>
+  <data name="Booking_Violation_NotBookable" xml:space="preserve">
+    <value>Diese Ressource kann nicht gebucht werden.</value>
+  </data>
   <data name="Permission_ManageWiki" xml:space="preserve">
     <value>Wiki verwalten</value>
   </data>
@@ -6596,5 +6638,38 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="Book_Horizon" xml:space="preserve">
     <value>Buchungen können höchstens {0} im Voraus beginnen (spätester Beginn {1}).</value>
+  </data>
+  <data name="Blocked_MembersOf" xml:space="preserve">
+    <value>Mitglieder von {0}</value>
+  </data>
+  <data name="Blocked_Members_All" xml:space="preserve">
+    <value>Alle Mitglieder</value>
+  </data>
+  <data name="Blocked_Members_Number" xml:space="preserve">
+    <value>Anzahl Mitglieder</value>
+  </data>
+  <data name="Blocked_Members_Selected" xml:space="preserve">
+    <value>Ausgewählte Mitglieder</value>
+  </data>
+  <data name="Blocked_Field_MemberCount" xml:space="preserve">
+    <value>Anzahl Mitglieder</value>
+  </data>
+  <data name="Blocked_Field_Members" xml:space="preserve">
+    <value>Mitglieder</value>
+  </data>
+  <data name="Blocked_NoMembers" xml:space="preserve">
+    <value>Wähle mindestens ein Mitglied aus.</value>
+  </data>
+  <data name="Blocked_ResourceInstances" xml:space="preserve">
+    <value>{0} ({1} von {2})</value>
+  </data>
+  <data name="Res_Form_MemberName" xml:space="preserve">
+    <value>Name des neuen Mitglieds</value>
+  </data>
+  <data name="Res_Form_MemberDescription" xml:space="preserve">
+    <value>Beschreibung des neuen Mitglieds</value>
+  </data>
+  <data name="Res_Form_MemberAdded" xml:space="preserve">
+    <value>Mitglied „{0}“ hinzugefügt.</value>
   </data>
 </root>

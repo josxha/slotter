@@ -7,11 +7,16 @@ namespace Slotter.BlockedTimes;
 /// <summary>Queries shared by the booking and blocked time services.</summary>
 public static class BlockedTimeQueries
 {
-    /// <summary>Blocked times of <paramref name="resourceId"/> that overlap [<paramref name="from"/>, <paramref name="to"/>), untracked.</summary>
+    /// <summary>
+    /// Blocked times of <paramref name="resourceId"/> or of its members that overlap [<paramref name="from"/>, <paramref name="to"/>),
+    /// untracked. <see cref="BlockedTime.Resources"/> holds only the rows of the resource and its members, as
+    /// <see cref="Intervals(IEnumerable{BlockedTime}, int, int)"/> expects.
+    /// </summary>
     public static Task<List<BlockedTime>> OverlappingAsync(ApplicationDbContext db, int resourceId, DateTime from, DateTime to,
         int? excludeId, CancellationToken ct) =>
         db.BlockedTimes.AsNoTracking()
-            .Where(b => b.Id != excludeId && b.Resources.Any(r => r.ResourceId == resourceId)
+            .Include(b => b.Resources.Where(r => r.ResourceId == resourceId || r.Resource!.SetId == resourceId))
+            .Where(b => b.Id != excludeId && b.Resources.Any(r => r.ResourceId == resourceId || r.Resource!.SetId == resourceId)
                         && b.Start < to && (b.End == null || from < b.End))
             .OrderBy(b => b.Start).ThenBy(b => b.Id)
             .ToListAsync(ct);
@@ -41,7 +46,48 @@ public static class BlockedTimeQueries
         return events.ToDictionary(e => e.Id, e => Localization.Localized.LocalName(e.Name, e.Translations));
     }
 
-    /// <summary>The blocked instances of <paramref name="blocked"/> for a resource with <paramref name="instances"/> instances.</summary>
-    public static List<BookedInterval> Intervals(IEnumerable<BlockedTime> blocked, int instances) =>
-        blocked.SelectMany(b => BlockedTimeConflicts.Intervals(b.Id, b.Start, b.End, b.Instances, instances)).ToList();
+    /// <summary>
+    /// The blocked instances of <paramref name="blocked"/> for resource <paramref name="resourceId"/> with <paramref name="instances"/>
+    /// instances, where every other row of <see cref="BlockedTime.Resources"/> is a member of it (see <see cref="OverlappingAsync"/>).
+    /// </summary>
+    public static List<BookedInterval> Intervals(IEnumerable<BlockedTime> blocked, int resourceId, int instances) =>
+        Intervals(blocked, resourceId, instances, id => id != resourceId);
+
+    /// <summary>
+    /// The blocked instances of <paramref name="blocked"/> for resource <paramref name="resourceId"/> with <paramref name="instances"/>
+    /// instances: a block of the resource blocks the number of instances of its row; a block of a member (<paramref name="isMember"/>)
+    /// blocks one. A member in several blocks counts once: each later block only adds the time not yet covered. A row with 0 instances (a
+    /// check without the block) blocks nothing.
+    /// </summary>
+    public static List<BookedInterval> Intervals(IEnumerable<BlockedTime> blocked, int resourceId, int instances, Func<int, bool> isMember)
+    {
+        var result = new List<BookedInterval>();
+        var members = new List<(int MemberId, int Id, DateTime Start, DateTime End)>();
+        foreach (var b in blocked)
+        {
+            if (b.Resources.FirstOrDefault(r => r.ResourceId == resourceId) is { } own)
+            {
+                result.AddRange(BlockedTimeConflicts.Intervals(b.Id, b.Start, b.End, own.Instances, instances));
+            }
+
+            members.AddRange(b.Resources.Where(r => r.ResourceId != resourceId && r.Instances != 0 && isMember(r.ResourceId))
+                .Select(r => r.ResourceId).Distinct().Select(m => (m, b.Id, b.Start, b.End ?? DateTime.MaxValue)));
+        }
+
+        foreach (var member in members.GroupBy(x => x.MemberId))
+        {
+            var covered = DateTime.MinValue;
+            foreach (var (_, id, start, end) in member.OrderBy(x => x.Start).ThenBy(x => x.Id))
+            {
+                var from = start > covered ? start : covered;
+                if (from < end)
+                {
+                    result.Add(new BookedInterval(from, end) { BlockedTimeId = id, MemberId = member.Key });
+                    covered = end;
+                }
+            }
+        }
+
+        return result;
+    }
 }

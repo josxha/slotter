@@ -79,4 +79,43 @@ public sealed class BlockedTimeConflictsTests
         Assert.Empty(BlockedTimeConflicts.Find(3, T("08:00"), T("18:00"), Block("08:00", "18:00", 1, 3), bookings));
         Assert.Equal([10, 11], BlockedTimeConflicts.Find(2, T("08:00"), T("18:00"), Block("08:00", "18:00", 1, 2), bookings).Order());
     }
+
+    private static BlockedTime Of(int id, string start, string? end, int? instances, params int[] resourceIds) => new()
+    {
+        Id = id, Start = T(start), End = end is null ? null : T(end),
+        Resources = resourceIds.Select(r => new BlockedTimeResource { BlockedTimeId = id, ResourceId = r, Instances = instances }).ToList(),
+    };
+
+    [Fact]
+    public void Blocked_member_is_one_instance_of_its_set()
+    {
+        // Set 1 with members 2 and 3; block 1 blocks member 3, block 2 one instance of the set.
+        var intervals = BlockedTimeQueries.Intervals([Of(1, "08:00", "18:00", null, 3), Of(2, "10:00", "12:00", 1, 1)], 1, 2);
+        Assert.Equal([(T("10:00"), T("12:00"), (int?)null), (T("08:00"), T("18:00"), 3)],
+            intervals.Select(i => (i.Start, i.End, i.MemberId)));
+    }
+
+    [Fact]
+    public void Member_in_overlapping_blocks_counts_once()
+    {
+        var intervals = BlockedTimeQueries.Intervals(
+            [Of(1, "08:00", "12:00", null, 3), Of(2, "10:00", "14:00", null, 3), Of(3, "09:00", "11:00", null, 3, 2)], 1, 2);
+        Assert.Equal([(T("08:00"), T("12:00"), 1, 3), (T("12:00"), T("14:00"), 2, 3), (T("09:00"), T("11:00"), 3, 2)],
+            intervals.Select(i => (i.Start, i.End, i.BlockedTimeId!.Value, i.MemberId!.Value)).OrderBy(x => x.Item4 == 2).ToList());
+    }
+
+    [Fact]
+    public void Block_with_no_instances_blocks_no_member()
+    {
+        Assert.Empty(BlockedTimeQueries.Intervals([Of(1, "08:00", "18:00", 0, 1, 3)], 1, 2));
+        Assert.Empty(BlockedTimeQueries.Intervals([Of(1, "08:00", "18:00", null, 9)], 1, 2, id => id == 3));
+    }
+
+    [Fact]
+    public void Set_full_when_members_are_blocked()
+    {
+        var blocked = BlockedTimeQueries.Intervals([Of(1, "08:00", "18:00", null, 2), Of(2, "08:00", "18:00", null, 3)], 1, 2);
+        Assert.NotEmpty(BookingConflicts.Check(2, T("13:00"), T("14:00"), blocked));
+        Assert.Empty(BookingConflicts.Check(2, T("13:00"), T("14:00"), blocked.Take(1)));
+    }
 }

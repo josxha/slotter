@@ -134,6 +134,11 @@ public sealed class EventTemplateService(
                 return EventResult.Fail(EventProblemCode.ResourceNotFound, EventFields.Resources);
             }
 
+            // Members are not bookable: an event made from the template could not use them (as EventService rejects them).
+            problems.AddRange(input.Resources.Where(r => r.Mode == EventResourceMode.Use && !byId[r.ResourceId].IsBookable)
+                .Select(r => byId[r.ResourceId].LocalName()).Distinct()
+                .Select(name => new EventProblem(EventProblemCode.Resource, EventFields.Resources, name,
+                    new BookingProblem(BookingProblemCode.ResourceRule, name, new BookingIssue(BookingViolation.NotBookable)))));
             problems.AddRange(EventService.InstanceProblems(input.Resources, byId));
             var accessRoleIds = EventService.AccessRoleIds(registration);
             if (accessRoleIds.Count > 0 && await db.Roles.CountAsync(r => accessRoleIds.Contains(r.Id), ct) != accessRoleIds.Count)

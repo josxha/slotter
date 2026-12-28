@@ -235,6 +235,35 @@ public sealed class CalendarUiSteps(SlotterDriver driver)
         await ResourceWithHoursAsync(second, DayOfWeek.Monday, start, end);
     }
 
+    [Given(@"^the set ""([^""]+)"" with the members ""([^""]+)"" and ""([^""]+)""$")]
+    public async Task SetWithMembers(string set, string first, string second) => await driver.CreateSetAsync(set, [first, second]);
+
+    [Given(@"^the set ""([^""]+)"" with (\d+) members and a block of the member ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d) with reason ""([^""]+)""$")]
+    public async Task SetWithBlockedMember(string set, int members, string member, string start, string end, string reason)
+    {
+        await driver.CreateSetAsync(set, [.. Enumerable.Range(1, members - 1).Select(i => $"{set} {i}"), member]);
+        await driver.CreateBlockedTimeAsync([member], At(start), At(end), reason);
+    }
+
+    [Then(@"^""([^""]+)"" has rows and ""([^""]+)"" and ""([^""]+)"" have none$")]
+    public async Task OnlySetRows(string set, string first, string second)
+    {
+        var page = await driver.PageAsync();
+        await Expect(Rows(page, set).First).ToBeVisibleAsync();
+        await Expect(Rows(page, first)).ToHaveCountAsync(0);
+        await Expect(Rows(page, second)).ToHaveCountAsync(0);
+        await Expect(page.GetByTestId("calendar")).Not.ToContainTextAsync(first);
+    }
+
+    [Then(@"^one row of ""([^""]+)"" shows ""Blocked"" with ""([^""]+)"" and no row or entry names ""([^""]+)""$")]
+    public async Task MemberBlockInSetRow(string set, string reason, string member)
+    {
+        var page = await driver.PageAsync();
+        var blocked = Entries(Rows(page, set)).Filter(new() { HasText = reason });
+        await Expect(blocked).ToHaveCountAsync(1);
+        await Expect(page.GetByTestId("calendar")).Not.ToContainTextAsync(member);
+    }
+
     [When(@"^the user opens (Monday|Sunday)$")]
     public async Task OpensDay(string day) => await OpenAsync(day == "Monday" ? driver.Day(0, 0) : driver.Day(6, 0), "day");
 
