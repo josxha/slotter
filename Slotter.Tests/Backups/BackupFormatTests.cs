@@ -196,6 +196,22 @@ public sealed class BackupFormatTests
     }
 
     [Fact]
+    public void Waiting_entries_of_version_20_lose_answers_and_budget()
+    {
+        var upgrade = new WaitingListNoticesUpgrade();
+        var waiting = new BackupRecord("EventRegistrations", new JsonObject
+        {
+            ["Status"] = "Waiting", ["Answers"] = "[{\"Label\":\"Quiz\"}]", ["BudgetId"] = 3, ["BudgetPurpose"] = "Training", ["Fee"] = 20m,
+        });
+        var row = Assert.Single(upgrade.Upgrade(waiting)).Row;
+        Assert.Equal(("[]", (int?)null, (string?)null, 20m),
+            (row["Answers"]!.GetValue<string>(), row["BudgetId"]?.GetValue<int>(), row["BudgetPurpose"]?.GetValue<string>(), row["Fee"]!.GetValue<decimal>()));
+
+        var registered = new BackupRecord("EventRegistrations", new JsonObject { ["Status"] = "Registered", ["BudgetId"] = 3 });
+        Assert.Same(registered, Assert.Single(upgrade.Upgrade(registered)));
+    }
+
+    [Fact]
     public void Records_of_version_1_are_unchanged_in_version_2()
     {
         var record = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });

@@ -12,7 +12,7 @@ namespace Slotter.AcceptanceTests.Steps.Service;
 /// <summary>
 /// Waiting lists through <see cref="EventRegistrationService"/>. Events are created by the administrator, Monday 13:00–14:00
 /// unless a step names another time, with "assistant" (holds "Manage events") responsible. "Monday" is today, 09:00.
-/// A "full event" has one place, taken by "user1".
+/// A "full event" has one place, taken by "user1". The minute job that announces free places runs right after a cancellation.
 /// </summary>
 [Binding]
 [Scope(Feature = "event-waiting-list")]
@@ -59,7 +59,7 @@ public sealed class EventWaitingListSteps(SlotterDriver driver, ServiceSteps ser
     {
         await UserAsync(userName);
         return _result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s =>
-            s.JoinWaitingListAsync(driver.Principal(userName), _event!.Value, new Dictionary<string, string?>(), true));
+            s.JoinWaitingListAsync(driver.Principal(userName), _event!.Value));
     }
 
     private async Task JoinedAsync(params string[] userNames)
@@ -80,12 +80,23 @@ public sealed class EventWaitingListSteps(SlotterDriver driver, ServiceSteps ser
 
     private async Task<EventRegistrationStatus?> StatusAsync(string userName) => (await ParticipantAsync(userName))?.Status;
 
+    /// <summary>Cancels the registration of <paramref name="userName"/> and runs the job that announces free places a minute later.</summary>
     private async Task CancelAsync(string userName = "user1")
     {
         driver.Server.Emails.Sent.Clear();
         var result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s => s.CancelOwnAsync(driver.Principal(userName), _event!.Value));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+        await driver.WithAsync<EventRegistrationService, int>(s => s.ProcessAsync());
     }
+
+    private async Task<RegistrationResult> RegisterAsync(string userName)
+    {
+        await UserAsync(userName);
+        return _result = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s =>
+            s.RegisterAsync(driver.Principal(userName), _event!.Value, new Dictionary<string, string?>(), true));
+    }
+
+    private IEnumerable<EmailMessage> PlaceFreeMails(string userName) => MailsTo(userName).Where(m => m.Type == EmailTypes.WaitingListPlaceFree);
 
     private async Task SaveAsync(Func<EventInput, EventInput> change)
     {
@@ -110,7 +121,7 @@ public sealed class EventWaitingListSteps(SlotterDriver driver, ServiceSteps ser
 
     private static string[] Names(string list) => list.Split([", ", " and "], StringSplitOptions.None).Select(n => n.Trim('"')).ToArray();
 
-    // --- Joining and order ---
+    // --- Joining and leaving ---
 
     [Given(@"^an event with (\d+) places and (\d+) registrations$")]
     public async Task PlacesAndRegistrations(int places, int registrations) => await EventAsync(await InputAsync(places), registrations);
@@ -118,8 +129,8 @@ public sealed class EventWaitingListSteps(SlotterDriver driver, ServiceSteps ser
     [When(@"^""(\w+)"" (?:tries to join|joins) the waiting list$")]
     public async Task Joins(string userName) => await JoinAsync(userName);
 
-    [Then(@"^""(\w+)"" is on the waiting list at position (\d+)$")]
-    public async Task AtPosition(string userName, int position) => Assert.Equal(position, (await PageAsync(userName)).Position);
+    [Then(@"^""(\w+)"" is on the waiting list$")]
+    public async Task OnTheList(string userName) => Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(userName));
 
     [Then(@"^the request is rejected with ""places left""$")]
     public void PlacesLeft() => ExpectRejected(RegistrationProblemCode.PlacesLeft);
@@ -130,20 +141,15 @@ public sealed class EventWaitingListSteps(SlotterDriver driver, ServiceSteps ser
             Questions: [new EventQuestionInput(label, BookingAttributeType.Checkbox, true)])), 1,
             new Dictionary<string, string?> { ["q1"] = "true" });
 
-    [When(@"^""(\w+)"" joins the waiting list without checking it$")]
-    public async Task JoinsUnchecked(string userName) => await JoinAsync(userName);
-
-    [Then(@"^the request is rejected with a message at the question$")]
-    public void RejectedAtQuestion() => ExpectRejected(RegistrationProblemCode.Answer, BookingFields.Attribute("q1"));
-
-    [Given(@"^a full event and ""(\w+)"" joined its waiting list$")]
-    public async Task FullAndJoined(string userName)
+    [Then(@"^""(\w+)"" is on the waiting list without answering the question$")]
+    public async Task OnTheListWithoutAnswers(string userName)
     {
-        await FullAsync();
-        await JoinedAsync(userName);
+        var participant = await ParticipantAsync(userName);
+        Assert.Equal(EventRegistrationStatus.Waiting, participant?.Status);
+        Assert.Empty(participant!.Answers);
     }
 
-    [Given(@"^""(\w+)"" and ""(\w+)"" are on the waiting list(?: of a full event| in this order)$")]
+    [Given(@"^""(\w+)"" and ""(\w+)"" are on the waiting list(?: of a full event)?$")]
     public async Task BothWaiting(string first, string second)
     {
         await FullAsync();
@@ -157,66 +163,57 @@ public sealed class EventWaitingListSteps(SlotterDriver driver, ServiceSteps ser
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
     }
 
-    // --- Promotion ---
+    [Then(@"^only ""(\w+)"" is on the waiting list$")]
+    public async Task OnlyOnTheList(string userName) =>
+        Assert.Equal([userName], (await PageAsync()).Participants.Where(p => p.Status == EventRegistrationStatus.Waiting).Select(p => p.User?.UserName));
 
-    [Given(@"^an event with (\d+) places, (\d+) registrations and ""(\w+)"" (?:first )?on the waiting list$")]
-    public async Task FullWithWaiting(int places, int registrations, string userName)
+    // --- Notice of free places ---
+
+    [Given(@"^an event with (\d+) places, (\d+) registrations and ""(\w+)"" and ""(\w+)"" on the waiting list$")]
+    public async Task FullWithWaiting(int places, int registrations, string first, string second)
     {
         await EventAsync(await InputAsync(places), registrations);
-        await JoinedAsync(userName);
+        await JoinedAsync(first, second);
     }
 
     [When(@"^a participant cancels their registration$")]
     public Task ParticipantCancels() => CancelAsync();
 
-    [Then(@"^""(\w+)"" is registered and receives an email that a place became free$")]
-    public async Task PromotedWithEmail(string userName)
+    [Then(@"^""(\w+)"" and ""(\w+)"" receive an email that a place is free and both stay on the waiting list$")]
+    public async Task BothNotified(string first, string second)
     {
-        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(userName));
-        Assert.Single(MailsTo(userName), m => m.Type == EmailTypes.WaitingListPromoted);
+        foreach (var userName in new[] { first, second })
+        {
+            Assert.Single(PlaceFreeMails(userName));
+            Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(userName));
+        }
     }
 
-    [Given(@"^a full event with (\d+) places and (.+) on the waiting list in this order$")]
-    public async Task FullWithList(int places, string list)
+    [Given(@"^a workshop with 1 free place after a cancellation and ""(\w+)"" and ""(\w+)"" on the waiting list$")]
+    public async Task FreePlaceAfterCancellation(string first, string second)
     {
-        await EventAsync(await InputAsync(places), places);
-        await JoinedAsync(Names(list));
-    }
-
-    [When(@"^an authorized user saves it with (\d+) places$")]
-    public Task SavesWithPlaces(int places) => SaveAsync(input => input with { Places = places });
-
-    [Then(@"^""(\w+)"" and ""(\w+)"" are registered and ""(\w+)"" is on the waiting list at position (\d+)$")]
-    public async Task TwoPromoted(string first, string second, string waiting, int position)
-    {
-        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(first));
-        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(second));
-        Assert.Equal(position, (await PageAsync(waiting)).Position);
-    }
-
-    [Given(@"^""(\w+)"" joined the waiting list of a workshop with fee (\d+\.\d\d)$")]
-    public async Task JoinedWithFee(string userName, decimal fee)
-    {
-        await FullAsync(fee: fee);
-        await JoinedAsync(userName);
-    }
-
-    [When(@"^an authorized user changes the fee to (\d+\.\d\d) and a place becomes free$")]
-    public async Task FeeChangedAndFreed(decimal fee)
-    {
-        await SaveAsync(input => input with { Fee = fee });
+        await FullAsync(fee: 20m);
+        await JoinedAsync(first, second);
         await CancelAsync();
     }
 
-    [Then(@"^the registration of ""(\w+)"" shows (\d+\.\d\d)$")]
-    public async Task ShowsFee(string userName, decimal fee)
+    [When(@"^""(\w+)"" registers and then ""(\w+)"" tries to register$")]
+    public async Task RegistersThenTries(string first, string second)
     {
-        var participant = await ParticipantAsync(userName);
-        Assert.Equal(EventRegistrationStatus.Registered, participant?.Status);
-        Assert.Equal(fee, participant!.Fee);
+        var result = await RegisterAsync(first);
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+        await RegisterAsync(second);
     }
 
-    [Given(@"^a full event with ""(\w+)"" and ""(\w+)"" on the waiting list in this order and the account of ""\1"" is deactivated$")]
+    [Then(@"^""(\w+)"" is registered and ""(\w+)"" gets ""no places left"" and stays on the waiting list$")]
+    public async Task FirstWins(string registered, string waiting)
+    {
+        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(registered));
+        ExpectRejected(RegistrationProblemCode.NoPlacesLeft);
+        Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(waiting));
+    }
+
+    [Given(@"^a full event with ""(\w+)"" and ""(\w+)"" on the waiting list and the account of ""\1"" is deactivated$")]
     public async Task FirstDeactivated(string first, string second)
     {
         await FullAsync();
@@ -226,29 +223,33 @@ public sealed class EventWaitingListSteps(SlotterDriver driver, ServiceSteps ser
         Assert.True(result.Succeeded, string.Join(", ", result.Issues.Select(i => i.Code)));
     }
 
-    [Then(@"^""(\w+)"" is registered and ""(\w+)"" stays on the waiting list$")]
-    public async Task SecondPromoted(string promoted, string waiting)
+    [Then(@"^only ""(\w+)"" receives an email that a place is free$")]
+    public void OnlyNotified(string userName)
     {
-        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(promoted));
-        Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(waiting));
+        var mail = Assert.Single(driver.Server.Emails.Sent, m => m.Type == EmailTypes.WaitingListPlaceFree);
+        Assert.Equal($"{userName}@example.org", mail.To.Address);
     }
 
-    [When(@"^a participant cancels and ""(\w+)"" registers at the same moment$")]
-    public async Task CancelAndRegister(string userName)
+    [Given(@"^""(\w+)"" is on the waiting list of a workshop and a place became free$")]
+    public async Task WaitingAndFree(string userName)
     {
-        await UserAsync(userName);
-        await Task.WhenAll(
-            Task.Run(() => driver.WithAsync<EventRegistrationService, RegistrationResult>(s => s.CancelOwnAsync(driver.Principal("user1"), _event!.Value))),
-            Task.Run(() => driver.WithAsync<EventRegistrationService, RegistrationResult>(s =>
-                s.RegisterAsync(driver.Principal(userName), _event!.Value, new Dictionary<string, string?>(), true))));
+        await FullAsync(fee: 20m);
+        await JoinedAsync(userName);
+        await CancelAsync();
     }
 
-    [Then(@"^the event has (\d+) registrations and at most one of ""(\w+)"" and ""(\w+)"" is registered$")]
-    public async Task AtMostOne(int registrations, string first, string second)
+    [When(@"^""(\w+)"" registers$")]
+    public async Task Registers(string userName)
     {
-        var page = await PageAsync();
-        Assert.Equal(registrations, page.Participants.Count(p => p.Status == EventRegistrationStatus.Registered));
-        Assert.True(page.Participants.Count(p => p.Status == EventRegistrationStatus.Registered && p.User?.UserName is { } n && (n == first || n == second)) <= 1);
+        var result = await RegisterAsync(userName);
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
+    }
+
+    [Then(@"^""(\w+)"" is registered and not on the waiting list$")]
+    public async Task RegisteredNotWaiting(string userName)
+    {
+        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(userName));
+        Assert.Equal(0, (await PageAsync()).Waiting);
     }
 
     // --- End and removal ---
@@ -305,7 +306,7 @@ public sealed class EventWaitingListSteps(SlotterDriver driver, ServiceSteps ser
     [Then(@"^""(\w+)"" is not on the waiting list and receives an email with ""([^""]+)""$")]
     public async Task RemovedWithEmail(string userName, string reason)
     {
-        Assert.Null((await PageAsync(userName)).Position);
+        Assert.Equal(EventRegistrationStatus.WaitingEnded, await StatusAsync(userName));
         var mail = Assert.Single(MailsTo(userName), m => m.Type == EmailTypes.WaitingListRemoved);
         Assert.Contains(reason, mail.TextBody);
     }
@@ -333,11 +334,12 @@ public sealed class EventWaitingListSteps(SlotterDriver driver, ServiceSteps ser
         await JoinedAsync(userName);
     }
 
-    [Then(@"^""(\w+)"" receives an email with position (\d+)$")]
-    public void EmailWithPosition(string userName, int position)
+    [Then(@"^""(\w+)"" receives an email naming ""([^""]+)"" with a link to its page$")]
+    public void EmailWithLink(string userName, string name)
     {
         var mail = Assert.Single(MailsTo(userName), m => m.Type == EmailTypes.WaitingListJoined);
-        Assert.Contains($"{SlotterDriver.TextIn("en", "WaitingList_Field_Position")}: {position}", mail.TextBody);
+        Assert.Contains(name, mail.Subject + mail.TextBody);
+        Assert.Contains($"/events/{_event}", mail.TextBody);
     }
 
     [Given(@"^""(\w+)"" has no preferred language$")]
@@ -382,20 +384,20 @@ public sealed class EventWaitingListSteps(SlotterDriver driver, ServiceSteps ser
     [Then(@"^the email to ""(\w+)"" is German$")]
     public void EmailGerman(string userName)
     {
-        var mail = Assert.Single(MailsTo(userName), m => m.Type == EmailTypes.WaitingListPromoted);
-        var german = SlotterDriver.TextIn("de", "Email_WaitingListPromoted_Subject");
-        Assert.NotEqual(german, SlotterDriver.TextIn("en", "Email_WaitingListPromoted_Subject"));
+        var mail = Assert.Single(PlaceFreeMails(userName));
+        var german = SlotterDriver.TextIn("de", "Email_WaitingListPlaceFree_Subject");
+        Assert.NotEqual(german, SlotterDriver.TextIn("en", "Email_WaitingListPlaceFree_Subject"));
         Assert.StartsWith(german.Split('{')[0], mail.Subject);
     }
 
     // --- Event log and deleted accounts ---
 
-    [Given(@"^""(\w+)"" is first on the waiting list of ""[^""]+""$")]
-    public Task FirstWaiting(string userName) => Waiting(userName);
+    [Given(@"^""(\w+)"" and ""(\w+)"" are on the waiting list of ""[^""]+""$")]
+    public Task BothWaitingNamed(string first, string second) => BothWaiting(first, second);
 
-    [Then(@"^the event log contains ""registration created"" from the waiting list naming ""(\w+)"" and ""([^""]+)""$")]
-    public async Task LogPromotion(string userName, string name) =>
-        Assert.Contains(await service.EventLogAsync(), e => e.Contains("from the waiting list") && e.Contains(userName) && e.Contains(name));
+    [Then(@"^the event log contains ""waiting list notified"" naming ""([^""]+)"" and (\d+) users$")]
+    public async Task LogNotified(string name, int count) =>
+        Assert.Contains(await service.EventLogAsync(), e => e.Contains("waiting list") && e.Contains("notified") && e.Contains($"{count} users") && e.Contains(name));
 
     [When(@"^the account ""(\w+)"" is deleted$")]
     public async Task AccountDeleted(string userName)

@@ -664,6 +664,7 @@ event-registration-ui: Restricted registration
 event-registration-ui: Search a participant
 event-registration-ui: Search an introduction
 event-registration-ui: Set a minimum
+event-registration-ui: Stop notifications
 event-registration-ui: Upcoming registration
 event-registration-ui: Waiting-list entry in my bookings
 event-registration-ui: Quiz before registering
@@ -730,23 +731,21 @@ event-templates: Role deleted
 event-templates: Save an introduction template
 event-templates: Template changed later
 event-templates: Template with a minimum
-event-waiting-list: Cancellation and registration at the same moment
 event-waiting-list: Confirmation of joining
-event-waiting-list: Deactivated user skipped
+event-waiting-list: Deactivated user not notified
 event-waiting-list: Event cancelled
 event-waiting-list: Event starts
-event-waiting-list: Fee kept from joining
+event-waiting-list: First to register gets the place
 event-waiting-list: Join a full event
 event-waiting-list: Leave and the next moves up
 event-waiting-list: Length of the waiting list
 event-waiting-list: Log a promotion
-event-waiting-list: More places
 event-waiting-list: Participant cancels
 event-waiting-list: Place left
 event-waiting-list: Promotion in the language of the entry
 event-waiting-list: Questions on the waiting list
+event-waiting-list: Registered after a notice
 event-waiting-list: Removed by staff
-event-waiting-list: Second on the list
 event-waiting-list: Waiting user deleted
 events: Actor deleted
 events: All instances used and some blocked
@@ -981,7 +980,6 @@ budgets: Overdrawn budget
 budgets: Owner deleted
 budgets: Period ends before it starts
 budgets: Permissions offered
-budgets: Promoted from the waiting list
 budgets: Purpose missing
 budgets: Reserved by a waiting-list entry
 budgets: Responsible user without access to the budget
@@ -1419,7 +1417,6 @@ wallets: Refund a booking paid at the desk
 wallets: Shorter booking
 wallets: Staff view a wallet
 wallets: Top-up at the desk
-wallets: Waiting in vain
 wallets: Without permission
 wallets-ui: Credit from the wallet page
 wallets-ui: Someone else's wallet

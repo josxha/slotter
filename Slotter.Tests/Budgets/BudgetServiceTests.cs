@@ -232,15 +232,15 @@ public sealed class BudgetServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Waiting_list_reserves_and_promotion_charges()
+    public async Task Waiting_list_entry_reserves_nothing_and_registering_charges()
     {
         await SetUpAsync();
         var id = await CreateBudgetAsync(Input(members: [Jdoe, Anna]));
         var ev = (await _events.SaveAsync(Admin, null, null, new EventInput("Workshop", null, At(Monday.AddDays(1), "13:00"), At(Monday.AddDays(1), "15:00"),
             1, 20m, Assistant.Id, [], new EventRegistrationInput(true)), null)).Id!.Value;
         Assert.True((await _registrations.RegisterAsync(P(Anna), ev, NoAnswers, true, new RegistrationCharge(id, "Training"))).Succeeded);
-        Assert.True((await _registrations.JoinWaitingListAsync(P(Jdoe), ev, NoAnswers, true, new RegistrationCharge(id, "Training"))).Succeeded);
-        Assert.Equal(new BudgetBalance(500m, 20m, 20m), await BalanceAsync(id));
+        Assert.True((await _registrations.JoinWaitingListAsync(P(Jdoe), ev)).Succeeded);
+        Assert.Equal(new BudgetBalance(500m, 20m), await BalanceAsync(id));
         var page = (await _registrations.GetPageAsync(Admin, ev))!;
         Assert.Equal("Drone prototype", page.Participants.Single(p => p.User!.UserName == "anna").Budget);
         var anna = page.Participants.Single(p => p.User!.UserName == "anna");
@@ -248,7 +248,10 @@ public sealed class BudgetServiceTests : BookingTestBase
             Assert.Single((await _registrations.SetPaidAsync(Admin, anna.RegistrationId, false)).Problems).Code);
 
         Assert.True((await _registrations.CancelOwnAsync(P(Anna), ev)).Succeeded);
-        Assert.Equal(new BudgetBalance(500m, 20m, 0m), await BalanceAsync(id));
+        Assert.Equal(new BudgetBalance(500m, 0m), await BalanceAsync(id));
+        Assert.Equal(EventRegistrationStatus.Waiting, (await _registrations.GetPageAsync(P(Jdoe), ev))!.Own!.Status);
+        Assert.True((await _registrations.RegisterAsync(P(Jdoe), ev, NoAnswers, true, new RegistrationCharge(id, "Training"))).Succeeded);
+        Assert.Equal(new BudgetBalance(500m, 20m), await BalanceAsync(id));
         var jdoe = (await _registrations.GetPageAsync(P(Jdoe), ev))!.Own!;
         Assert.Equal((EventRegistrationStatus.Registered, "Drone prototype"), (jdoe.Status, jdoe.Budget));
         var charges = (await _budgets.GetChargesAsync(Admin, id, new BudgetChargeFilter()))!;
@@ -289,7 +292,7 @@ public sealed class BudgetServiceTests : BookingTestBase
         Assert.True((await _registrations.RegisterAsync(P(Jdoe), ev, NoAnswers, true)).Succeeded);
         var registration = (await _registrations.GetPageAsync(Admin, ev))!.Participants.Single();
         Assert.True((await _registrations.SetPaidAsync(Admin, registration.RegistrationId, true)).Succeeded);
-        Assert.Equal(new BudgetBalance(500m, 10m, 0m, 30m), await BalanceAsync(id));
+        Assert.Equal(new BudgetBalance(500m, 10m, 30m), await BalanceAsync(id));
         Assert.Contains((await _budgets.GetChargesAsync(Admin, id, new BudgetChargeFilter()))!, c => c.State == BudgetChargeState.Income && c.Amount == 30m);
         Assert.Contains((await _budgets.GetChargesAsync(Admin, id, new BudgetChargeFilter()))!, c => c.EventName == "Drone workshop");
 

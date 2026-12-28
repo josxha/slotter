@@ -310,8 +310,13 @@ public sealed class BackupsPageTests : PageTestContext
         notice.WaitForAssertion(() => Assert.Empty(notice.FindAll("[data-testid='maintenance-notice']")));
     }
 
+    [Fact]
+    public void Newer_format_text_names_both_versions() =>
+        Assert.Contains($"format version {BackupFormat.CurrentVersion + 1}; this version supports format version {BackupFormat.CurrentVersion}",
+            BackupText.Problem(Context.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<Slotter.Resources.AppStrings>>(),
+                BackupProblem.NewerFormat, $"Backup format version {BackupFormat.CurrentVersion + 1} is newer than the supported version {BackupFormat.CurrentVersion}."));
+
     [Theory]
-    [InlineData(BackupProblem.NewerFormat, "Backup format version 22 is newer than the supported version 21.", "format version 22; this version supports format version 21")]
     [InlineData(BackupProblem.PasswordTooShort, null, "at least 12 characters")]
     [InlineData(BackupProblem.TooLarge, null, "larger than 1 MB")]
     [InlineData(BackupProblem.RecordFailed, "Booking 5", "could not be restored: Booking 5")]

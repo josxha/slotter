@@ -1,6 +1,6 @@
 ## Context
 
-Events already have registration rules (`EventRegistrationRules`, `EventRegistrationService`, `WaitingListService`) and templates that copy the registration settings. Backups are table lists per section (`BackupCatalog`), format version 20. Reordering with pointer and keyboard exists in `ResourceOptionEdit.razor` (`MudDropContainer` plus move buttons).
+Events already have registration rules (`EventRegistrationRules`, `EventRegistrationService`, `WaitingListService`) and templates that copy the registration settings. Backups are table lists per section (`BackupCatalog`), format version 21. Reordering with pointer and keyboard exists in `ResourceOptionEdit.razor` (`MudDropContainer` plus move buttons).
 
 ## Goals / Non-Goals
 

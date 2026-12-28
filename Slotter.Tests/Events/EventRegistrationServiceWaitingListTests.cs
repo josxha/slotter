@@ -7,11 +7,13 @@ using Slotter.Email;
 using Slotter.EventLog;
 using Slotter.Events;
 using Slotter.Tests.Bookings;
+using Slotter.Payments;
 using Slotter.Users;
+using Slotter.Wallets;
 
 namespace Slotter.Tests.Events;
 
-/// <summary>Waiting lists of <see cref="EventRegistrationService"/>: join, leave, promotion, end and removal.</summary>
+/// <summary>Waiting lists of <see cref="EventRegistrationService"/>: join, leave, notices of free places, end and removal.</summary>
 public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
 {
     private readonly EventService _events;
@@ -44,13 +46,13 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
     private async Task RegisterAsync(ApplicationUser user, int id) =>
         Assert.True((await _service.RegisterAsync(P(user), id, NoAnswers, true)).Succeeded);
 
-    private async Task JoinAsync(ApplicationUser user, int id, IReadOnlyDictionary<string, string?>? answers = null)
+    private async Task JoinAsync(ApplicationUser user, int id)
     {
-        var result = await _service.JoinWaitingListAsync(P(user), id, answers ?? NoAnswers, true);
+        var result = await _service.JoinWaitingListAsync(P(user), id);
         Assert.True(result.Succeeded, string.Join(", ", result.Problems.Select(p => p.Code)));
     }
 
-    private async Task<int?> PositionAsync(ApplicationUser user, int id) => (await _service.GetPageAsync(P(user), id))!.Position;
+    private List<EmailMessage> PlaceFreeMails() => F.Emails.Sent.Where(m => m.Type == EmailTypes.WaitingListPlaceFree).ToList();
 
     private async Task<EventRegistrationStatus?> StatusAsync(ApplicationUser user, int id) =>
         (await _service.GetPageAsync(P(user), id))?.Own?.Status;
@@ -78,64 +80,58 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Join_full_event_confirms_with_position_and_logs()
+    public async Task Join_full_event_confirms_and_logs()
     {
         await InitAsync();
-        var id = await FullAsync();
+        var id = await FullAsync(fee: 20m);
         F.Emails.Sent.Clear();
 
         await JoinAsync(Jdoe, id);
 
         var mail = Assert.Single(F.Emails.Sent);
         Assert.Equal((EmailTypes.WaitingListJoined, "jdoe@example.org"), (mail.Type, mail.To.Address));
-        Assert.Contains("Position: 1", mail.TextBody);
+        Assert.DoesNotContain("Position", mail.TextBody);
         Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.WaitingListJoined);
         var page = (await _service.GetPageAsync(P(Jdoe), id))!;
-        Assert.Equal((EventRegistrationStatus.Waiting, (int?)1, 1, (RegistrationProblemCode?)RegistrationProblemCode.AlreadyWaiting, true),
-            (page.Own!.Status, page.Position, page.Waiting, page.JoinProblem, page.CanLeaveWaitingList));
-        Assert.Equal(RegistrationProblemCode.AlreadyWaiting, page.RegisterProblem);
+        Assert.Equal((EventRegistrationStatus.Waiting, 1, (RegistrationProblemCode?)RegistrationProblemCode.AlreadyWaiting, true),
+            (page.Own!.Status, page.Waiting, page.JoinProblem, page.CanLeaveWaitingList));
+        Assert.Equal(RegistrationProblemCode.NoPlacesLeft, page.RegisterProblem);
+        Assert.Equal(((decimal?)null, 0), (page.Own.Fee, page.Own.Answers.Count));
         var overview = Assert.Single(await _service.GetOverviewAsync(P(Jdoe), new EventOverviewFilter()));
-        Assert.Equal((EventRegistrationStatus.Waiting, (int?)1), (overview.Registration!.Value, overview.Position));
+        Assert.Equal(EventRegistrationStatus.Waiting, overview.Registration!.Value);
         var mine = Assert.Single(await _service.GetMineAsync(P(Jdoe), false));
-        Assert.Equal((EventRegistrationStatus.Waiting, (int?)1), (mine.Status, mine.Position));
+        Assert.Equal(EventRegistrationStatus.Waiting, mine.Status);
         Assert.Equal(1, (await _events.GetAsync(Admin, id))!.Waiting);
         Assert.Equal(EventRegistrationStatus.Waiting, Assert.Single((await _service.GetPageAsync(Admin, id))!.Participants, p => p.User?.UserName == "jdoe").Status);
     }
 
     [Fact]
-    public async Task Join_is_rejected_with_places_left_twice_or_without_required_answer()
+    public async Task Join_needs_no_answers_and_is_rejected_with_places_left_or_twice()
     {
         await InitAsync();
         var open = await CreateAsync(Input(places: 2));
-        Assert.Equal(RegistrationProblemCode.PlacesLeft,
-            Assert.Single((await _service.JoinWaitingListAsync(P(Jdoe), open, NoAnswers, true)).Problems).Code);
+        Assert.Equal(RegistrationProblemCode.PlacesLeft, Assert.Single((await _service.JoinWaitingListAsync(P(Jdoe), open)).Problems).Code);
         Assert.Equal(RegistrationProblemCode.PlacesLeft, (await _service.GetPageAsync(P(Jdoe), open))!.JoinProblem);
 
         var quiz = new EventQuestionInput("I passed the online quiz", BookingAttributeType.Checkbox, true);
         var full = await CreateAsync(Input(registration: new EventRegistrationInput(true, Questions: [quiz])));
         Assert.True((await _service.RegisterAsync(P(Anna), full, new Dictionary<string, string?> { ["q1"] = "true" }, true)).Succeeded);
-        var missing = Assert.Single((await _service.JoinWaitingListAsync(P(Jdoe), full, NoAnswers, true)).Problems);
-        Assert.Equal((RegistrationProblemCode.Answer, "Attribute:q1"), (missing.Code, missing.Field));
 
-        await JoinAsync(Jdoe, full, new Dictionary<string, string?> { ["q1"] = "true" });
-        Assert.Equal(RegistrationProblemCode.AlreadyWaiting,
-            Assert.Single((await _service.JoinWaitingListAsync(P(Jdoe), full, NoAnswers, true)).Problems).Code);
-        Assert.Equal(RegistrationProblemCode.AlreadyRegistered,
-            Assert.Single((await _service.JoinWaitingListAsync(P(Anna), full, NoAnswers, true)).Problems).Code);
+        await JoinAsync(Jdoe, full);
+        Assert.Equal(RegistrationProblemCode.AlreadyWaiting, Assert.Single((await _service.JoinWaitingListAsync(P(Jdoe), full)).Problems).Code);
+        Assert.Equal(RegistrationProblemCode.AlreadyRegistered, Assert.Single((await _service.JoinWaitingListAsync(P(Anna), full)).Problems).Code);
     }
 
     [Fact]
-    public async Task Order_by_joining_leave_moves_up_and_joining_again_goes_to_the_end()
+    public async Task Leave_ends_the_entry_and_joining_again_works()
     {
         await InitAsync();
         var id = await FullAsync();
         await JoinAsync(Ben, id);
-        F.Time.Advance(TimeSpan.FromMinutes(1));
         await JoinAsync(Jdoe, id);
-        Assert.Equal((1, 2), ((await PositionAsync(Ben, id))!.Value, (await PositionAsync(Jdoe, id))!.Value));
 
         Assert.True((await _service.LeaveWaitingListAsync(P(Ben), id)).Succeeded);
-        Assert.Equal(1, await PositionAsync(Jdoe, id));
+        Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(Jdoe, id));
         Assert.Equal(EventRegistrationStatus.WaitingEnded, await StatusAsync(Ben, id));
         Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.WaitingListLeft);
         Assert.Equal(RegistrationProblemCode.NotWaiting, Assert.Single((await _service.LeaveWaitingListAsync(P(Ben), id)).Problems).Code);
@@ -143,62 +139,70 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
         Assert.Equal(EventRegistrationStatus.WaitingEnded, Assert.Single(await _service.GetMineAsync(P(Ben), true)).Status);
         Assert.Empty(await _service.GetMineAsync(P(Ben), false));
 
-        F.Time.Advance(TimeSpan.FromMinutes(1));
         await JoinAsync(Ben, id);
-        Assert.Equal((1, 2), ((await PositionAsync(Jdoe, id))!.Value, (await PositionAsync(Ben, id))!.Value));
+        Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(Ben, id));
     }
 
     [Fact]
-    public async Task Own_cancellation_promotes_the_first_in_the_entry_language()
+    public async Task Freed_place_notifies_everyone_waiting_once_and_the_first_to_register_gets_it()
     {
         await InitAsync();
         var id = await FullAsync(fee: 20m);
         await InCultureAsync("de", () => JoinAsync(Jdoe, id));
-        F.Time.Advance(TimeSpan.FromMinutes(1));
         await JoinAsync(Ben, id);
-        Assert.True((await ChangeAsync(id, Input(fee: 25m))).Succeeded);
         F.Emails.Sent.Clear();
 
         Assert.True((await _service.CancelOwnAsync(P(Anna), id)).Succeeded);
+        Assert.Empty(PlaceFreeMails());
+        Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(Jdoe, id));
 
-        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(Jdoe, id));
-        Assert.Equal(1, await PositionAsync(Ben, id));
-        var promoted = Assert.Single(F.Emails.Sent, m => m.Type == EmailTypes.WaitingListPromoted);
-        Assert.Equal("jdoe@example.org", promoted.To.Address);
-        Assert.Contains("frei geworden", promoted.Subject);
-        Assert.Contains("20,00", promoted.TextBody);
-        Assert.Contains(F.Emails.Sent, m => m.Type == EmailTypes.EventRegistrationNotice && m.To.Address == "assistant@example.org");
-        Assert.Equal(20m, (await _service.GetPageAsync(P(Jdoe), id))!.Own!.Fee);
-        var entry = Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.WaitingListPromoted);
-        Assert.Equal("anna", entry.ActorName);
+        Assert.Equal(1, await _service.ProcessAsync());
+        var mails = PlaceFreeMails();
+        Assert.Equal(["ben@example.org", "jdoe@example.org"], mails.Select(m => m.To.Address).Order());
+        Assert.Contains("frei", mails.Single(m => m.To.Address == "jdoe@example.org").Subject);
+        var notified = Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.WaitingListNotified);
+        Assert.Equal("2", notified.Details[EventDetailKeys.Count]);
+        Assert.Equal(0, await _service.ProcessAsync());
+        Assert.Equal(2, PlaceFreeMails().Count);
+
+        F.Emails.Sent.Clear();
+        await RegisterAsync(Ben, id);
+        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(Ben, id));
+        Assert.Equal(20m, (await _service.GetPageAsync(P(Ben), id))!.Own!.Fee);
+        Assert.DoesNotContain(F.Emails.Sent, m => m.Type == EmailTypes.WaitingListEnded);
+        Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Resources.WaitingListRegistered);
+        Assert.DoesNotContain(await F.EventsAsync(), e => e.Type == EventTypes.Resources.WaitingListLeft);
+        Assert.Equal(RegistrationProblemCode.NoPlacesLeft, Assert.Single((await _service.RegisterAsync(P(Jdoe), id, NoAnswers, true)).Problems).Code);
+        Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(Jdoe, id));
+        Assert.Equal(0, await _service.ProcessAsync());
     }
 
     [Fact]
-    public async Task Removal_and_more_places_promote_in_order()
+    public async Task Removal_and_more_places_notify_again()
     {
         await InitAsync();
         var id = await FullAsync();
         foreach (var user in new[] { Jdoe, Ben, Assistant })
         {
             await JoinAsync(user, id);
-            F.Time.Advance(TimeSpan.FromMinutes(1));
         }
 
         var anna = (await _service.GetPageAsync(Admin, id))!.Participants.Single(p => p.User?.UserName == "anna");
         Assert.True((await _service.RemoveAsync(Admin, anna.RegistrationId, "Quiz not passed")).Succeeded);
-        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(Jdoe, id));
+        Assert.Equal(1, await _service.ProcessAsync());
+        await RegisterAsync(Jdoe, id);
+        Assert.Equal(0, await _service.ProcessAsync());
 
         Assert.True((await ChangeAsync(id, Input(places: 2))).Succeeded);
-        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(Ben, id));
-        Assert.Equal(1, await PositionAsync(Assistant, id));
-
+        Assert.Equal(1, await _service.ProcessAsync());
         Assert.True((await ChangeAsync(id, Input(places: null))).Succeeded);
-        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(Assistant, id));
-        Assert.Equal(3, (await F.EventsAsync()).Count(e => e.Type == EventTypes.Resources.WaitingListPromoted));
+        Assert.Equal(1, await _service.ProcessAsync());
+        Assert.Equal(3, (await F.EventsAsync()).Count(e => e.Type == EventTypes.Resources.WaitingListNotified));
+        Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(Ben, id));
     }
 
     [Fact]
-    public async Task Deactivated_accounts_are_skipped_and_stay()
+    public async Task Deactivated_accounts_are_not_notified_and_stay()
     {
         await InitAsync();
         var id = await FullAsync();
@@ -208,8 +212,10 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
         Assert.True((await Scope.ServiceProvider.GetRequiredService<UserAdminService>().SetDeactivatedAsync(Admin, Ben.Id, true)).Succeeded);
 
         Assert.True((await _service.CancelOwnAsync(P(Anna), id)).Succeeded);
+        F.Emails.Sent.Clear();
+        Assert.Equal(1, await _service.ProcessAsync());
 
-        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(Jdoe, id));
+        Assert.Equal("jdoe@example.org", Assert.Single(PlaceFreeMails()).To.Address);
         var page = (await _service.GetPageAsync(Admin, id))!;
         Assert.Equal(EventRegistrationStatus.Waiting, page.Participants.Single(p => p.User?.UserName == "ben").Status);
     }
@@ -245,7 +251,7 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
         Assert.False((await ChangeAsync(id, Input(registration: EventRegistrationInput.Off))).Succeeded);
         await using (var db = await F.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
         {
-            // Free Anna's place without promotion, so only a waiting user is left.
+            // Free Anna's place, so only a waiting user is left.
             await db.EventRegistrations.Where(r => r.UserId == Anna.Id).ExecuteDeleteAsync();
         }
 
@@ -303,22 +309,22 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Deleted_accounts_lose_entries_and_free_places_are_filled()
+    public async Task Deleted_accounts_lose_entries_and_free_places_are_announced()
     {
         await InitAsync();
         var id = await FullAsync();
         await JoinAsync(Ben, id);
-        F.Time.Advance(TimeSpan.FromMinutes(1));
         await JoinAsync(Jdoe, id);
         var users = Scope.ServiceProvider.GetRequiredService<UserAdminService>();
 
         Assert.True((await users.DeleteAsync(Admin, Ben.Id, false)).Succeeded);
-        Assert.Equal(1, await PositionAsync(Jdoe, id));
+        Assert.Equal(1, (await _events.GetAsync(Admin, id))!.Waiting);
 
         Assert.True((await users.DeleteAsync(Admin, Anna.Id, false)).Succeeded);
-        Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(Jdoe, id));
+        F.Emails.Sent.Clear();
         Assert.Equal(1, await _service.ProcessAsync());
-        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(Jdoe, id));
+        Assert.Equal("jdoe@example.org", Assert.Single(PlaceFreeMails()).To.Address);
+        Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(Jdoe, id));
     }
 
     [Fact]
@@ -338,18 +344,78 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Place_freed_by_a_deleted_account_goes_to_the_waiting_list_before_a_new_registration()
+    public async Task Place_taken_before_the_notice_is_not_announced()
     {
         await InitAsync();
         var id = await FullAsync();
         await JoinAsync(Jdoe, id);
-        Assert.True((await Scope.ServiceProvider.GetRequiredService<UserAdminService>().DeleteAsync(Admin, Anna.Id, false)).Succeeded);
+        Assert.True((await _service.CancelOwnAsync(P(Anna), id)).Succeeded);
 
-        var result = await _service.RegisterAsync(P(Ben), id, NoAnswers, true);
+        await RegisterAsync(Ben, id);
 
-        Assert.Equal(RegistrationProblemCode.NoPlacesLeft, Assert.Single(result.Problems).Code);
-        Assert.Equal(EventRegistrationStatus.Registered, await StatusAsync(Jdoe, id));
-        Assert.Contains(F.Emails.Sent, m => m.Type == EmailTypes.WaitingListPromoted && m.To.Address == "jdoe@example.org");
+        Assert.Equal(0, await _service.ProcessAsync());
+        Assert.Empty(PlaceFreeMails());
+        Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(Jdoe, id));
+    }
+
+    [Fact]
+    public async Task Free_places_are_kept_only_while_somebody_waits()
+    {
+        await InitAsync();
+        var id = await CreateAsync(Input(places: 3));
+        await RegisterAsync(Anna, id);
+        Assert.Equal(0, await _service.ProcessAsync());
+        Assert.Null(await AnnouncedAsync(id));
+
+        await RegisterAsync(Ben, id);
+        await RegisterAsync(Assistant, id);
+        await JoinAsync(Jdoe, id);
+        Assert.True((await _service.CancelOwnAsync(P(Ben), id)).Succeeded);
+        Assert.Equal(1, await _service.ProcessAsync());
+        Assert.Equal(1, await AnnouncedAsync(id));
+
+        Assert.True((await _service.LeaveWaitingListAsync(P(Jdoe), id)).Succeeded);
+        Assert.Equal(0, await _service.ProcessAsync());
+        Assert.Null(await AnnouncedAsync(id));
+    }
+
+    private async Task<int?> AnnouncedAsync(int id)
+    {
+        await using var db = await F.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+        return await db.Events.Where(e => e.Id == id).Select(e => e.AnnouncedFreePlaces).SingleAsync();
+    }
+
+    [Fact]
+    public async Task Entries_joined_with_a_payment_are_released_and_refunded_once()
+    {
+        await InitAsync();
+        var id = await FullAsync(fee: 20m);
+        await JoinAsync(Jdoe, id);
+        var budget = new Slotter.Budgets.Budget { Name = "Drone prototype", OwnerId = Assistant.Id, Amount = 100m, FirstDay = DateOnly.FromDateTime(Monday), LastDay = DateOnly.FromDateTime(Monday).AddDays(30) };
+        await using (var db = await F.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
+        {
+            await using var tx = await db.Database.BeginTransactionAsync();
+            db.Budgets.Add(budget);
+            var row = await db.EventRegistrations.SingleAsync(r => r.UserId == Jdoe.Id);
+            (row.Fee, row.BudgetPurpose, row.Answers) = (20m, "Training", [new EventAnswer("Quiz", BookingAttributeType.Checkbox, "true")]);
+            await db.SaveChangesAsync();
+            row.BudgetId = budget.Id;
+            WalletLedger.Add(db, Jdoe.Id, WalletTransactionKind.Credit, 20m, PaymentSubject.Registration(row.Id), null, F.Time.GetUtcNow().UtcDateTime);
+            WalletLedger.Add(db, Jdoe.Id, WalletTransactionKind.Payment, 20m, PaymentSubject.Registration(row.Id), null, F.Time.GetUtcNow().UtcDateTime);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+
+        await _service.ProcessAsync();
+        Assert.Equal(0, await _service.ProcessAsync());
+
+        await using var check = await F.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+        var entry = await check.EventRegistrations.AsNoTracking().SingleAsync(r => r.UserId == Jdoe.Id);
+        Assert.Equal((EventRegistrationStatus.Waiting, (decimal?)null, (int?)null, (string?)null, 0),
+            (entry.Status, entry.Fee, entry.BudgetId, entry.BudgetPurpose, entry.Answers.Count));
+        Assert.Equal(20m, await WalletLedger.BalanceAsync(check, Jdoe.Id, default));
+        Assert.Equal(0m, await WalletLedger.PaidAsync(check, PaymentSubject.Registration(entry.Id), default));
+        Assert.Single(await F.EventsAsync(), e => e.Type == EventTypes.Wallets.Refund);
     }
 
     [Fact]
@@ -385,7 +451,7 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
         await JoinAsync(Jdoe, id);
 
         Assert.Equal(0, await _service.ProcessAsync());
-        Assert.Equal(1, await PositionAsync(Jdoe, id));
+        Assert.Equal(EventRegistrationStatus.Waiting, await StatusAsync(Jdoe, id));
     }
 
     /// <summary>A cancellation and a registration at the same moment, each with its own connection, never exceed the places.</summary>
@@ -408,6 +474,6 @@ public sealed class EventRegistrationServiceWaitingListTests : BookingTestBase
                 await scope.ServiceProvider.GetRequiredService<EventRegistrationService>().RegisterAsync(P(Ben), id, NoAnswers, true);
             }));
 
-        Assert.Equal(1, (await _events.GetAsync(Admin, id))!.Registered);
+        Assert.InRange((await _events.GetAsync(Admin, id))!.Registered, 0, 1);
     }
 }

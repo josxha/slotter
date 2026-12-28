@@ -72,7 +72,13 @@ public static class EventTypes
         public const string ParticipantCompleted = "ParticipantCompleted";
         public const string WaitingListJoined = "WaitingListJoined";
         public const string WaitingListLeft = "WaitingListLeft";
+
+        /// <summary>The waiting-list entry ended because the user registered.</summary>
+        public const string WaitingListRegistered = "WaitingListRegistered";
+
+        /// <summary>Only in entries written before the waiting list notified of free places instead of registering waiting users.</summary>
         public const string WaitingListPromoted = "WaitingListPromoted";
+        public const string WaitingListNotified = "WaitingListNotified";
     }
 
     public static class Bookings

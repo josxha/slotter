@@ -98,7 +98,8 @@ public sealed class EventRegistrationRulesTests
         Assert.Null(EventRegistrationRules.JoinWaitingListProblem(full, User(EventRegistrationStatus.WaitingEnded), before));
         Assert.Equal(RegistrationProblemCode.PlacesLeft, EventRegistrationRules.JoinWaitingListProblem(Event(places: 2, active: 1), User(), before));
         Assert.Equal(RegistrationProblemCode.AlreadyWaiting, EventRegistrationRules.JoinWaitingListProblem(full, User(EventRegistrationStatus.Waiting), before));
-        Assert.Equal(RegistrationProblemCode.AlreadyWaiting, EventRegistrationRules.RegisterProblem(Event(), User(EventRegistrationStatus.Waiting), before));
+        Assert.Null(EventRegistrationRules.RegisterProblem(Event(), User(EventRegistrationStatus.Waiting), before));
+        Assert.Equal(RegistrationProblemCode.AlreadyWaiting, EventRegistrationRules.JoinWaitingListProblem(Event(), User(EventRegistrationStatus.Waiting), before));
         Assert.Equal(RegistrationProblemCode.Closed, EventRegistrationRules.JoinWaitingListProblem(full, User(), Start));
         Assert.True(EventRegistrationRules.CanView(Event(access: EventRegistrationAccess.Roles, roles: "staff"), User(EventRegistrationStatus.WaitingEnded)));
 
@@ -106,11 +107,11 @@ public sealed class EventRegistrationRulesTests
         Assert.Equal(RegistrationProblemCode.Closed, EventRegistrationRules.LeaveWaitingListProblem(full, EventRegistrationStatus.Waiting, Start));
         Assert.Equal(RegistrationProblemCode.NotWaiting, EventRegistrationRules.LeaveWaitingListProblem(full, EventRegistrationStatus.Registered, before));
 
-        Assert.Equal(1, EventRegistrationRules.PromotableCount(Event(places: 3, active: 2), before));
-        Assert.Equal(0, EventRegistrationRules.PromotableCount(full, before));
-        Assert.Equal(int.MaxValue, EventRegistrationRules.PromotableCount(Event(), before));
-        Assert.Equal(0, EventRegistrationRules.PromotableCount(Event(places: 3), Start));
-        Assert.Equal(0, EventRegistrationRules.PromotableCount(Event(enabled: false, places: 3), before));
-        Assert.Equal(0, EventRegistrationRules.PromotableCount(Event(EventStatus.Cancelled, places: 3), before));
+        Assert.Equal(1, EventRegistrationRules.AnnounceableFreePlaces(Event(places: 3, active: 2), before));
+        Assert.Equal(0, EventRegistrationRules.AnnounceableFreePlaces(full, before));
+        Assert.Equal(EventRegistrationRules.UnlimitedPlaces, EventRegistrationRules.AnnounceableFreePlaces(Event(), before));
+        Assert.Equal(0, EventRegistrationRules.AnnounceableFreePlaces(Event(places: 3), Start));
+        Assert.Equal(0, EventRegistrationRules.AnnounceableFreePlaces(Event(enabled: false, places: 3), before));
+        Assert.Equal(0, EventRegistrationRules.AnnounceableFreePlaces(Event(EventStatus.Cancelled, places: 3), before));
     }
 }

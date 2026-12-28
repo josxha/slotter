@@ -369,7 +369,7 @@ public sealed class QuizServiceTests : BookingTestBase
 
         page = (await registrations.GetPageAsync(P(Ben), eventId))!;
         Assert.Equal(RegistrationProblemCode.QuizNotPassed, page.JoinProblem);
-        Assert.Equal(RegistrationProblemCode.QuizNotPassed, Assert.Single((await registrations.JoinWaitingListAsync(P(Ben), eventId, noAnswers, true)).Problems).Code);
+        Assert.Equal(RegistrationProblemCode.QuizNotPassed, Assert.Single((await registrations.JoinWaitingListAsync(P(Ben), eventId)).Problems).Code);
     }
 
     [Fact]

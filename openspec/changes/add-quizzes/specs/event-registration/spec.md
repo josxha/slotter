@@ -22,7 +22,7 @@ An event SHALL have registration on or off (default off). With registration on i
 ## ADDED Requirements
 
 ### Requirement: Required quiz
-If an event requires a quiz, a user SHALL register or join its waiting list only while holding a valid pass of that quiz (see quizzes, "Valid pass"), in addition to "Who may register". Otherwise the request SHALL be rejected with "quiz not passed". Holding the pass SHALL NOT be checked again later, also not on promotion from the waiting list. Changing or removing the required quiz SHALL NOT affect existing registrations.
+If an event requires a quiz, a user SHALL register or join its waiting list only while holding a valid pass of that quiz (see quizzes, "Valid pass"), in addition to "Who may register". Otherwise the request SHALL be rejected with "quiz not passed". Registering from the waiting list SHALL need a valid pass again. A registration SHALL NOT be checked again later. Changing or removing the required quiz SHALL NOT affect existing registrations.
 
 #### Scenario: Quiz not passed
 - **GIVEN** "Laser cutter introduction" requires the quiz "Laser safety" and "jdoe" holds no valid pass of it

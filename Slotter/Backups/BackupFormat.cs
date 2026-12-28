@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 21;
+    public const int CurrentVersion = 22;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version; new instances on each access, as a step may keep state while one backup is read.</summary>
-    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade(), new AddEventMinimumParticipantsUpgrade(), new AddBookingHorizonUpgrade(), new AddWikiUpgrade(), new ResourceSetsUpgrade(), new AddWalletsUpgrade(), new AddProjectsUpgrade(), new AddQuizzesUpgrade()];
+    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade(), new AddEventMinimumParticipantsUpgrade(), new AddBookingHorizonUpgrade(), new AddWikiUpgrade(), new ResourceSetsUpgrade(), new AddWalletsUpgrade(), new AddProjectsUpgrade(), new WaitingListNoticesUpgrade(), new AddQuizzesUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -527,12 +527,36 @@ public sealed class AddProjectsUpgrade : IBackupUpgrade
 }
 
 /// <summary>
-/// Version 20 → 21 adds the section <see cref="BackupSection.Quizzes"/>; events and event templates got a nullable required quiz that
+/// Version 20 → 21: events got the nullable count of free places announced to the waiting list, which restores as null. Waiting-list
+/// entries lose answers and budget like in the migration; their fee stays, and the waiting-list job refunds a wallet payment after the
+/// restore and clears it.
+/// </summary>
+public sealed class WaitingListNoticesUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 20;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
+    {
+        if (record.Table != "EventRegistrations" || record.Row["Status"]?.ToString() != nameof(Events.EventRegistrationStatus.Waiting))
+        {
+            return [record];
+        }
+
+        var row = record.Row.DeepClone().AsObject();
+        row["Answers"] = row["Answers"] is JsonArray ? new JsonArray() : "[]";
+        row["BudgetId"] = null;
+        row["BudgetPurpose"] = null;
+        return [record with { Row = row }];
+    }
+}
+
+/// <summary>
+/// Version 21 → 22 adds the section <see cref="BackupSection.Quizzes"/>; events and event templates got a nullable required quiz that
 /// restores as null.
 /// </summary>
 public sealed class AddQuizzesUpgrade : IBackupUpgrade
 {
-    public int FromVersion => 20;
+    public int FromVersion => 21;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record) => [record];
 }

@@ -460,7 +460,7 @@ public sealed class SlotterDriver
     {
         using var scope = Server.Services.CreateScope();
         var result = await scope.ServiceProvider.GetRequiredService<Slotter.Events.EventRegistrationService>()
-            .JoinWaitingListAsync(AccessControlFixture.Principal(User(userName)), id, new Dictionary<string, string?>(), false);
+            .JoinWaitingListAsync(AccessControlFixture.Principal(User(userName)), id);
         Check(result.Succeeded, $"join waiting list {userName}: {string.Join(", ", result.Problems.Select(p => p.Code))}");
     }
 

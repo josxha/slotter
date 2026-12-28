@@ -12,8 +12,8 @@ using Slotter.Data;
 namespace Slotter.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261228172513_AddQuizzes")]
-partial class AddQuizzes
+[Migration("20261228170316_WaitingListNotices")]
+partial class WaitingListNotices
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -337,7 +337,7 @@ partial class AddQuizzes
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Quizzes,Events,Bookings,Wallets,Announcements,EmailTemplates,Wiki,Projects",
+                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Wallets,Announcements,EmailTemplates,Wiki,Projects",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false
@@ -1458,6 +1458,9 @@ partial class AddQuizzes
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<int?>("AnnouncedFreePlaces")
+                    .HasColumnType("integer");
+
                 b.Property<int?>("BudgetId")
                     .HasColumnType("integer");
 
@@ -1523,9 +1526,6 @@ partial class AddQuizzes
                 b.Property<bool>("RegistrationEnabled")
                     .HasColumnType("boolean");
 
-                b.Property<int?>("RequiredQuizId")
-                    .HasColumnType("integer");
-
                 b.Property<string>("ResponsibleUserId")
                     .HasColumnType("text");
 
@@ -1550,8 +1550,6 @@ partial class AddQuizzes
                 b.HasIndex("CancelledById");
 
                 b.HasIndex("CreatedById");
-
-                b.HasIndex("RequiredQuizId");
 
                 b.HasIndex("ResponsibleUserId");
 
@@ -1823,9 +1821,6 @@ partial class AddQuizzes
                 b.Property<bool>("RegistrationEnabled")
                     .HasColumnType("boolean");
 
-                b.Property<int?>("RequiredQuizId")
-                    .HasColumnType("integer");
-
                 b.Property<string>("Translations")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
@@ -1833,8 +1828,6 @@ partial class AddQuizzes
                     .HasDefaultValueSql("'{}'::jsonb");
 
                 b.HasKey("Id");
-
-                b.HasIndex("RequiredQuizId");
 
                 b.ToTable("EventTemplates");
             });
@@ -2263,177 +2256,6 @@ partial class AddQuizzes
                     .IsUnique();
 
                 b.ToTable("ProjectVersions");
-            });
-
-        modelBuilder.Entity("Slotter.Quizzes.QuestionPool", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<DateTime>("ChangedAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("character varying(100)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("Name")
-                    .IsUnique();
-
-                b.ToTable("QuestionPools");
-            });
-
-        modelBuilder.Entity("Slotter.Quizzes.Quiz", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<int?>("AttemptLimit")
-                    .HasColumnType("integer");
-
-                b.Property<DateTime>("ChangedAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.Property<string>("Description")
-                    .HasMaxLength(2000)
-                    .HasColumnType("character varying(2000)");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("character varying(100)");
-
-                b.Property<int>("PassMark")
-                    .HasColumnType("integer");
-
-                b.Property<int?>("ValidityMinutes")
-                    .HasColumnType("integer");
-
-                b.Property<int?>("WaitMinutes")
-                    .HasColumnType("integer");
-
-                b.HasKey("Id");
-
-                b.HasIndex("Name")
-                    .IsUnique();
-
-                b.ToTable("Quizzes");
-            });
-
-        modelBuilder.Entity("Slotter.Quizzes.QuizAttempt", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<int>("PassMark")
-                    .HasColumnType("integer");
-
-                b.Property<bool>("Passed")
-                    .HasColumnType("boolean");
-
-                b.Property<string>("Questions")
-                    .IsRequired()
-                    .HasColumnType("jsonb");
-
-                b.Property<int>("QuizId")
-                    .HasColumnType("integer");
-
-                b.Property<int?>("Score")
-                    .HasColumnType("integer");
-
-                b.Property<DateTime>("StartedAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.Property<DateTime?>("SubmittedAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.Property<string>("UserId")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.HasKey("Id");
-
-                b.HasIndex("UserId");
-
-                b.HasIndex(new[] { "QuizId", "UserId" }, "IX_QuizAttempts_Open")
-                    .IsUnique()
-                    .HasFilter("\"SubmittedAt\" IS NULL");
-
-                b.HasIndex(new[] { "QuizId", "UserId" }, "IX_QuizAttempts_QuizId_UserId");
-
-                b.ToTable("QuizAttempts");
-            });
-
-        modelBuilder.Entity("Slotter.Quizzes.QuizPool", b =>
-            {
-                b.Property<int>("QuizId")
-                    .HasColumnType("integer");
-
-                b.Property<int>("PoolId")
-                    .HasColumnType("integer");
-
-                b.Property<int>("Position")
-                    .HasColumnType("integer");
-
-                b.Property<int>("QuestionCount")
-                    .HasColumnType("integer");
-
-                b.HasKey("QuizId", "PoolId");
-
-                b.HasIndex("PoolId");
-
-                b.ToTable("QuizPools");
-            });
-
-        modelBuilder.Entity("Slotter.Quizzes.QuizQuestion", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<DateTime>("ChangedAt")
-                    .HasColumnType("timestamp without time zone");
-
-                b.Property<string>("Choices")
-                    .IsRequired()
-                    .HasColumnType("jsonb");
-
-                b.Property<string>("Parts")
-                    .IsRequired()
-                    .HasColumnType("jsonb");
-
-                b.Property<int>("PoolId")
-                    .HasColumnType("integer");
-
-                b.Property<string>("Text")
-                    .IsRequired()
-                    .HasMaxLength(1000)
-                    .HasColumnType("character varying(1000)");
-
-                b.Property<string>("Type")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("PoolId");
-
-                b.ToTable("QuizQuestions");
             });
 
         modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>
@@ -3171,11 +2993,6 @@ partial class AddQuizzes
                     .HasForeignKey("CreatedById")
                     .OnDelete(DeleteBehavior.SetNull);
 
-                b.HasOne("Slotter.Quizzes.Quiz", null)
-                    .WithMany()
-                    .HasForeignKey("RequiredQuizId")
-                    .OnDelete(DeleteBehavior.SetNull);
-
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("ResponsibleUserId")
@@ -3281,14 +3098,6 @@ partial class AddQuizzes
                     .IsRequired();
 
                 b.Navigation("Resource");
-            });
-
-        modelBuilder.Entity("Slotter.Events.EventTemplate", b =>
-            {
-                b.HasOne("Slotter.Quizzes.Quiz", null)
-                    .WithMany()
-                    .HasForeignKey("RequiredQuizId")
-                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("Slotter.Events.EventTemplateCompletionRole", b =>
@@ -3449,47 +3258,6 @@ partial class AddQuizzes
                 b.HasOne("Slotter.Projects.Project", null)
                     .WithMany()
                     .HasForeignKey("ProjectId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-            });
-
-        modelBuilder.Entity("Slotter.Quizzes.QuizAttempt", b =>
-            {
-                b.HasOne("Slotter.Quizzes.Quiz", null)
-                    .WithMany()
-                    .HasForeignKey("QuizId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.HasOne("Slotter.Data.ApplicationUser", null)
-                    .WithMany()
-                    .HasForeignKey("UserId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-            });
-
-        modelBuilder.Entity("Slotter.Quizzes.QuizPool", b =>
-            {
-                b.HasOne("Slotter.Quizzes.QuestionPool", "Pool")
-                    .WithMany()
-                    .HasForeignKey("PoolId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.HasOne("Slotter.Quizzes.Quiz", null)
-                    .WithMany("Pools")
-                    .HasForeignKey("QuizId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.Navigation("Pool");
-            });
-
-        modelBuilder.Entity("Slotter.Quizzes.QuizQuestion", b =>
-            {
-                b.HasOne("Slotter.Quizzes.QuestionPool", null)
-                    .WithMany("Questions")
-                    .HasForeignKey("PoolId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
@@ -3664,16 +3432,6 @@ partial class AddQuizzes
                 b.Navigation("Items");
 
                 b.Navigation("Members");
-            });
-
-        modelBuilder.Entity("Slotter.Quizzes.QuestionPool", b =>
-            {
-                b.Navigation("Questions");
-            });
-
-        modelBuilder.Entity("Slotter.Quizzes.Quiz", b =>
-            {
-                b.Navigation("Pools");
             });
 
         modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>

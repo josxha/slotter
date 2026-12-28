@@ -321,10 +321,10 @@
     "Places",
     "RegistrationAccess",
     "RegistrationEnabled",
-    "RequiredQuizId",
     "Translations"
   ],
   "Events": [
+    "AnnouncedFreePlaces",
     "BudgetId",
     "CancellationReason",
     "CancelledAt",
@@ -345,7 +345,6 @@
     "Places",
     "RegistrationAccess",
     "RegistrationEnabled",
-    "RequiredQuizId",
     "ResponsibleUserId",
     "Start",
     "Status",
@@ -428,47 +427,6 @@
     "Title",
     "UpdatedAt",
     "Visibility"
-  ],
-  "QuestionPools": [
-    "ChangedAt",
-    "Id",
-    "Name"
-  ],
-  "QuizAttempts": [
-    "Id",
-    "PassMark",
-    "Passed",
-    "Questions",
-    "QuizId",
-    "Score",
-    "StartedAt",
-    "SubmittedAt",
-    "UserId"
-  ],
-  "QuizPools": [
-    "PoolId",
-    "Position",
-    "QuestionCount",
-    "QuizId"
-  ],
-  "QuizQuestions": [
-    "ChangedAt",
-    "Choices",
-    "Id",
-    "Parts",
-    "PoolId",
-    "Text",
-    "Type"
-  ],
-  "Quizzes": [
-    "AttemptLimit",
-    "ChangedAt",
-    "Description",
-    "Id",
-    "Name",
-    "PassMark",
-    "ValidityMinutes",
-    "WaitMinutes"
   ],
   "ResourceGroupRoleSchedules": [
     "GroupId",

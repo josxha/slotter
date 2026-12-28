@@ -53,7 +53,6 @@ else
                 <tr><th>@L["Budget_Field_Period"]</th><td>@BudgetText.Period(p.FirstDay, p.LastDay)</td></tr>
                 <tr><th>@L["Budget_Field_Amount"]</th><td data-testid="budget">@Money(details.Balance.Amount)</td></tr>
                 <tr><th>@L["Budget_Used"]</th><td data-testid="used">@Money(details.Balance.Used)</td></tr>
-                <tr><th>@L["Budget_Reserved"]</th><td data-testid="reserved">@Money(details.Balance.Reserved)</td></tr>
                 @if (details.Balance.Income != 0)
                 {
                     <tr><th>@L["Budget_Income"]</th><td data-testid="income">@Money(details.Balance.Income)</td></tr>

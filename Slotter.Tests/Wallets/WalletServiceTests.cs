@@ -296,14 +296,14 @@ public sealed class WalletServiceTests : BookingTestBase
     }
 
     [Fact]
-    public async Task Waiting_list_pays_at_joining_and_refunds_when_waiting_in_vain()
+    public async Task Waiting_list_takes_no_payment()
     {
         await SetUpAsync();
         await CreditAsync(Jdoe, 25m);
         var ev = await EventAsync(places: 1);
         Assert.True((await _registrations.RegisterAsync(P(Anna), ev, NoAnswers, true)).Succeeded);
-        Assert.True((await _registrations.JoinWaitingListAsync(P(Jdoe), ev, NoAnswers, true, new RegistrationCharge(null, null, true))).Succeeded);
-        Assert.Equal(5m, await BalanceAsync(Jdoe));
+        Assert.True((await _registrations.JoinWaitingListAsync(P(Jdoe), ev)).Succeeded);
+        Assert.Equal(25m, await BalanceAsync(Jdoe));
         var anna = (await _registrations.GetPageAsync(Admin, ev))!.Participants.Single(p => p.User!.UserName == "anna");
         Assert.Equal(RegistrationProblemCode.NotCancelled, Assert.Single((await _registrations.RefundToWalletAsync(P(_office), anna.RegistrationId)).Problems).Code);
 

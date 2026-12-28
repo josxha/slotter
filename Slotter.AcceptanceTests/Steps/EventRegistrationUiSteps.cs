@@ -108,7 +108,7 @@ public sealed partial class EventRegistrationUiSteps(SlotterDriver driver, QuizD
     [When(@"^""(\w+)"" opens it$")]
     public async Task OpensIt(string userName) => await OpenAsync(userName, $"/events/{_eventId}");
 
-    [Then(@"^""Join waiting list"" is shown instead of ""Register"" and ""no places left"" is shown$")]
+    [Then(@"^""Notify me when a place becomes free"" is shown instead of ""Register"" and ""no places left"" is shown$")]
     public async Task JoinInsteadOfRegister()
     {
         var page = await driver.PageAsync();
@@ -126,53 +126,61 @@ public sealed partial class EventRegistrationUiSteps(SlotterDriver driver, QuizD
         await driver.JoinWaitingListAsync("ben", _eventId!.Value);
     }
 
-    [When(@"^""(\w+)"" opens it and selects ""Join waiting list""$")]
-    public async Task OpensAndJoins(string userName)
+    [When(@"^""(\w+)"" opens it and selects ""(Notify me when a place becomes free|Stop notifications)""$")]
+    public async Task OpensAndSelects(string userName, string button)
     {
         var page = await OpenAsync(userName, $"/events/{_eventId}");
-        await page.GetByTestId("join-waiting-list").ClickAsync();
+        await page.GetByTestId(button == "Stop notifications" ? "leave-waiting-list" : "join-waiting-list").ClickAsync();
     }
 
-    [Then(@"^""\w+"" is shown on the waiting list at position (\d+)$")]
-    public async Task ShownWaiting(int position)
+    [Then(@"^the page states that ""\w+"" will be notified and shows ""(\d+) on the waiting list""$")]
+    public async Task StatesNotified(int count)
     {
         var page = await driver.PageAsync();
-        await Expect(page.GetByTestId("waiting")).ToContainTextAsync(driver.Text("WaitingList_YouAreWaiting", position, "").Split(" (")[0]);
+        await Expect(page.GetByTestId("waiting")).ToContainTextAsync(driver.Text("WaitingList_YouAreWaiting"));
+        await Expect(page.GetByTestId("waiting-count")).ToHaveTextAsync(driver.Text("WaitingList_Count", count));
     }
 
-    /// <summary>One place, taken by "anna"; users "w1" … join before <paramref name="userName"/>, so it ends at <paramref name="position"/>.</summary>
-    [Given(@"^""(\w+)"" is on the waiting list of ""([^""]+)"" at position (\d+)$")]
-    public async Task WaitingAt(string userName, string name, int position)
+    /// <summary>One place, taken by "jdoe" or "anna"; <paramref name="userName"/> is on the waiting list.</summary>
+    [Given(@"^""(\w+)"" is on the waiting list of a full event$")]
+    public async Task WaitingFull(string userName) => await WaitingFor(userName, "Laser cutter introduction");
+
+    [Then(@"^""(\w+)"" is not on the waiting list$")]
+    public async Task NotWaiting(string userName)
+    {
+        var page = await driver.PageAsync();
+        await Expect(page.GetByTestId("waiting-ended")).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("join-waiting-list")).ToBeVisibleAsync();
+    }
+
+    /// <summary>One place, taken by "anna" (or "jdoe" if <paramref name="userName"/> is "anna"); <paramref name="userName"/> is on the waiting list.</summary>
+    [Given(@"^""(\w+)"" is on the waiting list of ""([^""]+)""$")]
+    public async Task WaitingFor(string userName, string name)
     {
         var id = await EventAsync(name, At("14:00", 1), 1);
-        await UserAsync("anna");
-        await driver.RegisterAsync("anna", id);
-        for (var i = 1; i < position; i++)
-        {
-            await UserAsync($"w{i}");
-            await driver.JoinWaitingListAsync($"w{i}", id);
-        }
-
+        var participant = userName == "anna" ? "jdoe" : "anna";
+        await UserAsync(participant);
+        await driver.RegisterAsync(participant, id);
         await UserAsync(userName);
         await driver.JoinWaitingListAsync(userName, id);
     }
 
-    [Then(@"^""([^""]+)"" shows ""waiting list"" with position (\d+)$")]
-    public async Task OverviewShowsWaiting(string name, int position)
+    [Then(@"^""([^""]+)"" shows ""waiting list""$")]
+    public async Task OverviewShowsWaiting(string name)
     {
         var row = (await driver.PageAsync()).GetByTestId("overview").Locator("tbody tr").Filter(new() { HasText = name });
-        await Expect(row.GetByTestId("waiting-chip")).ToHaveTextAsync(driver.Text("WaitingList_Position", position));
+        await Expect(row.GetByTestId("waiting-chip")).ToHaveTextAsync(driver.Text("WaitingList_Title"));
     }
 
-    [Then(@"^the section ""Events"" lists ""([^""]+)"" with ""waiting list"" and position (\d+)$")]
-    public async Task SectionListsWaiting(string name, int position)
+    [Then(@"^the section ""Events"" lists ""([^""]+)"" with ""waiting list""$")]
+    public async Task SectionListsWaiting(string name)
     {
         var row = (await driver.PageAsync()).GetByTestId("my-registrations").Locator("tbody tr").Filter(new() { HasText = name });
-        await Expect(row.GetByTestId("waiting-chip")).ToHaveTextAsync(driver.Text("WaitingList_Position", position));
+        await Expect(row.GetByTestId("waiting-chip")).ToHaveTextAsync(driver.Text("WaitingList_Title"));
     }
 
     [Given(@"^""(\w+)"" is on the waiting list of an event tomorrow$")]
-    public async Task WaitingTomorrow(string userName) => await WaitingAt(userName, "Laser cutter introduction", 1);
+    public async Task WaitingTomorrow(string userName) => await WaitingFor(userName, "Laser cutter introduction");
 
     [When(@"^""(\w+)"" selects ""remove"" for ""(\w+)"" in the waiting list and confirms$")]
     public async Task RemovesWaiting(string staff, string userName)

@@ -45,13 +45,13 @@ public sealed class BudgetRulesTests
     }
 
     [Fact]
-    public void Remaining_budget_counts_income_used_and_reserved() =>
-        Assert.Equal(430m, new BudgetBalance(500m, 100m, 0m, 30m).Remaining);
+    public void Remaining_budget_counts_income_and_used() =>
+        Assert.Equal(430m, new BudgetBalance(500m, 100m, 30m).Remaining);
 
     [Fact]
     public void Budget_limit_unless_overdrawn()
     {
-        var balance = new BudgetBalance(100m, 90m, 0m);
+        var balance = new BudgetBalance(100m, 90m);
         Assert.Equal(BudgetChargeProblem.BudgetExceeded, BudgetRules.Check(Budget(), balance, "member", Day(Today), Today, 12m));
         Assert.Null(BudgetRules.Check(Budget(), balance, "member", Day(Today), Today, 10m));
         Assert.Null(BudgetRules.Check(Budget(mayOverdraw: true), balance, "member", Day(Today), Today, 12m));

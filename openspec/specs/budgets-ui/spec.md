@@ -41,7 +41,7 @@ The navigation SHALL show "Budgets" under the heading "Budgets" to holders of "C
 - **THEN** the access denied page is shown
 
 ### Requirement: Budget page
-`/budgets/{id}` SHALL show the budget's data, the used and reserved amount, the income and the remaining amount and whether it may be overdrawn; for owners, members and creators without "Manage budgets" read-only. Holders of "Manage budgets" SHALL get "Edit", "Delete" with confirmation and the history; the owner and the creator SHALL get the history.
+`/budgets/{id}` SHALL show the budget's data, the used amount, the income and the remaining amount and whether it may be overdrawn; for owners, members and creators without "Manage budgets" read-only. Holders of "Manage budgets" SHALL get "Edit", "Delete" with confirmation and the history; the owner and the creator SHALL get the history.
 
 #### Scenario: Overdrawn budget
 - **GIVEN** "Drone prototype" with amount 500.00 has charges of 520.00 and may be overdrawn
@@ -49,7 +49,7 @@ The navigation SHALL show "Budgets" under the heading "Budgets" to holders of "C
 - **THEN** the page shows used 520.00 and remaining -20.00
 
 ### Requirement: Charges on the budget page
-The budget page SHALL list the charges the user may see, newest start first: start, user, booking with resource or event with name (each linking to its page), purpose, amount, "reserved" for waiting-list reservations and "cancelled" for released ones. It SHALL filter by user and by a first and last day of the start, and show the sum of the listed charges, without reserved and cancelled entries.
+The budget page SHALL list the charges the user may see, newest start first: start, user, booking with resource or event with name (each linking to its page), purpose, amount and "cancelled" for released ones. It SHALL filter by user and by a first and last day of the start, and show the sum of the listed charges, without cancelled entries.
 
 #### Scenario: Filter by user and time
 - **GIVEN** "Drone prototype" has charges of "jdoe" in January and March and of "anna" in March
@@ -62,9 +62,9 @@ The budget page SHALL list the charges the user may see, newest start first: sta
 - **THEN** the charge lists "Laser cutter introduction", "jdoe" and 20.00
 
 #### Scenario: Waiting-list reservation listed
-- **GIVEN** "jdoe" waits for "Laser cutter introduction" with fee 20.00 reserved on "Drone prototype"
+- **GIVEN** "jdoe" is on the waiting list of "Laser cutter introduction" with fee 20.00 and is a member of "Drone prototype"
 - **WHEN** "prof" opens the budget page
-- **THEN** the entry lists "Laser cutter introduction", "jdoe", 20.00 and "reserved"
+- **THEN** no entry lists "Laser cutter introduction" and "jdoe"
 
 ### Requirement: Events on the budget page
 The charges of bookings of events on the budget SHALL show the event instead of a user. Owners, creators and holders of "Manage budgets" SHALL also see the paid fees of these events as entries marked "income", not counted in the sum of charges.

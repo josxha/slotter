@@ -511,7 +511,14 @@ Format:
 - Decision: Table `WalletTransactions` is the ledger (credit, debit, payment, refund); the balance is the sum, read in the `WriteLock` transaction that pays, so it cannot be overdrawn. `Payments` rows stay status snapshots and get `ManualAmount`, `WalletAmount` and `Details`; writers compute the wallet part from the item's payment and refund transactions and store it on each snapshot, so the status stays when transactions are deleted with an account or not restored. Refunds on cancellation come from `WalletRefundInterceptor`, an EF `SaveChangesInterceptor` that reacts to bookings and registrations entering a cancelled state. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-28-add-user-wallet/design.md).
 - Consequences: Every cancellation path refunds without its own code, including later ones. Bulk updates with `ExecuteUpdate` bypass the interceptor and must not cancel paid items. Old `Paid` rows without a manual amount count as paid in full by hand.
 
-## 072 – Quiz questions and attempts as JSON snapshots, rules free of EF Core
+## 072 – Free places announced by the minute job from a stored count
+- Date: 2026-12-28
+- Status: Accepted
+- Context: The waiting list no longer promotes in order; everyone on it gets an email when a place becomes free and whoever registers first gets it (issue #225). Places are freed on many paths: cancellation, removal, payment expiry, more or unlimited places, deleted accounts.
+- Decision: `Event.AnnouncedFreePlaces` stores the free places last announced, only while somebody waits. The existing per-minute job of `EventRegistrationService` compares it with the current free places of scheduled events that have not started; if there are more, it emails every active waiting user and records "waiting list notified"; then it stores the new count. The migration clears answers, budget and fee of existing waiting entries; entries paid from the wallet keep the fee until the same job refunds the payment. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-28-notify-on-free-places/design.md).
+- Consequences: No freeing path needs its own notice code, and places freed within the same minute lead to one email. The notice comes up to a minute late. A place taken within that minute is not announced.
+
+## 073 – Quiz questions and attempts as JSON snapshots, rules free of EF Core
 - Date: 2026-12-28
 - Status: Accepted
 - Context: Events need a passed quiz before registration, with questions drawn from pools, a pass mark, an attempt limit, a wait time and an optional pass validity (issue #66). The four question types differ in shape, and attempts must stay readable after questions change.

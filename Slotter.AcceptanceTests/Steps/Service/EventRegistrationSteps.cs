@@ -610,7 +610,7 @@ public sealed partial class EventRegistrationSteps(SlotterDriver driver, Service
         await driver.AddToRoleAsync(userName, role);
         await RegisteredAsync("user1");
         var joined = await driver.WithAsync<EventRegistrationService, RegistrationResult>(s =>
-            s.JoinWaitingListAsync(driver.Principal(userName), _event!.Value, new Dictionary<string, string?>(), true));
+            s.JoinWaitingListAsync(driver.Principal(userName), _event!.Value));
         Assert.True(joined.Succeeded, string.Join(", ", joined.Problems.Select(p => p.Code)));
         Assert.True((await driver.WithAsync<EventRegistrationService, RegistrationResult>(s =>
             s.LeaveWaitingListAsync(driver.Principal(userName), _event!.Value))).Succeeded);

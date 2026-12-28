@@ -8,7 +8,7 @@ Every user has a wallet: a balance in the instance's currency that pays bookings
 
 When a booking or a registration costs something and the user has a balance, the form offers **Use wallet balance**. It is off by default. The wallet pays the open amount, or its whole balance if that is lower; the form shows how much comes from the wallet and how much is left to pay. The rest is paid in another way, e.g. at the desk. A budget pays the whole amount, so the switch is hidden when a budget is chosen.
 
-A booking or registration that is not paid yet can be paid from the wallet later, from its details page or the event page. On the waiting list the fee is paid when joining.
+A booking or registration that is not paid yet can be paid from the wallet later, from its details page or the event page. The waiting list takes no payment.
 
 ## Manual payments
 
@@ -16,7 +16,7 @@ A booking or registration that is not paid yet can be paid from the wallet later
 
 ## Refunds
 
-When a booking or registration is cancelled, the part paid from the wallet goes back to the wallet. This also applies when an event is cancelled or a waiting list entry gets no place. When a booking gets cheaper, the difference goes to the wallet.
+When a booking or registration is cancelled, the part paid from the wallet goes back to the wallet. This also applies when an event is cancelled. When a booking gets cheaper, the difference goes to the wallet.
 
 Manual payments of a cancelled booking or registration can be refunded to the wallet once by staff with "Manage wallets", e.g. instead of paying cash back.
 
