@@ -18,9 +18,6 @@ public class BlockedTime
     /// <summary>Null = until further notice.</summary>
     public DateTime? End { get; set; }
 
-    /// <summary>Blocked instances per resource; null = all.</summary>
-    public int? Instances { get; set; }
-
     public string Reason { get; set; } = "";
 
     /// <summary>Null after that account was deleted.</summary>
@@ -45,4 +42,7 @@ public class BlockedTimeResource
     public int ResourceId { get; set; }
 
     public Resource? Resource { get; set; }
+
+    /// <summary>Blocked instances of the resource; null = all. 0 only in checks that leave the blocked time out.</summary>
+    public int? Instances { get; set; }
 }

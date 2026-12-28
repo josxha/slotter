@@ -2654,9 +2654,6 @@ deine Buchung wurde storniert.
   <data name="Blocked_Field_Period" xml:space="preserve">
     <value>Zeitraum</value>
   </data>
-  <data name="Blocked_Field_Instances" xml:space="preserve">
-    <value>Gesperrte Instanzen</value>
-  </data>
   <data name="Blocked_Field_Reason" xml:space="preserve">
     <value>Grund</value>
   </data>
@@ -2681,9 +2678,6 @@ deine Buchung wurde storniert.
   <data name="Blocked_Deleted" xml:space="preserve">
     <value>Sperrung gelöscht.</value>
   </data>
-  <data name="Blocked_AllInstances" xml:space="preserve">
-    <value>Alle Instanzen</value>
-  </data>
   <data name="Blocked_AllResources" xml:space="preserve">
     <value>Alle Ressourcen</value>
   </data>
@@ -2704,9 +2698,6 @@ deine Buchung wurde storniert.
   </data>
   <data name="Blocked_OpenEnd" xml:space="preserve">
     <value>Bis auf Weiteres</value>
-  </data>
-  <data name="Blocked_InstancesHelp" xml:space="preserve">
-    <value>Je Ressource gesperrt; mehr als vorhanden sperrt alle.</value>
   </data>
   <data name="Blocked_ReasonHelp" xml:space="preserve">
     <value>Wird Nutzern auf der Buchungsseite angezeigt.</value>
@@ -6356,5 +6347,29 @@ die Organisation hat dich von der Warteliste für diese Veranstaltung entfernt.
   </data>
   <data name="Book_Horizon" xml:space="preserve">
     <value>Buchungen können höchstens {0} im Voraus beginnen (spätester Beginn {1}).</value>
+  </data>
+  <data name="Blocked_MembersOf" xml:space="preserve">
+    <value>Mitglieder von {0}</value>
+  </data>
+  <data name="Blocked_Members_All" xml:space="preserve">
+    <value>Alle Mitglieder</value>
+  </data>
+  <data name="Blocked_Members_Number" xml:space="preserve">
+    <value>Anzahl Mitglieder</value>
+  </data>
+  <data name="Blocked_Members_Selected" xml:space="preserve">
+    <value>Ausgewählte Mitglieder</value>
+  </data>
+  <data name="Blocked_Field_MemberCount" xml:space="preserve">
+    <value>Anzahl Mitglieder</value>
+  </data>
+  <data name="Blocked_Field_Members" xml:space="preserve">
+    <value>Mitglieder</value>
+  </data>
+  <data name="Blocked_NoMembers" xml:space="preserve">
+    <value>Wähle mindestens ein Mitglied aus.</value>
+  </data>
+  <data name="Blocked_ResourceInstances" xml:space="preserve">
+    <value>{0} ({1} von {2})</value>
   </data>
 </root>

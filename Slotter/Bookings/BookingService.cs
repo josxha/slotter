@@ -618,7 +618,7 @@ public sealed partial class BookingService(
             .Join(db.BlockedTimes, r => r.BlockedTimeId, b => b.Id,
                 (r, b) => new
                 {
-                    r.ResourceId, r.Resource!.SetId, r.Resource.Name, r.Resource.Translations, r.Resource.Instances, Blocked = b.Instances, b.Start,
+                    r.ResourceId, r.Resource!.SetId, r.Resource.Name, r.Resource.Translations, r.Resource.Instances, Blocked = r.Instances, b.Start,
                     b.End, b.Reason, b.EventId,
                 })
             .Where(x => x.Start < to && (x.End == null || from < x.End))

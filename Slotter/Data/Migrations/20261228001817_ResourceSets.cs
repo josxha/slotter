@@ -38,6 +38,22 @@ public partial class ResourceSets : Migration
 
         // No data migration: instance counts are dropped; operators recreate sets with members (decision log).
         migrationBuilder.Sql("UPDATE \"Resources\" SET \"Instances\" = 1;");
+
+        // Blocked instances move from the block to each of its resources.
+        migrationBuilder.AddColumn<int>(
+            name: "Instances",
+            table: "BlockedTimeResources",
+            type: "integer",
+            nullable: true);
+
+        migrationBuilder.Sql("""
+            UPDATE "BlockedTimeResources" AS r SET "Instances" = b."Instances"
+            FROM "BlockedTimes" AS b WHERE b."Id" = r."BlockedTimeId";
+            """);
+
+        migrationBuilder.DropColumn(
+            name: "Instances",
+            table: "BlockedTimes");
     }
 
     /// <inheritdoc />
@@ -58,5 +74,15 @@ public partial class ResourceSets : Migration
         migrationBuilder.DropColumn(
             name: "SetId",
             table: "Resources");
+
+        migrationBuilder.AddColumn<int>(
+            name: "Instances",
+            table: "BlockedTimes",
+            type: "integer",
+            nullable: true);
+
+        migrationBuilder.DropColumn(
+            name: "Instances",
+            table: "BlockedTimeResources");
     }
 }

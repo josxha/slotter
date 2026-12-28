@@ -383,6 +383,20 @@ public sealed class BackupFormatTests
     }
 
     [Fact]
+    public void Version_16_blocked_instances_move_to_the_resources_of_the_block()
+    {
+        var upgrade = Assert.Single(BackupFormat.Upgrades, u => u is ResourceSetsUpgrade);
+        var counted = Assert.Single(upgrade.Upgrade(new BackupRecord("BlockedTimes", new JsonObject { ["Id"] = 1, ["Instances"] = 2 })));
+        Assert.Single(upgrade.Upgrade(new BackupRecord("BlockedTimes", new JsonObject { ["Id"] = 2, ["Instances"] = null })));
+
+        Assert.Equal("""{"Id":1}""", counted.Row.ToJsonString());
+        Assert.Equal("""{"BlockedTimeId":1,"ResourceId":5,"Instances":2}""", Assert.Single(upgrade.Upgrade(
+            new BackupRecord("BlockedTimeResources", new JsonObject { ["BlockedTimeId"] = 1, ["ResourceId"] = 5 }))).Row.ToJsonString());
+        Assert.Equal("""{"BlockedTimeId":2,"ResourceId":5,"Instances":null}""", Assert.Single(upgrade.Upgrade(
+            new BackupRecord("BlockedTimeResources", new JsonObject { ["BlockedTimeId"] = 2, ["ResourceId"] = 5 }))).Row.ToJsonString());
+    }
+
+    [Fact]
     public void Field_names_are_cut_to_the_maximum_length_with_their_number()
     {
         var label = new string('x', 98) + " y";

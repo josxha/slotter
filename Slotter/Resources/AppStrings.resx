@@ -2654,9 +2654,6 @@ your booking was cancelled.
   <data name="Blocked_Field_Period" xml:space="preserve">
     <value>Period</value>
   </data>
-  <data name="Blocked_Field_Instances" xml:space="preserve">
-    <value>Blocked instances</value>
-  </data>
   <data name="Blocked_Field_Reason" xml:space="preserve">
     <value>Reason</value>
   </data>
@@ -2681,9 +2678,6 @@ your booking was cancelled.
   <data name="Blocked_Deleted" xml:space="preserve">
     <value>Block deleted.</value>
   </data>
-  <data name="Blocked_AllInstances" xml:space="preserve">
-    <value>All instances</value>
-  </data>
   <data name="Blocked_AllResources" xml:space="preserve">
     <value>All resources</value>
   </data>
@@ -2704,9 +2698,6 @@ your booking was cancelled.
   </data>
   <data name="Blocked_OpenEnd" xml:space="preserve">
     <value>Until further notice</value>
-  </data>
-  <data name="Blocked_InstancesHelp" xml:space="preserve">
-    <value>Blocked per resource; more than a resource has blocks all of them.</value>
   </data>
   <data name="Blocked_ReasonHelp" xml:space="preserve">
     <value>Shown to users on the booking page.</value>
@@ -6356,5 +6347,29 @@ the organizers removed you from the waiting list for this event.
   </data>
   <data name="Book_Horizon" xml:space="preserve">
     <value>Bookings can start at most {0} ahead (latest start {1}).</value>
+  </data>
+  <data name="Blocked_MembersOf" xml:space="preserve">
+    <value>Members of {0}</value>
+  </data>
+  <data name="Blocked_Members_All" xml:space="preserve">
+    <value>All members</value>
+  </data>
+  <data name="Blocked_Members_Number" xml:space="preserve">
+    <value>Number of members</value>
+  </data>
+  <data name="Blocked_Members_Selected" xml:space="preserve">
+    <value>Selected members</value>
+  </data>
+  <data name="Blocked_Field_MemberCount" xml:space="preserve">
+    <value>Number of members</value>
+  </data>
+  <data name="Blocked_Field_Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Blocked_NoMembers" xml:space="preserve">
+    <value>Select at least one member.</value>
+  </data>
+  <data name="Blocked_ResourceInstances" xml:space="preserve">
+    <value>{0} ({1} of {2})</value>
   </data>
 </root>

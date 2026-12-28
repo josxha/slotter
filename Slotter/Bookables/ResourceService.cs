@@ -380,7 +380,7 @@ public sealed class ResourceService(
         foreach (var blockedTime in blocked)
         {
             var before = BlockedTimeSnapshot.Of(blockedTime);
-            var after = BlockedTimeSnapshot.Of(blockedTime, blockedTime.Resources.Where(r => r.ResourceId != id).Select(r => r.Resource!.Name));
+            var after = BlockedTimeSnapshot.Of(blockedTime, blockedTime.Resources.Where(r => r.ResourceId != id));
             await (after.Resources.Count == 0
                 ? BlockedTimeEvents.RecordAsync(events, actor, EventTypes.Resources.BlockedTimeDeleted, blockedTime.Id, before, null, ct)
                 : BlockedTimeEvents.RecordAsync(events, actor, EventTypes.Resources.BlockedTimeChanged, blockedTime.Id, after,

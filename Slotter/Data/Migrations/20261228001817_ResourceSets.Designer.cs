@@ -380,9 +380,6 @@ partial class ResourceSets
                 b.Property<int?>("EventId")
                     .HasColumnType("integer");
 
-                b.Property<int?>("Instances")
-                    .HasColumnType("integer");
-
                 b.Property<string>("Reason")
                     .IsRequired()
                     .HasMaxLength(200)
@@ -408,6 +405,9 @@ partial class ResourceSets
                     .HasColumnType("integer");
 
                 b.Property<int>("ResourceId")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("Instances")
                     .HasColumnType("integer");
 
                 b.HasKey("BlockedTimeId", "ResourceId");

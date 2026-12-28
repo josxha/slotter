@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228001817_ResourceSets";
+    public override string LastMigrationId => "20261228004524_Tmp";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -382,9 +382,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("EventId")
                     .HasColumnType("integer");
 
-                b.Property<int?>("Instances")
-                    .HasColumnType("integer");
-
                 b.Property<string>("Reason")
                     .IsRequired()
                     .HasMaxLength(200)
@@ -410,6 +407,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 b.Property<int>("ResourceId")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("Instances")
                     .HasColumnType("integer");
 
                 b.HasKey("BlockedTimeId", "ResourceId");

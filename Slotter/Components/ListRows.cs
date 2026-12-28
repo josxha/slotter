@@ -16,17 +16,16 @@ public static class ListRows
     /// <summary>Resource list: searches name, group and schedule.</summary>
     public static bool Matches(string? term, ResourceSummary r) => ListSearch.Matches(term, r.Name, r.Group, r.DefaultSchedule);
 
-    public static string Resources(BlockedTimeSummary b) => string.Join(", ", b.Resources);
+    /// <summary>Resources of a blocked time; one blocked with a number shows it, e.g. "Prusa MK4 (1 of 4)".</summary>
+    public static string Resources(BlockedTimeSummary b, IStringLocalizer l) =>
+        string.Join(", ", b.Resources.Select((name, i) => b.Instances[i] is { } n ? l["Blocked_ResourceInstances", name, n, b.Totals[i]].Value : name));
 
     /// <summary>Reason of a blocked time; the event name for blocked times of an event.</summary>
     public static string Reason(BlockedTimeSummary b) => b.Event?.Name ?? b.Reason;
 
     /// <summary>Blocked time list: searches resources, reason and creator.</summary>
     public static bool Matches(string? term, BlockedTimeSummary b, IStringLocalizer l) =>
-        ListSearch.Matches(term, Resources(b), Reason(b), Person(b.CreatedBy, l));
-
-    /// <summary>Sort key of blocked instances; "all instances" sorts after any number.</summary>
-    public static int InstancesKey(BlockedTimeSummary b) => b.Instances ?? int.MaxValue;
+        ListSearch.Matches(term, Resources(b, l), Reason(b), Person(b.CreatedBy, l));
 
     /// <summary>Event list: searches name, resources and responsible user.</summary>
     public static bool Matches(string? term, EventSummary e, IStringLocalizer l) =>

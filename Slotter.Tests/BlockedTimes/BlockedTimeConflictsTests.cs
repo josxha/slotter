@@ -82,8 +82,8 @@ public sealed class BlockedTimeConflictsTests
 
     private static BlockedTime Of(int id, string start, string? end, int? instances, params int[] resourceIds) => new()
     {
-        Id = id, Start = T(start), End = end is null ? null : T(end), Instances = instances,
-        Resources = resourceIds.Select(r => new BlockedTimeResource { BlockedTimeId = id, ResourceId = r }).ToList(),
+        Id = id, Start = T(start), End = end is null ? null : T(end),
+        Resources = resourceIds.Select(r => new BlockedTimeResource { BlockedTimeId = id, ResourceId = r, Instances = instances }).ToList(),
     };
 
     [Fact]

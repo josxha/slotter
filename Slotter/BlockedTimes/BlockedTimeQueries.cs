@@ -55,9 +55,9 @@ public static class BlockedTimeQueries
 
     /// <summary>
     /// The blocked instances of <paramref name="blocked"/> for resource <paramref name="resourceId"/> with <paramref name="instances"/>
-    /// instances: a block of the resource blocks its number of instances; a block of a member (<paramref name="isMember"/>) blocks one.
-    /// A member in several blocks counts once: each later block only adds the time not yet covered. A block with 0 instances (a check
-    /// without the block) blocks no member.
+    /// instances: a block of the resource blocks the number of instances of its row; a block of a member (<paramref name="isMember"/>)
+    /// blocks one. A member in several blocks counts once: each later block only adds the time not yet covered. A row with 0 instances (a
+    /// check without the block) blocks nothing.
     /// </summary>
     public static List<BookedInterval> Intervals(IEnumerable<BlockedTime> blocked, int resourceId, int instances, Func<int, bool> isMember)
     {
@@ -65,16 +65,13 @@ public static class BlockedTimeQueries
         var members = new List<(int MemberId, int Id, DateTime Start, DateTime End)>();
         foreach (var b in blocked)
         {
-            if (b.Resources.Any(r => r.ResourceId == resourceId))
+            if (b.Resources.FirstOrDefault(r => r.ResourceId == resourceId) is { } own)
             {
-                result.AddRange(BlockedTimeConflicts.Intervals(b.Id, b.Start, b.End, b.Instances, instances));
+                result.AddRange(BlockedTimeConflicts.Intervals(b.Id, b.Start, b.End, own.Instances, instances));
             }
 
-            if (b.Instances != 0)
-            {
-                members.AddRange(b.Resources.Select(r => r.ResourceId).Where(id => id != resourceId && isMember(id)).Distinct()
-                    .Select(m => (m, b.Id, b.Start, b.End ?? DateTime.MaxValue)));
-            }
+            members.AddRange(b.Resources.Where(r => r.ResourceId != resourceId && r.Instances != 0 && isMember(r.ResourceId))
+                .Select(r => r.ResourceId).Distinct().Select(m => (m, b.Id, b.Start, b.End ?? DateTime.MaxValue)));
         }
 
         foreach (var member in members.GroupBy(x => x.MemberId))

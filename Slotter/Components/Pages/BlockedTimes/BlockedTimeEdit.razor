@@ -31,13 +31,11 @@ else if (loaded)
                     <MudSelect T="int" SelectedValues="selected" SelectedValuesChanged="ResourcesChanged" MultiSelection="true" Clearable="true"
                                Label="@L["Booking_Field_Resources"]" ToStringFunc="ResourceName"
                                Error="@HasError(BlockedTimeFields.Resources)" ErrorText="@ErrorText(BlockedTimeFields.Resources)" data-testid="resources">
-                        @foreach (var resource in resources)
+                        @foreach (var resource in resources.Where(r => r.SetId is null))
                         {
-                            @* Members follow their set. *@
-                            <MudSelectItem T="int" Value="resource.Id" Class="@(resource.SetId is null ? null : "pl-8")">@resource.Name</MudSelectItem>
+                            <MudSelectItem T="int" Value="resource.Id">@resource.Name</MudSelectItem>
                         }
                     </MudSelect>
-                    @* Selecting all or a group selects single resources and sets; members are selected one by one. *@
                     <MudStack Row="true" Spacing="1" Class="mt-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
                         <MudText Typo="Typo.body2">@L["Blocked_SelectGroup"]</MudText>
                         <MudChip T="int" Text="@L["Blocked_AllResources"]" Variant="Variant.Outlined" OnClick="SelectAll" data-testid="select-all"/>
@@ -49,12 +47,35 @@ else if (loaded)
                     </MudStack>
                 </div>
 
-                <MudSwitch T="bool" @bind-Value="allInstances" Color="Color.Primary" Label="@L["Blocked_AllInstances"]"/>
-                @if (!allInstances)
+                @* A choice of members only for sets with more than one member; other resources are blocked as a whole. *@
+                @foreach (var set in SetsWithChoice)
                 {
-                    <MudNumericField T="int" @bind-Value="instances" Label="@L["Blocked_Field_Instances"]" Min="1" Max="MaxInstances"
-                                     HelperText="@L["Blocked_InstancesHelp"]" Style="max-width: 14rem"
-                                     Error="@HasError(BlockedTimeFields.Instances)" ErrorText="@ErrorText(BlockedTimeFields.Instances)"/>
+                    var choice = Choice(set.Id);
+                    var setMembers = members[set.Id].ToList();
+                    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Start" data-testid="members-choice" data-set="@set.Name">
+                        <MudSelect T="MemberMode" @bind-Value="choice.Mode" Label="@L["Blocked_MembersOf", set.Name]" Style="max-width: 16rem" data-testid="member-mode">
+                            <MudSelectItem T="MemberMode" Value="MemberMode.All">@L["Blocked_Members_All"]</MudSelectItem>
+                            <MudSelectItem T="MemberMode" Value="MemberMode.Number">@L["Blocked_Members_Number"]</MudSelectItem>
+                            <MudSelectItem T="MemberMode" Value="MemberMode.Selected">@L["Blocked_Members_Selected"]</MudSelectItem>
+                        </MudSelect>
+                        @if (choice.Mode == MemberMode.Number)
+                        {
+                            <MudNumericField T="int" @bind-Value="choice.Count" Label="@L["Blocked_Field_MemberCount"]" Min="1" Max="setMembers.Count"
+                                             Style="max-width: 12rem"
+                                             Error="@HasError(BlockedTimeFields.Instances)" ErrorText="@ErrorText(BlockedTimeFields.Instances)"/>
+                        }
+                        else if (choice.Mode == MemberMode.Selected)
+                        {
+                            <MudSelect T="int" @bind-SelectedValues="choice.Members" MultiSelection="true" Label="@L["Blocked_Field_Members"]"
+                                       ToStringFunc="ResourceName" Style="min-width: 16rem" Class="flex-grow-1"
+                                       Error="@(choice.Members.Count == 0 && choice.Touched)" ErrorText="@L["Blocked_NoMembers"]" data-testid="member-select">
+                                @foreach (var member in setMembers)
+                                {
+                                    <MudSelectItem T="int" Value="member.Id">@member.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
+                    </MudStack>
                 }
 
                 <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
@@ -146,8 +167,8 @@ else if (loaded)
     private bool openEnd;
     private DateTime? endDate;
     private TimeSpan? endTime;
-    private bool allInstances = true;
-    private int instances = 1;
+    private ILookup<int, ResourceSummary> members = Array.Empty<ResourceSummary>().ToLookup(r => 0);
+    private readonly Dictionary<int, MemberChoice> choices = [];
     private string? reason;
     private List<BlockedTimeProblem> problems = [];
     private List<BlockedTimeConflict> conflicts = [];
@@ -165,6 +186,7 @@ else if (loaded)
         }
 
         resources = await Resources.GetAllAsync();
+        members = resources.Where(r => r.SetId is not null).ToLookup(r => r.SetId!.Value);
         groups = await Groups.GetAllAsync();
         if (Id is { } id)
         {
@@ -200,12 +222,33 @@ else if (loaded)
 
     private void Fill(BlockedTimeSummary item)
     {
-        selected = item.ResourceIds.ToHashSet();
+        choices.Clear();
+        var ids = new HashSet<int>();
+        for (var i = 0; i < item.ResourceIds.Count; i++)
+        {
+            var id = item.ResourceIds[i];
+            if (resources.FirstOrDefault(r => r.Id == id)?.SetId is { } setId)
+            {
+                // A blocked member shows as its set with the member selected.
+                var choice = Choice(setId);
+                choice.Mode = MemberMode.Selected;
+                choice.Members = choice.Members.Append(id).ToHashSet();
+                ids.Add(setId);
+            }
+            else
+            {
+                ids.Add(id);
+                if (item.Instances[i] is { } n && !(choices.TryGetValue(id, out var c) && c.Mode == MemberMode.Selected))
+                {
+                    (Choice(id).Mode, Choice(id).Count) = (MemberMode.Number, n);
+                }
+            }
+        }
+
+        selected = ids;
         (startDate, startTime) = (item.Start.Date, item.Start.TimeOfDay);
         openEnd = item.End is null;
         (endDate, endTime) = (item.End?.Date, item.End?.TimeOfDay);
-        allInstances = item.Instances is null;
-        instances = Math.Min(item.Instances ?? 1, MaxInstances);
         reason = item.Reason;
     }
 
@@ -216,25 +259,51 @@ else if (loaded)
 
     private void SelectAll() => ResourcesChanged(selected.Union(resources.Where(r => r.SetId is null).Select(r => r.Id)));
 
-    private void ResourcesChanged(IEnumerable<int> ids)
-    {
-        selected = ids.ToHashSet();
-        instances = Math.Min(instances, MaxInstances);
-    }
+    private void ResourcesChanged(IEnumerable<int> ids) => selected = ids.ToHashSet();
 
-    /// <summary>Most instances among the selected resources: a larger number blocks no more than all of them.</summary>
-    private int MaxInstances =>
-        resources.Where(r => selected.Contains(r.Id)).Select(r => r.Instances).DefaultIfEmpty(BlockedTime.MaxInstances).Max();
+    /// <summary>Selected sets with more than one member, in the order of the resource list.</summary>
+    private IEnumerable<ResourceSummary> SetsWithChoice => resources.Where(r => selected.Contains(r.Id) && members[r.Id].Count() > 1);
 
+    private MemberChoice Choice(int setId) => choices.TryGetValue(setId, out var choice) ? choice : choices[setId] = new MemberChoice();
+
+    /// <summary>Selected members replace their set; a number applies to its set only.</summary>
     private BlockedTimeInput Input()
     {
         var start = (startDate ?? Clock.Now.Date) + (startTime ?? TimeSpan.Zero);
         DateTime? end = openEnd ? null : (endDate ?? startDate ?? Clock.Now.Date) + (endTime ?? TimeSpan.Zero);
-        return new BlockedTimeInput(selected.ToList(), start, end, allInstances ? null : instances, reason);
+        var withChoice = SetsWithChoice.ToDictionary(r => r.Id, r => Choice(r.Id));
+        var ids = new List<int>();
+        var instancesOf = new Dictionary<int, int?>();
+        foreach (var id in selected)
+        {
+            switch (withChoice.GetValueOrDefault(id))
+            {
+                case { Mode: MemberMode.Selected } choice:
+                    ids.AddRange(choice.Members.Where(m => members[id].Any(r => r.Id == m)));
+                    break;
+                case { Mode: MemberMode.Number } choice:
+                    ids.Add(id);
+                    instancesOf[id] = choice.Count;
+                    break;
+                default:
+                    ids.Add(id);
+                    break;
+            }
+        }
+
+        return new BlockedTimeInput(ids, start, end, null, reason, instancesOf);
     }
 
     private async Task SaveAsync()
     {
+        var emptyChoices = SetsWithChoice.Select(r => Choice(r.Id)).Where(c => c.Mode == MemberMode.Selected && c.Members.Count == 0).ToList();
+        if (emptyChoices.Count > 0)
+        {
+            emptyChoices.ForEach(c => c.Touched = true);
+            Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["Res_Form_HasErrors"]));
+            return;
+        }
+
         saving = true;
         try
         {
@@ -347,4 +416,24 @@ else if (loaded)
 
     private IEnumerable<string> Messages(string field) =>
         problems.Where(p => p.Field == field).Select(p => BlockedTimeFormat.Problem(p, L));
+
+    private enum MemberMode
+    {
+        All,
+        Number,
+        Selected,
+    }
+
+    /// <summary>What the block takes of one set: all members, a number of them, or selected members.</summary>
+    private sealed class MemberChoice
+    {
+        public MemberMode Mode { get; set; }
+
+        public int Count { get; set; } = 1;
+
+        public IReadOnlyCollection<int> Members { get; set; } = new HashSet<int>();
+
+        /// <summary>Set on a save attempt, so an empty selection shows its error only then.</summary>
+        public bool Touched { get; set; }
+    }
 }

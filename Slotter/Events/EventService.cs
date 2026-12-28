@@ -1163,7 +1163,7 @@ public sealed class EventService(
         foreach (var (resourceId, instances) in Occupied(input.Resources))
         {
             var resource = byId[resourceId];
-            var blocked = await db.BlockedTimes.AsNoTracking()
+            var blocked = await db.BlockedTimes.AsNoTracking().Include(b => b.Resources.Where(x => x.ResourceId == resource.Id))
                 .Where(b => (id == null || b.EventId != id) && b.Resources.Any(x => x.ResourceId == resource.Id)
                             && b.Start < input.End && (b.End == null || input.Start < b.End))
                 .ToListAsync(ct);
@@ -1172,7 +1172,7 @@ public sealed class EventService(
                 .Select(b => new { b.Start, b.End, b.EventId })
                 .ToListAsync(ct);
             var others = blocked
-                .Select(b => new Occupation(b.Start, b.End ?? DateTime.MaxValue, BlockedTimeConflicts.Blocked(b.Instances, resource.Instances), b.Id, b.EventId))
+                .Select(b => new Occupation(b.Start, b.End ?? DateTime.MaxValue, BlockedTimeConflicts.Blocked(b.Resources.Single().Instances, resource.Instances), b.Id, b.EventId))
                 .Concat(used.Select(b => new Occupation(b.Start, b.End, 1, EventId: b.EventId)))
                 .ToList();
             var blocking = EventAvailability.Blocking(resource.Instances, BlockedTimeConflicts.Blocked(instances, resource.Instances),
@@ -1266,7 +1266,8 @@ public sealed class EventService(
                 db.BlockedTimes.Add(blockedTime);
             }
 
-            (blockedTime.Start, blockedTime.End, blockedTime.Instances, blockedTime.Reason) = (ev.Start, ev.End, r.Instances, ev.Name);
+            (blockedTime.Start, blockedTime.End, blockedTime.Reason) = (ev.Start, ev.End, ev.Name);
+            blockedTime.Resources.Single().Instances = r.Instances;
             blockedTime.ChangedAt = clock.UtcNow;
         }
 

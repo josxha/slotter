@@ -79,6 +79,7 @@
   ],
   "BlockedTimeResources": [
     "BlockedTimeId",
+    "Instances",
     "ResourceId"
   ],
   "BlockedTimes": [
@@ -88,7 +89,6 @@
     "End",
     "EventId",
     "Id",
-    "Instances",
     "Reason",
     "Start"
   ],

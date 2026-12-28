@@ -151,7 +151,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         ExpectSaved();
         var blocked = (await GetAsync(_blocked!.Value))!;
         Assert.Equal([resource], blocked.Resources);
-        Assert.Equal((_input!.Start, _input.End, (int?)null, reason), (blocked.Start, blocked.End, blocked.Instances, blocked.Reason));
+        Assert.Equal((_input!.Start, _input.End, (int?)null, reason), (blocked.Start, blocked.End, Assert.Single(blocked.Instances), blocked.Reason));
     }
 
     [When(@"^an authorized user saves ""([^""]+)"" from Monday (\d\d:\d\d) without end with reason ""([^""]+)""$")]
@@ -271,6 +271,31 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         }
 
         _resource = set;
+    }
+
+    [Given(@"^the sets ""([^""]+)"" and ""([^""]+)"" with (\d+) members each$")]
+    public async Task Sets(string first, string second, int members)
+    {
+        await driver.CreateResourceAsync(first, configure: r => r.Instances = members);
+        await driver.CreateResourceAsync(second, configure: r => r.Instances = members);
+    }
+
+    [When(@"^an authorized user saves one block with (\d+) instances? of ""([^""]+)"" and all instances of ""([^""]+)""$")]
+    public async Task SavesPerSet(int instances, string counted, string all)
+    {
+        var (countedId, allId) = (driver.Resource(counted), driver.Resource(all));
+        await SaveAsync(new BlockedTimeInput([countedId, allId], Week(driver), WeekEnd, null, "Service",
+            new Dictionary<int, int?> { [countedId] = instances }));
+    }
+
+    [Then(@"^the block blocks (\d+) instances? of ""([^""]+)"" and (\d+) instances? of ""([^""]+)""$")]
+    public async Task BlocksPerSet(int first, string firstSet, int second, string secondSet)
+    {
+        ExpectSaved();
+        await using var db = await driver.DbAsync();
+        var rows = await db.BlockedTimeResources.Include(r => r.Resource).Where(r => r.BlockedTimeId == _blocked).ToListAsync();
+        Assert.Equal(new Dictionary<string, int> { [firstSet] = first, [secondSet] = second },
+            rows.ToDictionary(r => r.Resource!.Name, r => BlockedTimeConflicts.Blocked(r.Instances, r.Resource!.Instances)));
     }
 
     [When(@"^""(\w+)"" books ""([^""]+)"" Monday (\d\d:\d\d)–(\d\d:\d\d)(?: and nothing else is booked)?$")]
@@ -601,7 +626,7 @@ public sealed class BlockedTimesSteps(SlotterDriver driver, ServiceSteps service
         await using (var db = await driver.DbAsync())
         {
             var blocked = await db.BlockedTimes.Include(b => b.Resources).SingleAsync(b => b.Id == id);
-            await SaveAsync(new BlockedTimeInput(blocked.Resources.Select(r => r.ResourceId).ToList(), blocked.Start, blocked.End, blocked.Instances, "Other"), id);
+            await SaveAsync(new BlockedTimeInput(blocked.Resources.Select(r => r.ResourceId).ToList(), blocked.Start, blocked.End, blocked.Resources[0].Instances, "Other"), id);
         }
 
         _results.Add(await driver.WithAsync<BlockedTimeService, BlockedTimeResult>(s => s.EndNowAsync(driver.Principal(Assistant), id)));

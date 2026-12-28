@@ -465,23 +465,36 @@ public sealed class AddBookingHorizonUpgrade : IBackupUpgrade
 
 /// <summary>
 /// Version 16 → 17: resources have a kind and a set. Every resource becomes a single resource with one instance, like the database
-/// migration does.
+/// migration does. Blocked instances move from each block to its resources; the catalog reads blocks before their resources, so the
+/// step keeps the values of the blocks read so far.
 /// </summary>
 public sealed class ResourceSetsUpgrade : IBackupUpgrade
 {
+    private readonly Dictionary<int, int?> _blockedInstances = [];
+
     public int FromVersion => 16;
 
     public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
     {
-        if (record.Table != "Resources")
+        var row = record.Row.DeepClone().AsObject();
+        switch (record.Table)
         {
-            return [record];
+            case "Resources":
+                row["Instances"] = 1;
+                row["Kind"] = (int)Bookables.ResourceKind.Single;
+                row["SetId"] = null;
+                break;
+            case "BlockedTimes":
+                _blockedInstances[row["Id"]!.GetValue<int>()] = row["Instances"]?.GetValue<int?>();
+                row.Remove("Instances");
+                break;
+            case "BlockedTimeResources":
+                row["Instances"] = _blockedInstances.GetValueOrDefault(row["BlockedTimeId"]!.GetValue<int>());
+                break;
+            default:
+                return [record];
         }
 
-        var row = record.Row.DeepClone().AsObject();
-        row["Instances"] = 1;
-        row["Kind"] = (int)Bookables.ResourceKind.Single;
-        row["SetId"] = null;
         return [record with { Row = row }];
     }
 }

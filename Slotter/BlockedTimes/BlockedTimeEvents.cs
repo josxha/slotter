@@ -5,14 +5,16 @@ using Slotter.EventLog;
 namespace Slotter.BlockedTimes;
 
 /// <summary>Field values of a blocked time for the event log; culture-independent.</summary>
-public sealed record BlockedTimeSnapshot(IReadOnlyList<string> Resources, DateTime Start, DateTime? End, int? Instances, string Reason)
+/// <param name="Resources">Names, with the number of blocked instances unless all, e.g. "Prusa MK4 (1)".</param>
+public sealed record BlockedTimeSnapshot(IReadOnlyList<string> Resources, DateTime Start, DateTime? End, string Reason)
 {
     /// <param name="blockedTime">With resources loaded.</param>
-    public static BlockedTimeSnapshot Of(BlockedTime blockedTime) =>
-        Of(blockedTime, blockedTime.Resources.Select(r => r.Resource!.Name));
+    public static BlockedTimeSnapshot Of(BlockedTime blockedTime) => Of(blockedTime, blockedTime.Resources);
 
-    public static BlockedTimeSnapshot Of(BlockedTime blockedTime, IEnumerable<string> resources) =>
-        new(resources.Order(StringComparer.Ordinal).ToList(), blockedTime.Start, blockedTime.End, blockedTime.Instances, blockedTime.Reason);
+    /// <param name="rows">Rows of <paramref name="blockedTime"/> with their resources loaded.</param>
+    public static BlockedTimeSnapshot Of(BlockedTime blockedTime, IEnumerable<BlockedTimeResource> rows) =>
+        new(rows.Select(r => r.Instances is { } n ? $"{r.Resource!.Name} ({n.ToString(CultureInfo.InvariantCulture)})" : r.Resource!.Name)
+            .Order(StringComparer.Ordinal).ToList(), blockedTime.Start, blockedTime.End, blockedTime.Reason);
 
     /// <summary>"Field: old → new" for each changed field; field names are the <see cref="BlockedTimeFields"/> codes.</summary>
     public static List<string> Changes(BlockedTimeSnapshot before, BlockedTimeSnapshot after)
@@ -21,7 +23,6 @@ public sealed record BlockedTimeSnapshot(IReadOnlyList<string> Resources, DateTi
         Add(BlockedTimeFields.Resources, string.Join(", ", before.Resources), string.Join(", ", after.Resources));
         Add("Start", Time(before.Start), Time(after.Start));
         Add(BlockedTimeFields.End, before.End is { } be ? Time(be) : "–", after.End is { } ae ? Time(ae) : "–");
-        Add(BlockedTimeFields.Instances, Count(before.Instances), Count(after.Instances));
         Add(BlockedTimeFields.Reason, before.Reason, after.Reason);
         return changes;
 
@@ -32,8 +33,6 @@ public sealed record BlockedTimeSnapshot(IReadOnlyList<string> Resources, DateTi
                 changes.Add($"{field}: {old} → {@new}");
             }
         }
-
-        static string Count(int? n) => n?.ToString(CultureInfo.InvariantCulture) ?? "all";
 
         static string Time(DateTime t) => t.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
     }

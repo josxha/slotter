@@ -76,8 +76,9 @@ public sealed class ListRowsTests : IDisposable
     }
 
     [Fact]
-    public void All_instances_sort_after_a_number() =>
-        Assert.True(ListRows.InstancesKey(Blocked("", [], null)) > ListRows.InstancesKey(Blocked("", [], null) with { Instances = 3 }));
+    public void Resource_blocked_with_a_number_shows_it() =>
+        Assert.Equal("Laser cutter, Prusa MK4 (1 of 4)",
+            ListRows.Resources(Blocked("", ["Laser cutter", "Prusa MK4"], null) with { Instances = [null, 1], Totals = [1, 4] }, _l));
 
     [Fact]
     public void Events_sort_by_name_and_are_found_by_resource_and_responsible_user()
@@ -134,7 +135,8 @@ public sealed class ListRowsTests : IDisposable
         new(1, name, null, group, 0m, PriceUnit.Hour, 1, schedule, true, []);
 
     private static BlockedTimeSummary Blocked(string reason, string[] resources, BookingPerson? createdBy) =>
-        new(1, [], resources, new DateTime(2027, 1, 1, 8, 0, 0), null, null, reason, createdBy, DateTime.MinValue, false);
+        new(1, [], resources, new DateTime(2027, 1, 1, 8, 0, 0), null, resources.Select(_ => (int?)null).ToList(),
+            resources.Select(_ => 1).ToList(), reason, createdBy, DateTime.MinValue, false);
 
     private static EventSummary Event(string name, BookingPerson? responsible) =>
         new(1, name, null, new DateTime(2027, 1, 1, 9, 0, 0), new DateTime(2027, 1, 1, 11, 0, 0), null, null, responsible, [],

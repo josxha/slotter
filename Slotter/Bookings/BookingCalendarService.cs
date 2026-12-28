@@ -293,7 +293,7 @@ public sealed class BookingCalendarService(
                 foreach (var interval in blockedIntervals)
                 {
                     var b = resourceBlocked.First(x => x.Id == interval.BlockedTimeId);
-                    var count = interval.MemberId is null ? BlockedTimeConflicts.Blocked(b.Instances, resource.Instances) : 1;
+                    var count = interval.MemberId is null ? BlockedTimeConflicts.Blocked(b.Resources.First(r => r.ResourceId == resource.Id).Instances, resource.Instances) : 1;
                     var intervalEnd = interval.End == DateTime.MaxValue ? dayEnd : interval.End;
                     var start = Clip(interval.Start, from, to);
                     var end = Clip(intervalEnd, from, to);

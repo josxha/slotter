@@ -199,6 +199,8 @@ block-management-ui: Filter by group
 block-management-ui: German page
 block-management-ui: Maintenance next week
 block-management-ui: No conflicts
+block-management-ui: No instance choice for a single resource
+block-management-ui: Number of members
 block-management-ui: Save over a booking
 block-management-ui: Search by reason
 block-management-ui: Select a group
@@ -209,6 +211,7 @@ blocks: Booking in the period
 blocks: Cancel a booking
 blocks: Create a block
 blocks: Creator deleted
+blocks: Different numbers per set
 blocks: Edit an event's block
 blocks: End before start
 blocks: Event block

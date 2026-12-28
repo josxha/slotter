@@ -50,7 +50,7 @@ public sealed class BlockedTimeServiceTests : BookingTestBase
         var item = (await _service.GetAsync(Admin, id))!;
         Assert.Equal(["Laser cutter"], item.Resources);
         Assert.Equal((At(Monday, "08:00"), (DateTime?)At(Friday, "18:00"), (int?)null, "Out of order", "admin"),
-            (item.Start, item.End, item.Instances, item.Reason, item.CreatedBy!.UserName));
+            (item.Start, item.End, Assert.Single(item.Instances), item.Reason, item.CreatedBy!.UserName));
     }
 
     [Theory]

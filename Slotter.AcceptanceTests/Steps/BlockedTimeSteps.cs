@@ -120,14 +120,49 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     [Given(@"^the set ""([^""]+)"" with the members ""([^""]+)"" and ""([^""]+)""$")]
     public async Task SetWithMembers(string set, string first, string second) => await driver.CreateSetAsync(set, [first, second]);
 
-    [When(@"^the user opens `/blocks/new`, selects ""([^""]+)"", enters the reason ""([^""]+)"" and saves$")]
-    public async Task BlocksOne(string resource, string reason)
+    [Given(@"^the set ""([^""]+)"" with (\d+) members$")]
+    public async Task SetWithCount(string set, int members) => await driver.CreateResourceAsync(set, configure: r => r.Instances = members);
+
+    [Given(@"^""([^""]+)"" with 1 instance$")]
+    public async Task SingleResource(string resource) => await driver.CreateResourceAsync(resource);
+
+    [When(@"^the user opens `/blocks/new`, selects ""([^""]+)"" with the selected member ""([^""]+)"", enters the reason ""([^""]+)"" and saves$")]
+    public async Task BlocksMember(string set, string member, string reason)
     {
         var page = await OpenAsync("/blocks/new");
-        await SelectResourceAsync(page, resource);
-        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Blocked_Field_Reason")), reason);
-        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
-        await Expect(page.GetByText(driver.Text("Blocked_Saved"), new() { Exact = true })).ToBeVisibleAsync();
+        await SelectResourceAsync(page, set);
+        var choice = await ChooseAsync(page, set, "Blocked_Members_Selected");
+        await choice.GetByTestId("member-select").ClickAsync();
+        var option = page.GetByRole(AriaRole.Option, new() { Name = member, Exact = true });
+        await option.ClickAsync();
+        await Expect(option).ToHaveAttributeAsync("aria-selected", "true");
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator(".mud-popover-open")).ToHaveCountAsync(0);
+        await SaveAsync(page, reason);
+    }
+
+    [When(@"^the user opens `/blocks/new`, selects ""([^""]+)"" with (\d+) members, enters the reason ""([^""]+)"" and saves$")]
+    public async Task BlocksNumber(string set, int members, string reason)
+    {
+        var page = await OpenAsync("/blocks/new");
+        await SelectResourceAsync(page, set);
+        var choice = await ChooseAsync(page, set, "Blocked_Members_Number");
+        await SlotterDriver.FillAsync(choice.GetByLabel(driver.Text("Blocked_Field_MemberCount"), new() { Exact = true }), members.ToString());
+        await SaveAsync(page, reason);
+    }
+
+    [When(@"^the user opens `/blocks/new` and selects ""([^""]+)""$")]
+    public async Task OpensAndSelects(string resource) => await SelectResourceAsync(await OpenAsync("/blocks/new"), resource);
+
+    [Then(@"^no choice of instances is shown$")]
+    public async Task NoChoice() => await Expect((await driver.PageAsync()).GetByTestId("members-choice")).ToHaveCountAsync(0);
+
+    [Then(@"^a block of (\d+) instances of ""([^""]+)"" exists$")]
+    public async Task BlockOfNumber(int instances, string set)
+    {
+        await using var db = await driver.DbAsync();
+        var row = Assert.Single(await db.BlockedTimeResources.Include(r => r.Resource).ToListAsync());
+        Assert.Equal((set, (int?)instances), (row.Resource!.Name, row.Instances));
     }
 
     [Then(@"^a block of ""([^""]+)"" exists and ""([^""]+)"" is not part of it$")]
@@ -356,6 +391,23 @@ public sealed class BlockedTimeSteps(SlotterDriver driver)
     {
         await driver.ActAsync();
         return await driver.GotoAsync(path);
+    }
+
+    /// <summary>Picks the option <paramref name="key"/> in the choice of members of <paramref name="set"/>; returns the choice.</summary>
+    private async Task<ILocator> ChooseAsync(IPage page, string set, string key)
+    {
+        var choice = page.Locator($"[data-testid='members-choice'][data-set='{set}']");
+        await choice.GetByTestId("member-mode").ClickAsync();
+        await page.GetByRole(AriaRole.Option, new() { Name = driver.Text(key), Exact = true }).ClickAsync();
+        await Expect(page.Locator(".mud-popover-open")).ToHaveCountAsync(0);
+        return choice;
+    }
+
+    private async Task SaveAsync(IPage page, string reason)
+    {
+        await SlotterDriver.FillAsync(page.GetByLabel(driver.Text("Blocked_Field_Reason")), reason);
+        await page.GetByRole(AriaRole.Button, new() { Name = driver.Text("Res_Form_Save"), Exact = true }).ClickAsync();
+        await Expect(page.GetByText(driver.Text("Blocked_Saved"), new() { Exact = true })).ToBeVisibleAsync();
     }
 
     private async Task SelectResourceAsync(IPage page, string resource)

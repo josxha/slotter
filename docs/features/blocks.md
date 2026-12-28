@@ -6,7 +6,7 @@ A block makes resources unavailable for a period, for example while a machine is
 
 1. Select **New block**, or **Copy** on an existing block.
 2. Select the resources: single resources, whole groups or all resources.
-3. For a [set](resources.md#sets), block all of its members, only a number of them, e.g. 1 of 2 printers, or select single members, e.g. the broken printer.
+3. For each [set](resources.md#sets) with several members, block all of them, only a number, e.g. 1 of 2 printers, or select single members, e.g. the broken printer. Single resources are always blocked as a whole.
 4. Enter the start and either an end or **Until further notice**.
 5. Enter a reason. Users see it when booking, e.g. "Maintenance".
 6. Save.
