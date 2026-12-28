@@ -28,6 +28,8 @@ Name, instances, options and booking fields belong to the resource; all other se
 
 **Copy** on a resource starts a new resource with the same settings.
 
+Each resource has an overview page in the [wiki](wiki.md#resource-pages) with its description, its rules and its pages.
+
 ## Who may book
 
 Besides booking access, these permissions of a user's [roles](roles.md) decide what they may do:
@@ -44,7 +46,7 @@ Besides booking access, these permissions of a user's [roles](roles.md) decide w
 
 ## Delete a resource
 
-Deleting a resource asks for confirmation and names the number of affected bookings. Its bookings are deleted, and users of upcoming bookings get a cancellation email.
+Deleting a resource asks for confirmation and names the number of affected bookings. Its bookings are deleted, and users of upcoming bookings get a cancellation email. Its [wiki](wiki.md) pages stay as top-level pages.
 
 ## Rules
 

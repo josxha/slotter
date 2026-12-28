@@ -93,20 +93,36 @@ h1:focus {
     border: 0;
 }
 
-/* Legal documents are HTML rendered from the operator's Markdown files; MudBlazor components cannot style raw HTML. */
-.legal-document { max-width: 860px; line-height: 1.6; }
-.legal-document > :first-child { margin-top: 0; }
-.legal-document h1, .legal-document h2, .legal-document h3, .legal-document h4 { margin: 1.5em 0 0.5em; line-height: 1.25; }
-.legal-document h1 { font-size: 2rem; font-weight: 400; }
-.legal-document h2 { font-size: 1.5rem; font-weight: 400; }
-.legal-document h3 { font-size: 1.25rem; font-weight: 500; }
-.legal-document p, .legal-document ul, .legal-document ol, .legal-document table { margin: 0 0 1em; }
-.legal-document ul, .legal-document ol { padding-left: 1.5em; }
-.legal-document ul { list-style: disc; }
-.legal-document ol { list-style: decimal; }
-.legal-document a { color: var(--mud-palette-primary); text-decoration: underline; }
-.legal-document table { border-collapse: collapse; display: block; overflow-x: auto; }
-.legal-document th, .legal-document td { border: 1px solid var(--mud-palette-lines-default); padding: 6px 12px; text-align: left; vertical-align: top; }
+/* Formatted text of legal documents, wiki pages and the wiki editor: MudBlazor resets the browser styles of headings, lists and
+   tables. */
+.legal-document, .wiki-content { max-width: 860px; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) { line-height: 1.6; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) > :first-child { margin-top: 0; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) :is(h1, h2, h3, h4) { margin: 1.5em 0 0.5em; line-height: 1.25; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) h1 { font-size: 2rem; font-weight: 400; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) h2 { font-size: 1.5rem; font-weight: 400; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) h3 { font-size: 1.25rem; font-weight: 500; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) :is(p, ul, ol, table, blockquote) { margin: 0 0 1em; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) :is(ul, ol) { padding-left: 1.5em; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) ul { list-style: disc; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) ol { list-style: decimal; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) a { color: var(--mud-palette-primary); text-decoration: underline; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) blockquote { padding-left: 1em; border-left: 3px solid var(--mud-palette-lines-default); }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) table { border-collapse: collapse; display: block; overflow-x: auto; }
+:is(.legal-document, .wiki-content, .wiki-content-editor .rz-html-editor-content) :is(th, td) { border: 1px solid var(--mud-palette-lines-default); padding: 6px 12px; text-align: left; vertical-align: top; }
+
+/* Printing a wiki page (also to PDF): only the page content, without navigation and actions. */
+/* Shown page in the wiki page menu; MudBlazor has no font-weight utility class. */
+.wiki-tree a[aria-current="page"] { font-weight: 700; }
+
+@media print {
+    .mud-appbar, .mud-drawer, .no-print, .mud-snackbar-provider { display: none !important; }
+    .mud-main-content { padding: 0 !important; margin: 0 !important; }
+    .wiki-content { border: none !important; padding: 0 !important; }
+    .wiki-content table { display: table; overflow: visible; }
+    /* The page menu is hidden in print; the content column takes the full width (MudItem has no print breakpoint). */
+    .wiki-main { flex-basis: 100% !important; max-width: 100% !important; }
+}
 
 /* Header of a value in the option form: a text button showing the name in its own case; MudButton upper-cases its text and does
    not shrink below its content, which would push the row buttons out on phones. */

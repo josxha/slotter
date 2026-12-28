@@ -1,0 +1,112 @@
+@using Radzen.Blazor
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* Formatted text editor for wiki pages, Radzen's HTML editor as for email templates (decision 052): its theme and script are loaded with
+   this component only. The toolbar offers only what WikiHtml keeps. *@
+<HeadContent>
+    <link rel="stylesheet" href="@Assets["_content/Radzen.Blazor/css/material-base.css"]"/>
+</HeadContent>
+
+<div class="wiki-content-editor" data-testid="wiki-editor">
+    <MudText Typo="Typo.caption" Color="@(Error ? Color.Error : Color.Default)" Class="d-block mb-1">@Label</MudText>
+    @if (loaded)
+    {
+        <Radzen.Blazor.RadzenDialog/>
+        <RadzenHtmlEditor Value="@Value" ValueChanged="OnValueChanged" Input="OnValueChanged" Style="min-height: 360px" aria-label="@Label">
+            <RadzenHtmlEditorUndo Title="@L["EmailEditor_Undo"]"/>
+            <RadzenHtmlEditorRedo Title="@L["EmailEditor_Redo"]"/>
+            <RadzenHtmlEditorSeparator/>
+            <RadzenHtmlEditorFormatBlock Title="@L["EmailEditor_FormatBlock"]" Placeholder="@L["EmailEditor_FormatBlock"]" NormalText="@L["EmailEditor_Normal"]"
+                                         Heading1Text="@L["EmailEditor_Heading1"]" Heading2Text="@L["EmailEditor_Heading2"]" Heading3Text="@L["EmailEditor_Heading3"]"
+                                         Heading4Text="@L["EmailEditor_Heading4"]" Heading5Text="@L["EmailEditor_Heading5"]" Heading6Text="@L["EmailEditor_Heading6"]"/>
+            <RadzenHtmlEditorBold Title="@L["EmailEditor_Bold"]"/>
+            <RadzenHtmlEditorItalic Title="@L["EmailEditor_Italic"]"/>
+            <RadzenHtmlEditorUnderline Title="@L["EmailEditor_Underline"]"/>
+            <RadzenHtmlEditorStrikeThrough Title="@L["EmailEditor_StrikeThrough"]"/>
+            <RadzenHtmlEditorSeparator/>
+            <RadzenHtmlEditorUnorderedList Title="@L["EmailEditor_UnorderedList"]"/>
+            <RadzenHtmlEditorOrderedList Title="@L["EmailEditor_OrderedList"]"/>
+            <RadzenHtmlEditorSeparator/>
+            <RadzenHtmlEditorTable Title="@L["WikiEditor_Table"]" RowsText="@L["WikiEditor_TableRows"]" ColumnsText="@L["WikiEditor_TableColumns"]" HeaderRowText="@L["WikiEditor_TableHeaderRow"]" OkText="@L["WikiEditor_TableOk"]" CancelText="@L["WikiEditor_TableCancel"]" InsertRowAboveText="@L["WikiEditor_TableInsertRowAbove"]" InsertRowBelowText="@L["WikiEditor_TableInsertRowBelow"]" InsertColumnLeftText="@L["WikiEditor_TableInsertColumnLeft"]" InsertColumnRightText="@L["WikiEditor_TableInsertColumnRight"]" DeleteRowText="@L["WikiEditor_TableDeleteRow"]" DeleteColumnText="@L["WikiEditor_TableDeleteColumn"]" DeleteTableText="@L["WikiEditor_TableDeleteTable"]" MergeRightText="@L["WikiEditor_TableMergeRight"]" MergeDownText="@L["WikiEditor_TableMergeDown"]" SplitCellText="@L["WikiEditor_TableSplitCell"]" EditText="@L["WikiEditor_TableEdit"]" UpdateText="@L["WikiEditor_TableUpdate"]"/>
+            <RadzenHtmlEditorSeparator/>
+            <RadzenHtmlEditorLink Title="@L["EmailEditor_Link"]" LinkText="@L["EmailEditor_LinkText"]" UrlText="@L["EmailEditor_LinkUrl"]"
+                                  OpenInNewWindowText="@L["EmailEditor_OpenInNewWindow"]" OkText="@L["EmailEditor_Ok"]" CancelText="@L["EmailEditor_Cancel"]"/>
+            <RadzenHtmlEditorUnlink Title="@L["EmailEditor_Unlink"]"/>
+            <RadzenHtmlEditorRemoveFormat Title="@L["EmailEditor_RemoveFormat"]"/>
+            <RadzenHtmlEditorSeparator/>
+            <RadzenHtmlEditorSource Title="@L["EmailEditor_Source"]"/>
+        </RadzenHtmlEditor>
+    }
+    else
+    {
+        <MudProgressLinear Indeterminate="true"/>
+    }
+    @if (!string.IsNullOrEmpty(HelperText))
+    {
+        <MudText Typo="Typo.caption" Class="d-block mt-1">@HelperText</MudText>
+    }
+    @if (Error && !string.IsNullOrEmpty(ErrorText))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block mt-1">@ErrorText</MudText>
+    }
+</div>
+
+@code {
+    [Parameter] public string Value { get; set; } = "";
+
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public string? HelperText { get; set; }
+
+    [Parameter] public bool Error { get; set; }
+
+    [Parameter] public string? ErrorText { get; set; }
+
+    private IJSObjectReference? module;
+    private bool loaded;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shared/WikiContentEditor.razor.js");
+            await module.InvokeVoidAsync("loadScript", Assets["_content/Radzen.Blazor/Radzen.Blazor.min.js"]);
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        loaded = true;
+        StateHasChanged();
+    }
+
+    private async Task OnValueChanged(string html)
+    {
+        Value = html;
+        await ValueChanged.InvokeAsync(html);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try
+            {
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit gone; nothing to clean up in the browser.
+            }
+        }
+    }
+}

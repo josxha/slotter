@@ -1,0 +1,105 @@
+@page "/wiki/{Address}/history"
+@page "/wiki/{Address}/history/{Number:int}"
+@attribute [Authorize(Policy = Permissions.ManageWiki)]
+@inject WikiService Service
+@inject LocalClock Clock
+@inject IDialogService DialogService
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+
+<AppPageTitle Title="@L["Wiki_History_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="@(Number is null ? WikiText.Href(Address) : $"wiki/{Address}/history")" Icon="@Icons.Material.Filled.ArrowBack"
+                   aria-label="@L["Wiki_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@L["Wiki_History_Title"]</MudText>
+</MudStack>
+<StatusArea/>
+
+@if (versions is null)
+{
+    <MudAlert Severity="Severity.Info">@L["Wiki_NotFound"]</MudAlert>
+}
+else if (Number is { } number)
+{
+    @if (versions.FirstOrDefault(v => v.Number == number) is { } version)
+    {
+        <MudText Typo="Typo.caption" Class="d-block mb-2" data-testid="wiki-version-info">
+            @L["Wiki_History_VersionBy", version.Number, WikiText.Time(Clock.ToLocal(version.CreatedAt)), WikiText.Author(version.AuthorName, L)]
+        </MudText>
+        <MudText Typo="Typo.h5" Class="mb-2 break-words">@version.Title</MudText>
+        <MudPaper Outlined="true" Class="pa-6 wiki-content" data-testid="wiki-version-content">
+            @((MarkupString)WikiHtml.ForDisplay(version.Content))
+        </MudPaper>
+        @if (version.Number != versions[0].Number)
+        {
+            <MudButton OnClick="() => RestoreAsync(version)" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4"
+                       StartIcon="@Icons.Material.Filled.Restore">@L["Wiki_History_Restore"]</MudButton>
+        }
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Info">@L["Wiki_History_VersionNotFound"]</MudAlert>
+    }
+}
+else
+{
+    <MudTable Items="versions" Dense="true" Hover="true" data-testid="wiki-history">
+        <HeaderContent>
+            <MudTh>@L["Wiki_History_Version"]</MudTh>
+            <MudTh>@L["Wiki_History_Time"]</MudTh>
+            <MudTh>@L["Wiki_History_Author"]</MudTh>
+            <MudTh>@L["Wiki_Form_Title"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Wiki_History_Version"]">
+                <MudLink Href="@($"wiki/{Address}/history/{context.Number}")">@context.Number</MudLink>
+            </MudTd>
+            <MudTd DataLabel="@L["Wiki_History_Time"]">@WikiText.Time(Clock.ToLocal(context.CreatedAt))</MudTd>
+            <MudTd DataLabel="@L["Wiki_History_Author"]">@WikiText.Author(context.AuthorName, L)</MudTd>
+            <MudTd DataLabel="@L["Wiki_Form_Title"]">@context.Title</MudTd>
+            <MudTd Style="text-align: right; white-space: nowrap">
+                @if (context.Number != versions[0].Number)
+                {
+                    <MudButton OnClick="() => RestoreAsync(context)" Size="Size.Small" StartIcon="@Icons.Material.Filled.Restore">
+                        @L["Wiki_History_Restore"]
+                    </MudButton>
+                }
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [Parameter] public string Address { get; set; } = "";
+
+    [Parameter] public int? Number { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private IReadOnlyList<WikiVersionInfo>? versions;
+
+    protected override async Task OnParametersSetAsync() => versions = await Service.GetVersionsAsync(Address);
+
+    private async Task RestoreAsync(WikiVersionInfo version)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["Wiki_History_Restore"], L["Wiki_History_RestoreConfirm", version.Number], yesText: L["Wiki_History_Restore"], cancelText: L["Wiki_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.RestoreAsync((await AuthState).User, Address, version.Number);
+        if (result.Succeeded)
+        {
+            Status.ShowOnNextPage(StatusMessage.Success(L["Wiki_History_Restored", version.Number]));
+            Navigation.NavigateTo(WikiText.Href(Address));
+        }
+        else
+        {
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(WikiText.Issue(e, L))));
+        }
+    }
+}

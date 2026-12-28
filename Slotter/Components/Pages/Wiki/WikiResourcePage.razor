@@ -1,0 +1,100 @@
+@page "/wiki/resources/{Id:int}"
+@using Slotter.Components.Pages.Bookables
+@using Slotter.Configuration
+@using Microsoft.Extensions.Options
+@inject WikiService Service
+@inject IOptions<AppOptions> App
+
+@if (state == WikiPageState.SignInRequired)
+{
+    <Slotter.Components.Account.Shared.RedirectToLogin/>
+}
+else if (state == WikiPageState.NotFound)
+{
+    <AppPageTitle Title="@L["Wiki_Title"]"/>
+    <MudAlert Severity="Severity.Info" data-testid="wiki-not-found">@L["Wiki_NotFound"]</MudAlert>
+    <MudButton Href="wiki" Class="mt-4" StartIcon="@Icons.Material.Filled.ArrowBack">@L["Wiki_BackToWiki"]</MudButton>
+}
+else if (view is not null)
+{
+    var resource = view.Resource;
+    <AppPageTitle Title="@resource.Name"/>
+    <MudBreadcrumbs Items="breadcrumbs" Class="px-0 pt-0 no-print" data-testid="wiki-parents"/>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+        <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@resource.Name</MudText>
+        @if (manager)
+        {
+            <MudButton Href="@($"wiki/new?resource={Id}")" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Class="no-print">
+                @L["Wiki_New"]
+            </MudButton>
+        }
+    </MudStack>
+    <StatusArea/>
+    <MudGrid Spacing="4">
+        <MudItem xs="12" md="9" Class="wiki-main">
+            <MudPaper Outlined="true" Class="pa-6" data-testid="wiki-resource">
+                @if (!string.IsNullOrWhiteSpace(resource.Description))
+                {
+                    <MudText Class="mb-4 break-words" Style="white-space: pre-line" data-testid="wiki-resource-description">@resource.Description</MudText>
+                }
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Wiki_Resource_Rules"]</MudText>
+                <MudSimpleTable Dense="true" Elevation="0" data-testid="wiki-resource-rules">
+                    <tbody>
+                    @foreach (var (label, value) in Rules(resource))
+                    {
+                        <tr>
+                            <th scope="row">@label</th>
+                            <td>@value</td>
+                        </tr>
+                    }
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="3" Class="no-print">
+            <WikiPageMenu Tree="view.Tree" Current="@WikiRules.ResourceAddress(Id)"/>
+        </MudItem>
+    </MudGrid>
+}
+else
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private WikiPageState? state;
+    private WikiResourceView? view;
+    private bool manager;
+    private List<BreadcrumbItem> breadcrumbs = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        manager = await Service.MayManageAsync(user);
+        (state, view) = await Service.GetResourceViewAsync(user, Id);
+        breadcrumbs = [new BreadcrumbItem(L["Wiki_Title"], "wiki"), new BreadcrumbItem(L["Wiki_Resources"], null, disabled: true)];
+    }
+
+    /// <summary>The booking rules that apply, as label and value.</summary>
+    private IEnumerable<(string Label, string Value)> Rules(WikiResourceInfo r)
+    {
+        if (r.Group is { } group)
+        {
+            yield return (L["Res_Form_Group"], group);
+        }
+
+        yield return (L["Res_Form_Price"], PriceFormat.Format(r.Price, r.PriceUnit, App.Value.Currency, L));
+        yield return (L["Res_Form_SlotMinutes"], ResourceText.Duration(r.SlotMinutes, L));
+        yield return (L["Res_Form_MinDuration"], ResourceText.Duration(r.MinDurationMinutes, L));
+        yield return (L["Res_Form_BookingHorizon"], r.BookingHorizonMinutes is { } horizon ? ResourceText.Duration(horizon, L) : L["Wiki_Resource_NoLimit"]);
+        yield return (L["Res_Form_CancellationDeadline"],
+            r.CancellationDeadlineMinutes is { } deadline ? ResourceText.Duration(deadline, L) : L["Wiki_Resource_NoCancellation"]);
+        yield return (L["Res_Form_BufferBefore"], r.BufferBeforeMinutes > 0 ? ResourceText.Duration(r.BufferBeforeMinutes, L) : L["Wiki_Resource_None"]);
+        yield return (L["Res_Form_BufferAfter"], r.BufferAfterMinutes > 0 ? ResourceText.Duration(r.BufferAfterMinutes, L) : L["Wiki_Resource_None"]);
+        yield return (L["Res_Form_Access"], r.BookableByAll ? L["Res_Access_All"] : r.AccessRoles.Count > 0 ? string.Join(", ", r.AccessRoles) : L["Wiki_Resource_None"]);
+    }
+}

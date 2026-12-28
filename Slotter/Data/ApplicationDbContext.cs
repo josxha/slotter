@@ -93,6 +93,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Slotter.Announcements.Announcement> Announcements => Set<Slotter.Announcements.Announcement>();
 
+    public DbSet<Slotter.Wiki.WikiPage> WikiPages => Set<Slotter.Wiki.WikiPage>();
+
+    public DbSet<Slotter.Wiki.WikiPageVersion> WikiPageVersions => Set<Slotter.Wiki.WikiPageVersion>();
+
     public DbSet<Slotter.Payments.Payment> Payments => Set<Slotter.Payments.Payment>();
 
     public DbSet<Slotter.Email.EmailTemplate> EmailTemplates => Set<Slotter.Email.EmailTemplate>();
@@ -309,6 +313,42 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(a => a.Text).HasMaxLength(Slotter.Announcements.Announcement.TextMaxLength).IsRequired();
             e.Property(a => a.Audience).HasConversion<string>().HasMaxLength(16);
             e.HasMany(a => a.Roles).WithOne().HasForeignKey(r => r.AnnouncementId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Slotter.Wiki.WikiPage>(e =>
+        {
+            e.ToTable("WikiPages");
+            e.Property(p => p.Title).HasMaxLength(Slotter.Wiki.WikiPage.TitleMaxLength).IsRequired();
+            e.Property(p => p.NormalizedTitle).HasMaxLength(Slotter.Wiki.WikiPage.TitleMaxLength).IsRequired();
+            e.Property(p => p.Address).HasMaxLength(Slotter.Wiki.WikiPage.AddressMaxLength).IsRequired();
+            e.Property(p => p.Content).IsRequired();
+            e.Property(p => p.PlainText).IsRequired();
+            e.Property(p => p.Audience).HasConversion<string>().HasMaxLength(16);
+            e.HasIndex(p => p.NormalizedTitle).IsUnique();
+            e.HasIndex(p => p.Address).IsUnique();
+            // A page with child pages cannot be deleted (WikiService); Restrict keeps the tree intact otherwise.
+            e.HasOne<Slotter.Wiki.WikiPage>().WithMany().HasForeignKey(p => p.ParentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(p => p.Roles).WithOne().HasForeignKey(r => r.PageId).OnDelete(DeleteBehavior.Cascade);
+            // Pages of a deleted resource become top-level pages.
+            e.HasOne<Resource>().WithMany().HasForeignKey(p => p.ResourceId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany<Slotter.Wiki.WikiPageVersion>().WithOne().HasForeignKey(v => v.PageId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Slotter.Wiki.WikiPageRole>(e =>
+        {
+            e.ToTable("WikiPageRoles");
+            e.HasKey(r => new { r.PageId, r.RoleId });
+            e.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Slotter.Wiki.WikiPageVersion>(e =>
+        {
+            e.ToTable("WikiPageVersions");
+            e.Property(v => v.Title).HasMaxLength(Slotter.Wiki.WikiPage.TitleMaxLength).IsRequired();
+            e.Property(v => v.Content).IsRequired();
+            e.HasIndex(v => new { v.PageId, v.Number }).IsUnique();
+            // The version stays when the account is deleted and shows "deleted user".
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(v => v.AuthorId).OnDelete(DeleteBehavior.SetNull);
         });
 
         builder.Entity<Slotter.Email.EmailTemplate>(e =>
