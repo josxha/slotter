@@ -112,6 +112,14 @@ hide:
 
     [Wiki](features/wiki.md)
 
+-   **Projects**
+
+    ---
+
+    Users document what they built with a bill of materials; others rebuild it and base their page on it.
+
+    [Projects](features/projects.md)
+
 -   **Translations**
 
     ---
