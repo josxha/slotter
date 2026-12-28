@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using System.Security.Claims;
 using Bunit;
 using Microsoft.EntityFrameworkCore;
@@ -307,5 +308,28 @@ public sealed class ProjectPagesTests : PageTestContext
         page.WaitForElement("[data-testid='project-list']");
         Assert.Contains("Neues Projekt", page.Markup);
         Assert.Contains("Nur meine Projekte", page.Markup);
+    }
+}
+
+/// <summary>Project pages for a visitor who is not signed in (projects-ui).</summary>
+public sealed class ProjectVisitorPageTests : PageTestContext
+{
+    [Fact]
+    public async Task History_of_an_unreadable_project_asks_visitors_to_sign_in()
+    {
+        var jdoe = await App.CreateUserAsync("jdoe", [.. Permissions.All]);
+        int id;
+        using (var scope = App.Services.CreateScope())
+        {
+            var principal = await scope.ServiceProvider.GetRequiredService<IUserClaimsPrincipalFactory<ApplicationUser>>().CreateAsync(jdoe);
+            var result = await scope.ServiceProvider.GetRequiredService<ProjectService>().SaveAsync(principal,
+                new Project { Title = "Laser-cut box", Content = "<p>Text</p>", Visibility = ProjectVisibility.SignedIn });
+            Assert.True(result.Succeeded);
+            id = result.Id;
+        }
+
+        var page = RenderPage<ProjectHistoryPage>(p => p.Add(x => x.Id, id));
+
+        page.WaitForAssertion(() => Assert.Contains("account/login?returnUrl=", Navigation.Uri));
     }
 }

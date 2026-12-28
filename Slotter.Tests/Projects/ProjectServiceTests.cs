@@ -189,6 +189,8 @@ public sealed class ProjectServiceTests : BookingTestBase
 
         var draft = (await _service.GetRebuildDraftAsync(P(Anna), original))!.Value;
         Assert.Equal(("Laser-cut box", "<p>Cut from 3 mm plywood</p>", "Plywood 3 mm"), (draft.Draft.Title, draft.Draft.Content, Assert.Single(draft.Draft.Items).Name));
+        // The original is public; the rebuild starts with the default visibility.
+        Assert.Equal(ProjectVisibility.SignedIn, draft.Draft.Visibility);
         var result = await _service.SaveAsync(P(Anna), draft.Draft);
         Assert.True(result.Succeeded);
 
@@ -361,6 +363,35 @@ public sealed class ProjectServiceTests : BookingTestBase
             logged.OrderBy(e => e.Id).Select(e => e.Type));
         var added = logged.Single(e => e.Type == EventTypes.Projects.MemberAdded);
         Assert.Equal(("Laser-cut box", "anna"), (added.SubjectName, added.Details[EventDetailKeys.UserName]));
+    }
+
+    [Fact]
+    public async Task Save_without_change_keeps_the_revision_and_records_nothing()
+    {
+        await SetUpAsync();
+        var id = await CreateAsync(Jdoe, "Laser-cut box", items: new ProjectItem { Name = "Plywood 3 mm", Count = 2 });
+        var other = await EditAsync(Jdoe, id);
+
+        Assert.True((await _service.SaveAsync(P(Jdoe), await EditAsync(Jdoe, id))).Succeeded);
+
+        other.Content = "<p>Cut from 4 mm plywood</p>";
+        Assert.True((await _service.SaveAsync(P(Jdoe), other)).Succeeded);
+        Assert.Equal([EventTypes.Projects.Created, EventTypes.Projects.Changed],
+            (await F.EventsAsync()).Where(e => e.Category == EventCategory.Projects).OrderBy(e => e.Id).Select(e => e.Type));
+    }
+
+    [Fact]
+    public async Task Deactivated_accounts_cannot_be_added()
+    {
+        await SetUpAsync();
+        var id = await CreateAsync(Jdoe, "Laser-cut box");
+        await using (var db = await Scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
+        {
+            await db.Users.Where(u => u.Id == Anna.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.IsDeactivated, true));
+        }
+
+        var result = await _service.AddMemberAsync(P(Jdoe), id, Anna.Id);
+        Assert.Equal(new ProjectIssue(ProjectIssueCode.UserNotFound, ProjectFields.Members), Assert.Single(result.Errors));
     }
 
     [Fact]

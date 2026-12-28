@@ -186,7 +186,6 @@ public sealed class ProjectService(
         {
             Title = original.Title,
             Content = original.Content,
-            Visibility = original.Visibility,
             OriginalId = original.Id,
             Items = original.Items.Select(i => new ProjectItem { Name = i.Name, Description = i.Description, Count = i.Count, Url = i.Url }).ToList(),
         };
@@ -267,6 +266,12 @@ public sealed class ProjectService(
         var items = input.Items.Select(ProjectRules.Snapshot).ToList();
         var contentChanged = isNew || entity.Title != input.Title || entity.Content != input.Content
                              || !ProjectRules.SameItems(entity.Items.OrderBy(i => i.Position).Select(ProjectRules.Snapshot).ToList(), items);
+        if (!contentChanged && entity.Visibility == input.Visibility)
+        {
+            // Nothing changed: keep the revision so other open forms stay valid, and record nothing.
+            return new ProjectResult([], entity.Id);
+        }
+
         entity.Title = input.Title;
         entity.Content = input.Content;
         entity.PlainText = WikiHtml.ToPlainText(input.Content);
@@ -398,7 +403,8 @@ public sealed class ProjectService(
             return ProjectResult.Fail(ProjectIssueCode.AlreadyMember, ProjectFields.Members);
         }
 
-        if (await UserSearch.PersonAsync(db, memberId, ct) is not { } person)
+        if (!await db.Users.AnyAsync(u => u.Id == memberId && !u.IsDeactivated, ct)
+            || await UserSearch.PersonAsync(db, memberId, ct) is not { } person)
         {
             return ProjectResult.Fail(ProjectIssueCode.UserNotFound, ProjectFields.Members);
         }
@@ -437,7 +443,7 @@ public sealed class ProjectService(
         await db.SaveChangesAsync(ct);
         if (project.Members.Count == 0)
         {
-            await AnonymizeAsync(db, id, ct);
+            await AnonymizeAsync(db, [id], ct);
         }
 
         await tx.CommitAsync(ct);
@@ -445,16 +451,10 @@ public sealed class ProjectService(
         return new ProjectResult([], id);
     }
 
-    private static async Task AnonymizeAsync(ApplicationDbContext db, int projectId, CancellationToken ct)
-    {
-        var versions = await db.ProjectVersions.Where(v => v.ProjectId == projectId && v.AuthorId != null).ToListAsync(ct);
-        foreach (var version in versions)
-        {
-            version.AuthorId = null;
-        }
-
-        await db.SaveChangesAsync(ct);
-    }
+    /// <summary>Removes the author of every version of <paramref name="projectIds"/> ("anonymous").</summary>
+    internal static Task AnonymizeAsync(ApplicationDbContext db, IReadOnlyCollection<int> projectIds, CancellationToken ct) =>
+        db.ProjectVersions.Where(v => projectIds.Contains(v.ProjectId) && v.AuthorId != null)
+            .ExecuteUpdateAsync(s => s.SetProperty(v => v.AuthorId, (string?)null), ct);
 
     private async Task<bool> CanChangeAsync(ClaimsPrincipal viewer, IReadOnlyCollection<string> memberIds, CancellationToken ct) =>
         ProjectRules.CanChange(memberIds, UserId(viewer), await HasAsync(viewer, Permissions.ModerateProjects, ct));

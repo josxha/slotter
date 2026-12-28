@@ -6,6 +6,11 @@
 @inject StatusMessages Status
 @inject NavigationManager Navigation
 
+@if (signInRequired)
+{
+    <Slotter.Components.Account.Shared.RedirectToLogin/>
+}
+
 <AppPageTitle Title="@L["Project_History_Title"]"/>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
@@ -90,10 +95,14 @@ else
 
     private ProjectHistory? history;
     private bool loaded;
+    private bool signInRequired;
 
     protected override async Task OnParametersSetAsync()
     {
-        history = await Service.GetHistoryAsync((await AuthState).User, Id);
+        var viewer = (await AuthState).User;
+        history = await Service.GetHistoryAsync(viewer, Id);
+        // Like the project page: a visitor who may not read the project is sent to sign in.
+        signInRequired = history is null && (await Service.GetViewAsync(viewer, Id)).State == ProjectState.SignInRequired;
         loaded = true;
     }
 

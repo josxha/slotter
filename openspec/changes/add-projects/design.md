@@ -33,19 +33,19 @@ Projects use `WikiContentEditor` and `WikiHtml` of the wiki as they are. Alterna
 `ProjectRules.CanEdit(project, userId, permissions)` = member or "Moderate projects"; `CanRead` = public, or signed in, or member, or moderator. Rules stay free of EF Core and are unit-tested. Services check them again on every write.
 
 ### Rebuild
-`/projects/{id}/rebuild` opens the form with title, content and items of the original; saving creates a new project with `OriginalId` and the creator as member in one transaction. Rebuilds of rebuilds keep only the direct original.
+`/projects/{id}/rebuild` opens the form with title, content and items of the original; visibility starts at the default (all signed-in users), so a rebuild becomes public only when its creator chooses it; saving creates a new project with `OriginalId` and the creator as member in one transaction. Rebuilds of rebuilds keep only the direct original.
 
 ### Projects without members and account deletion
-Members are only rows in `ProjectMember`; a project without rows shows no members. `ProjectDeletionParticipant` removes the memberships and version authors of a deleted account and removes all version authors of projects left without members. The event log keeps the user names it recorded, as for other features. Deleting a project sets `OriginalId` of its rebuilds to null through the foreign key.
+Members are only rows in `ProjectMember`; a project without rows shows no members. `ProjectDeletionParticipant` removes the memberships of a deleted account (the foreign key clears its authorship of versions) and removes all version authors of projects left without members. The event log keeps the user names it recorded, as for other features. Deleting a project sets `OriginalId` of its rebuilds to null through the foreign key.
 
 ### Search and list
-Case-insensitive `ILIKE` over title and `PlainText`, filtered by readability, ordered by `UpdatedAt` descending, paged with MudTable server data.
+Case-insensitive `ILIKE` over title and `PlainText`, filtered by readability, ordered by `UpdatedAt` descending. The list loads all matching projects without paging; enough for a few hundred projects.
 
 ### Concurrent edits
 The form keeps `Revision`; saving with a different stored value fails with the "changed in the meantime" message, as for wiki pages. Member changes do not change `Revision`. Save, restore and version insert run in one transaction under `WriteLock`.
 
 ### Permissions
-New category `Projects` with `CreateProjects` and `ModerateProjects`. Reading needs no policy; pages for anonymous visitors use `[AllowAnonymous]` and check visibility.
+New category `Projects` with `CreateProjects` and `ModerateProjects`. Reading needs no policy (there is no fallback policy); the pages check visibility through the service.
 
 ### Backups
 New section `Projects` (projects, items, members, versions), depends on users; format version +1, older backups upgrade with an empty section. Restore inserts projects before setting `OriginalId`.
@@ -59,4 +59,4 @@ New section `Projects` (projects, items, members, versions), depends on users; f
 
 ## Migration Plan
 
-One EF Core migration adds the two tables; no existing data changes. Rollback: revert the migration.
+One EF Core migration adds the four tables (projects, items, members, versions); no existing data changes. Rollback: revert the migration.
