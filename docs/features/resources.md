@@ -35,6 +35,7 @@ A set bundles resources that users book without choosing one, e.g. 4 printers of
 - The set holds all booking settings, options and booking fields. Its members have only a name and a description and take the group of their set.
 - The set can be booked as often at the same time as it has members. Members cannot be booked themselves and do not appear on the booking page or in the calendar.
 - Each member has its own page and can be [blocked](blocks.md) on its own, e.g. a broken printer. The set then has one free unit less.
+- The resource list shows each set collapsed; expand it to see its members.
 - **Add member** on the form of a set creates a new member. An existing resource without upcoming bookings can also become a member, and a member can leave its set as a single resource.
 - A set can be deleted only after its members are removed or moved.
 
