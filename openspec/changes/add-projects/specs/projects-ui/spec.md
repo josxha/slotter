@@ -31,7 +31,7 @@ The page `/projects` SHALL show the project pages the viewer may read as a grid 
 - **THEN** only "Printed enclosure" is shown
 
 ### Requirement: Project page
-The page `/projects/{id}` SHALL show at the top, below the title, the members (or that the project has no members), the original if it is a rebuild, and its rebuilds; then the content, the bill of materials with name, description, count and web link, and the date of the last change. The page SHALL NOT change members. A signed-in user who may not read the page SHALL get a "page not found" notice, as for an unknown id; a visitor who is not signed in SHALL get the sign-in page.
+The page `/projects/{id}` SHALL show at the top, below the title, the members (or that the project has no members) and, if it is a rebuild, a note naming the original; then the content, the bill of materials with name, description, count and web link, and the date of the last change; at the bottom its rebuilds. The page SHALL NOT change members. A signed-in user who may not read the page SHALL get a "page not found" notice, as for an unknown id; a visitor who is not signed in SHALL get the sign-in page.
 
 #### Scenario: Rebuilds listed
 - **GIVEN** the public project "Laser-cut box" and its public rebuild "Laser-cut box v2"

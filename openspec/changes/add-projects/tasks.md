@@ -35,7 +35,7 @@
 
 - [ ] 7.1 Add the member filter to `ProjectService.SearchAsync` and save member changes with `SaveAsync`; verified by `ProjectServiceTests`
 - [ ] 7.2 Show the list as a card grid with a member filter; verified by `ProjectPagesTests`
-- [ ] 7.3 Show members, original and rebuilds at the top of the project page without member actions; verified by `ProjectPagesTests`
+- [ ] 7.3 Show members and the original at the top of the project page, rebuilds at the bottom, no member actions; verified by `ProjectPagesTests`
 - [ ] 7.4 Move member management into the project form (chips, user field, confirmation when removing yourself or the last member); verified by `ProjectPagesTests`
 - [ ] 7.5 Update acceptance steps, docs and screenshots; verified by the changed scenarios and the strict docs build
 
