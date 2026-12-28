@@ -7342,4 +7342,25 @@ deine Ausleihe ist abgelaufen. Bitte gib sie so bald wie möglich zurück.
   <data name="Loans_IntervalRequired" xml:space="preserve">
     <value>Gib Beginn und Ende an.</value>
   </data>
+  <data name="Res_Form_Lending" xml:space="preserve">
+    <value>Ausleihe</value>
+  </data>
+  <data name="Res_Form_OverridesLending" xml:space="preserve">
+    <value>Eigene Ausleih-Einstellungen</value>
+  </data>
+  <data name="Res_Form_Lendable" xml:space="preserve">
+    <value>Ausleihbar</value>
+  </data>
+  <data name="Res_Form_LateFeeFactor" xml:space="preserve">
+    <value>Faktor der Überziehungsgebühr</value>
+  </data>
+  <data name="Res_Form_LateFeeFactorHelp" xml:space="preserve">
+    <value>Multipliziert den Preis der überzogenen Zeit.</value>
+  </data>
+  <data name="Res_Lending_No" xml:space="preserve">
+    <value>Nicht ausleihbar</value>
+  </data>
+  <data name="Res_Lending_Yes" xml:space="preserve">
+    <value>Ausleihbar</value>
+  </data>
 </root>

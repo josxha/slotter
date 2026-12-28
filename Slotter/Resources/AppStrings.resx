@@ -7342,4 +7342,25 @@ your loan has ended. Please return it as soon as possible.
   <data name="Loans_IntervalRequired" xml:space="preserve">
     <value>Enter start and end.</value>
   </data>
+  <data name="Res_Form_Lending" xml:space="preserve">
+    <value>Lending</value>
+  </data>
+  <data name="Res_Form_OverridesLending" xml:space="preserve">
+    <value>Own lending settings</value>
+  </data>
+  <data name="Res_Form_Lendable" xml:space="preserve">
+    <value>Lendable</value>
+  </data>
+  <data name="Res_Form_LateFeeFactor" xml:space="preserve">
+    <value>Late fee factor</value>
+  </data>
+  <data name="Res_Form_LateFeeFactorHelp" xml:space="preserve">
+    <value>Multiplies the price of the overdue time.</value>
+  </data>
+  <data name="Res_Lending_No" xml:space="preserve">
+    <value>Not lendable</value>
+  </data>
+  <data name="Res_Lending_Yes" xml:space="preserve">
+    <value>Lendable</value>
+  </data>
 </root>

@@ -96,7 +96,8 @@ public sealed class BackupModel
                         fk.Properties.Select(p => Column(p)).ToList(),
                         fk.PrincipalEntityType.GetTableName()!,
                         fk.PrincipalKey.Properties.Select(p => p.GetColumnName(StoreObjectIdentifier.Table(fk.PrincipalEntityType.GetTableName()!, fk.PrincipalEntityType.GetSchema())) ?? p.Name).ToList(),
-                        fk.Properties.Any(p => p.IsNullable),
+                        // A loan without a resource has no resource; a booking whose resource is missing cannot become one.
+                        fk.Properties.Any(p => p.IsNullable) && !(definition.Name == "Bookings" && fk.PrincipalEntityType.GetTableName() == "Resources"),
                         fk.DeleteBehavior == DeleteBehavior.Cascade))
                     .ToList();
                 tables.Add(new BackupTableInfo

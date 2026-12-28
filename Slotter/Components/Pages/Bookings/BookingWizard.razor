@@ -177,7 +177,7 @@
                         <MudText Typo="Typo.body2" data-testid="chosen-value">@option: @value</MudText>
                     }
                     <div class="mt-4">
-                        <BookingExtraInputs @bind-Note="note" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
+                        <BookingExtraInputs @bind-Note="note" @bind-Devices="devices" ShowDevices="@(selection.Input()?.Resource.Lendable == true)" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
                                             FieldDefinitions="FieldDefinitions()" Fields="fields" OnChanged="RefreshAsync"/>
                     </div>
                     <div class="mt-2">
@@ -242,6 +242,7 @@
     private Dictionary<DateTime, List<DateTime>> free = [];
 
     private string? note;
+    private string? devices;
     private bool sendReminder = true;
     private readonly Dictionary<string, string?> attributes = [];
     private readonly Dictionary<string, string?> fields = [];
@@ -672,7 +673,8 @@
         start is { } s && DurationMinutes is { } minutes && selection.Input() is { } input
             ? new BookingRequest(userId, s, s.AddMinutes(minutes), input.Resource.Id, input.ValueIds(), note, attributes,
                 Options.CurrentValue.ReminderLeadMinutes > 0 && sendReminder, fields,
-                PaymentChoice.BudgetIdOf(paymentChoice), purpose, UseWallet: useWallet && walletBalance > 0 && PaymentChoice.BudgetIdOf(paymentChoice) is null)
+                PaymentChoice.BudgetIdOf(paymentChoice), purpose, UseWallet: useWallet && walletBalance > 0 && PaymentChoice.BudgetIdOf(paymentChoice) is null,
+                Devices: LoanLines.Split(devices))
             : null;
 
     /// <summary>Booking fields of the chosen resource (for "any" of a group the chosen one).</summary>

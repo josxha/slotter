@@ -5,6 +5,12 @@
     <MudTextField T="string" Value="Note" ValueChanged="NoteChangedAsync" Label="@L["Booking_Field_Note"]" Lines="3"
                   MaxLength="Booking.NoteMaxLength" Counter="Booking.NoteMaxLength" Immediate="false"
                   Error="@HasError(BookingFields.Note)" ErrorText="@ErrorText(BookingFields.Note)"/>
+    @if (ShowDevices)
+    {
+        <MudTextField T="string" Value="Devices" ValueChanged="DevicesChangedAsync" Label="@L["Booking_Field_Devices"]" HelperText="@L["Loan_DevicesHelp"]"
+                      Lines="3" AutoGrow="true" Immediate="false" Error="@HasError(BookingFields.Devices)" ErrorText="@ErrorText(BookingFields.Devices)"
+                      data-testid="booking-devices"/>
+    }
     <AttributeInputs Definitions="Options.CurrentValue.Attributes" Values="Attributes" Errors="AttributeErrors" ShowErrors="Submitted"
                      OnChanged="OnChanged"/>
     <AttributeInputs Definitions="FieldDefinitions" Values="Fields" Errors="AttributeErrors" ShowErrors="Submitted" OnChanged="OnChanged"/>
@@ -19,6 +25,13 @@
 
 @code {
     [Parameter] public string? Note { get; set; }
+
+    /// <summary>"Further devices" is asked (lendable resource); <see cref="Devices"/> holds one device per line.</summary>
+    [Parameter] public bool ShowDevices { get; set; }
+
+    [Parameter] public string? Devices { get; set; }
+
+    [Parameter] public EventCallback<string?> DevicesChanged { get; set; }
 
     [Parameter] public EventCallback<string?> NoteChanged { get; set; }
 
@@ -42,6 +55,12 @@
 
     /// <summary>Called after the note or an attribute changed.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
+
+    private async Task DevicesChangedAsync(string? value)
+    {
+        await DevicesChanged.InvokeAsync(value);
+        await OnChanged.InvokeAsync();
+    }
 
     private async Task NoteChangedAsync(string? value)
     {

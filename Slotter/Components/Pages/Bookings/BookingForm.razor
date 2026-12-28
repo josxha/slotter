@@ -76,7 +76,7 @@
 
         <MudPaper Class="pa-4" Outlined="true">
             <MudText Typo="Typo.h6" Class="mb-2">@L["Book_Details"]</MudText>
-            <BookingExtraInputs @bind-Note="note" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
+            <BookingExtraInputs @bind-Note="note" @bind-Devices="devices" ShowDevices="@(input?.Resource.Lendable == true)" Attributes="attributes" @bind-SendReminder="sendReminder" Check="check" Submitted="submitted"
                                 FieldDefinitions="FieldDefinitions()" Fields="fields" OnChanged="RefreshAsync"/>
             <div class="mt-2">
                 <PaymentChoice Budgets="paymentBudgets" @bind-Choice="paymentChoice" @bind-Purpose="purpose" OnChanged="RefreshAsync"
@@ -137,6 +137,7 @@
     private int? startMinute;
     private int? endMinute;
     private string? note;
+    private string? devices;
     private bool sendReminder = true;
     private readonly Dictionary<string, string?> attributes = [];
     private Dictionary<string, string?> fields = [];
@@ -192,6 +193,7 @@
             ? (booking.End.Date.AddDays(-1), 1440)
             : (booking.End.Date, (int)booking.End.TimeOfDay.TotalMinutes);
         note = booking.Note;
+        devices = string.Join("\n", booking.Devices);
         sendReminder = booking.SendReminder;
         paymentChoice = booking.BudgetId is { } budgetId ? PaymentChoice.ValueOf(budgetId) : PaymentChoice.Self;
         purpose = booking.BudgetPurpose;
@@ -317,7 +319,8 @@
             fields,
             PaymentChoice.BudgetIdOf(paymentChoice),
             purpose,
-            useWallet && PaymentChoice.BudgetIdOf(paymentChoice) is null);
+            useWallet && PaymentChoice.BudgetIdOf(paymentChoice) is null,
+            LoanLines.Split(devices));
     }
 
     private List<BookingAttributeDefinition> FieldDefinitions() =>
