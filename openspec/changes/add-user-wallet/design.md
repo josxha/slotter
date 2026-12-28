@@ -23,20 +23,24 @@ Table `WalletTransactions` (entity `WalletTransaction`): `UserId` (cascade on ac
 - Alternative: balance column on the user. Rejected: duplicates the ledger; one indexed sum per user is cheap.
 
 ### Payments become amounts
-`Payment` rows change from status entries to amounts: `Source` (`Manual`, `Budget`, `Wallet`), `Amount` (signed; refunds and removals are negative), `Details` (max 200, manual only), `At`, `ById`, `BudgetId`. Paid amount = sum per booking or registration; status = not paid (0), partly paid (between), paid (≥ total). `PaymentStatus` stays as a computed value (`NotPaid`, `PartlyPaid`, `Paid`), plus "refunded to wallet" when a refund exists. "Mark as paid" writes a `Manual` row of the open amount; "Mark as not paid" writes a negative `Manual` row of the manual sum. Migration: the newest status row per item becomes one row (`Paid` → amount = total or fee, source `Budget` if `BudgetId` set, else `Manual`; `NotPaid` → no row); old rows are dropped.
+`Payment` rows change from status entries to amounts: `Source` (`Manual`, `Budget`, `Wallet`), `Amount` (signed; refunds and removals are negative), `Details` (max 200, manual only), `At`, `ById`, `BudgetId`. Paid amount = sum per booking or registration; status = paid (≥ total), otherwise not paid with open amount = total − paid. `PaymentStatus` stays as a computed value (`NotPaid`, `Paid`), plus "refunded to wallet" when a refund exists. "Mark as paid" writes a `Manual` row of the open amount; "Mark as not paid" writes a negative `Manual` row of the manual sum. Migration: the newest status row per item becomes one row (`Paid` → amount = total or fee, source `Budget` if `BudgetId` set, else `Manual`; `NotPaid` → no row); old rows are dropped.
 - Alternative: keep status rows and add a separate wallet amount column. Rejected: partial payments from several sources need amounts per source, and a provider (#65) would be one more source.
 
 ### Wallet payments in the saving transaction
 `WalletRules.Pay(balance, open)` (domain, no EF) returns min(balance, open), or "balance too low" at balance 0. `WalletService.PayAsync`/`RefundAsync` take the open context and are called by `BookingService`, `EventRegistrationService` (register, cancel, remove, waiting list leave/vain), event cancellation and booking change inside their transaction after `WriteLock`, so concurrent payments cannot overdraw. Each writes a `WalletTransaction` and the matching `Payment` row.
 
 ### Changing a paid booking
-After recomputing the total, an excess of payments over the total is refunded to the wallet (one `Refund` transaction, negative `Payment` row of the source, wallet part first, then manual). A higher total leaves the rest open. Choosing "Manual" refunds the wallet part; choosing a budget refunds all payments to the wallet and charges the budget.
+After recomputing the total, an excess of payments over the total is refunded to the wallet (one `Refund` transaction, negative `Payment` row of the source, wallet part first, then manual). A higher total leaves the rest open. Turning off "Use wallet balance" refunds the wallet part; choosing a budget refunds all payments to the wallet and charges the budget.
 
 ### Waiting list
 The wallet part of the fee is paid when joining; promotion keeps it. Leaving, removal and waiting in vain refund it. Unlike budgets there is no "reserved" state, because the money leaves the wallet at once and the user sees it in the ledger.
 
 ### Refund of manual payments
 Allowed once, for cancelled bookings or registrations with a manual sum above 0 and no earlier manual refund. Writes a `Refund` transaction and a negative `Manual` payment row with reason "refunded to wallet".
+
+### Payment choice: source plus wallet switch
+"Payment" chooses the source (`Manual` or a budget); "Use wallet balance" is a separate switch that only applies to `Manual`. A budget pays the whole amount, so the switch is hidden and combining a budget with the wallet is not supported (rare case, and it would need a split rule between someone else's money and the user's own). Without budgets the source field is hidden and only the switch shows. The switch is off by default so the balance is never used by accident. A later provider (#65) becomes a further way to pay the manual rest.
+- Alternative: "Wallet" as one more entry in the source list. Rejected: wallet and manual are paid together, which a single choice cannot express.
 
 ### "Manual"
 The choice "Pay yourself" is renamed "Manual" (resx `Payment_PayYourself` → `Payment_Manual`). The spec scenario keeps its title "Pay yourself" because OpenSpec cannot rename a scenario in a MODIFIED block.

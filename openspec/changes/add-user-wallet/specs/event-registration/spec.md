@@ -13,7 +13,7 @@ For registrations with a fee above 0, a user with "Manage events" SHALL mark the
 - **WHEN** "assistant" tries to mark the fee as paid
 - **THEN** the change is rejected and the participant list shows "paid via Drone prototype"
 
-#### Scenario: Rest of a fee partly paid from the wallet
-- **GIVEN** "jdoe" registered for a workshop with fee 20.00 with 15.00 paid via wallet
+#### Scenario: Rest of a fee after the wallet
+- **GIVEN** "jdoe" registered for a workshop with fee 20.00 with 15.00 from the wallet
 - **WHEN** "assistant" marks the fee as paid with payment details "Card 7731"
 - **THEN** the participant list shows "jdoe" as paid with 15.00 from the wallet and 5.00 manual

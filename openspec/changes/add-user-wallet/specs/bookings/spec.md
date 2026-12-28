@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Payment status
-A booking with a total above 0 SHALL be "not paid", "partly paid" (with paid and open amount) or "paid" by the sum of its payments: a charge to a budget ("paid via <budget>", see budgets), payments from the wallet (see wallets) and manual payments (see "Manual payment"). Each change SHALL be kept with source, amount, time and acting user in the history and as "booking payment changed" in the event log. The system SHALL NOT collect payments. Bookings with total 0 SHALL have no payment status.
+A booking with a total above 0 SHALL be "paid" when its payments cover the total, otherwise "not paid" with the open amount. Payments are a budget charge ("paid via <budget>", see budgets), or wallet and manual payments (see wallets, "Manual payment"). Each change SHALL be kept with source, amount, time and acting user in the history and as "booking payment changed" in the event log. The system SHALL NOT collect payments. Bookings with total 0 SHALL have no payment status.
 
 #### Scenario: Paid at the desk
 - **GIVEN** "jdoe" has a booking of "Laser cutter" with total 12.00
@@ -23,10 +23,10 @@ A booking with a total above 0 SHALL be "not paid", "partly paid" (with paid and
 - **WHEN** "assistant" opens its details page
 - **THEN** the details page shows "paid via Drone prototype" and offers no "Mark as not paid"
 
-#### Scenario: Partly paid from the wallet
+#### Scenario: Wallet balance below the total
 - **GIVEN** the wallet of "jdoe" has balance 8.00
-- **WHEN** "jdoe" books with total 12.00 and pays via wallet
-- **THEN** the booking is "partly paid" with 8.00 paid and 4.00 open
+- **WHEN** "jdoe" books with total 12.00 and uses the wallet balance
+- **THEN** the booking is "not paid" with 8.00 from the wallet and 4.00 open
 
 ## ADDED Requirements
 
@@ -38,7 +38,7 @@ A manual payment is paid outside Slotter, e.g. at the desk. Holders of "Book for
 - **WHEN** "assistant" marks it as paid with payment details "Receipt 1042"
 - **THEN** the booking shows "paid" and the payment details "Receipt 1042"
 
-#### Scenario: Rest of a partly paid booking
-- **GIVEN** "jdoe" has a booking with total 12.00 with 8.00 paid via wallet
+#### Scenario: Rest after the wallet
+- **GIVEN** "jdoe" has a booking with total 12.00 with 8.00 from the wallet
 - **WHEN** "assistant" marks it as paid
 - **THEN** the booking is "paid" with 8.00 from the wallet and 4.00 manual

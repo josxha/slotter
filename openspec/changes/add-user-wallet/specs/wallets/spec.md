@@ -30,7 +30,7 @@ A transaction SHALL store its kind ("credit", "debit", "payment", "refund"), its
 
 #### Scenario: Payment linked to the booking
 - **GIVEN** the wallet of "jdoe" has balance 50.00
-- **WHEN** "jdoe" books "Laser cutter" with total 12.00 and pays via wallet
+- **WHEN** "jdoe" books "Laser cutter" with total 12.00 and uses the wallet balance
 - **THEN** the wallet of "jdoe" has a transaction "payment" of 12.00 linked to the booking and balance 38.00
 
 ### Requirement: Credit and debit by staff
@@ -46,61 +46,61 @@ Holders of "Manage wallets" SHALL credit or debit any wallet with an amount and 
 - **WHEN** "jdoe" tries to credit 50.00 to the own wallet
 - **THEN** the credit is rejected and the balance is unchanged
 
-### Requirement: Pay via wallet
-The user a booking or registration is for SHALL pay its open amount from their wallet, when saving it or later while it is not cancelled and not fully paid. Holders of "Book for others" SHALL do the same for bookings they make or change for others. The wallet SHALL pay the open amount, or its whole balance if that is lower; the rest stays open for a manual payment (see bookings, "Manual payment"). Paying SHALL add a transaction "payment".
+### Requirement: Pay with the wallet balance
+The user a booking or registration is for SHALL pay its open amount from their wallet ("Use wallet balance"), when saving it or later while it is not cancelled and "not paid". So SHALL holders of "Book for others" for bookings they make or change. The wallet SHALL pay the open amount, or its whole balance if that is lower; the rest stays open for a manual payment (see bookings, "Manual payment"). A budget charge SHALL NOT be combined with the wallet. Paying SHALL add a transaction "payment".
 
 #### Scenario: Pay an unpaid booking later
 - **GIVEN** "jdoe" has a booking with total 12.00 that is "not paid" and the wallet has balance 20.00
-- **WHEN** "jdoe" pays the booking via wallet
-- **THEN** the booking is "paid" via wallet and the wallet has balance 8.00
+- **WHEN** "jdoe" uses the wallet balance for the booking
+- **THEN** the booking is "paid" from the wallet and the wallet has balance 8.00
 
 #### Scenario: Balance below the amount
 - **GIVEN** "jdoe" has a wallet with balance 10.00
-- **WHEN** "jdoe" books with total 12.00 and pays via wallet
-- **THEN** the booking is "partly paid" with 10.00 paid and 2.00 open
+- **WHEN** "jdoe" books with total 12.00 and uses the wallet balance
+- **THEN** the booking is "not paid" with 10.00 from the wallet and 2.00 open
 - **AND** the wallet of "jdoe" has balance 0.00
 
 #### Scenario: Empty wallet
 - **GIVEN** "jdoe" has a wallet with balance 0.00
-- **WHEN** "jdoe" tries to pay a booking via wallet
+- **WHEN** "jdoe" tries to use the wallet balance for a booking
 - **THEN** the payment is rejected with "Wallet: balance too low (balance 0.00)"
 
 ### Requirement: Refund on cancellation
 When a booking or registration with payments from the wallet is cancelled, removed or its event cancelled, the amount paid from the wallet SHALL be refunded to the wallet with a transaction "refund". The booking or registration SHALL show the refunded amount.
 
 #### Scenario: Cancelled booking
-- **GIVEN** "jdoe" has a booking with total 12.00 paid via wallet and the wallet has balance 8.00
+- **GIVEN** "jdoe" has a booking with total 12.00 paid from the wallet and the wallet has balance 8.00
 - **WHEN** the booking is cancelled
 - **THEN** the wallet of "jdoe" has balance 20.00 and the booking shows "refunded to wallet"
 
 #### Scenario: Event cancelled
-- **GIVEN** "jdoe" registered for a workshop with fee 20.00 paid via wallet
+- **GIVEN** "jdoe" registered for a workshop with fee 20.00 paid from the wallet
 - **WHEN** the workshop is cancelled
 - **THEN** the wallet of "jdoe" has a transaction "refund" of 20.00 linked to the registration
 
-#### Scenario: Partly paid booking cancelled
-- **GIVEN** "jdoe" has a booking with total 12.00 with 8.00 paid via wallet and 4.00 marked paid
+#### Scenario: Booking paid from wallet and manually cancelled
+- **GIVEN** "jdoe" has a booking with total 12.00 with 8.00 paid from the wallet and 4.00 marked paid
 - **WHEN** the booking is cancelled
 - **THEN** the wallet of "jdoe" gets a refund of 8.00
 
-### Requirement: Waiting list via wallet
-Joining a waiting list via wallet SHALL pay the fee from the wallet at once, like a registration. Getting a place SHALL keep the payment. Leaving the list, being removed or waiting in vain SHALL refund it.
+### Requirement: Waiting list with the wallet balance
+Joining a waiting list with the wallet balance SHALL pay the fee from the wallet at once, like a registration. Getting a place SHALL keep the payment. Leaving the list, being removed or waiting in vain SHALL refund it.
 
 #### Scenario: Waiting in vain
-- **GIVEN** "jdoe" waits for a workshop with fee 20.00 paid via wallet
+- **GIVEN** "jdoe" waits for a workshop with fee 20.00 paid from the wallet
 - **WHEN** the workshop starts and "jdoe" got no place
 - **THEN** the fee is refunded to the wallet of "jdoe"
 
 ### Requirement: Changing a paid booking
-When a booking changes and its payments exceed the new total, the excess SHALL be refunded to the wallet of the booking's user, also if it was paid manually. A higher total SHALL leave the difference open. Choosing "Manual" for a booking with payments from the wallet SHALL refund them.
+When a booking changes and its payments exceed the new total, the excess SHALL be refunded to the wallet of the booking's user, also if it was paid manually. A higher total SHALL leave the difference open. Turning off "Use wallet balance" or choosing a budget SHALL refund the payments from the wallet.
 
 #### Scenario: Longer booking
-- **GIVEN** "jdoe" has a booking with total 12.00 paid via wallet
+- **GIVEN** "jdoe" has a booking with total 12.00 paid from the wallet
 - **WHEN** "assistant" extends the booking so that its total is 20.00
-- **THEN** the booking is "partly paid" with 12.00 paid and 8.00 open
+- **THEN** the booking is "not paid" with 12.00 from the wallet and 8.00 open
 
 #### Scenario: Shorter booking
-- **GIVEN** "jdoe" has a booking with total 12.00 paid via wallet
+- **GIVEN** "jdoe" has a booking with total 12.00 paid from the wallet
 - **WHEN** "assistant" shortens the booking so that its total is 6.00
 - **THEN** the wallet of "jdoe" gets a refund of 6.00 and the booking stays "paid"
 

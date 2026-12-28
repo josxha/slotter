@@ -8,15 +8,15 @@ Users can pay bookings and event fees only in person or from a budget. Money tha
 
 - New: every user has a wallet with a balance and a list of transactions (amount, time, acting user, reason, linked booking or registration). The balance never goes below 0.
 - New permission "Manage wallets" in the new category "Wallets": view every wallet, credit it (e.g. top-up paid at the desk, refund) and debit it (e.g. payout, correction), each with a required reason.
-- Payments become amounts: a booking or registration is "not paid", "partly paid" (paid and open amount) or "paid" by the sum of its payments from a budget, the wallet and manual payments.
+- Payments become amounts: a booking or registration is paid either by a budget charge or by the wallet balance plus a manual payment of the rest. It is "paid" once the total is covered, otherwise "not paid" with the open amount.
 - **BREAKING (text)**: the choice "Pay yourself" is renamed "Manual": paid outside Slotter, e.g. at the desk. It stays the default without budgets or wallet; online payment providers can join later.
-- "Payment" on the booking page and when registering for an event or joining a waiting list offers "Wallet" with the balance when it is above 0. If the balance is below the amount, the wallet pays all it has and the rest stays open for a manual payment ("8.00 from wallet, 4.00 manual"). The field is now also shown without budgets when the user has a balance.
+- With manual payment and a balance above 0, the booking page, event registration and waiting-list joining offer the switch "Use wallet balance (<balance>)", off by default. The wallet pays the total or its whole balance; the rest stays open for a manual payment ("8.00 from wallet, 4.00 to pay"). Budgets are not combined with the wallet, so the switch is hidden when a budget is chosen.
 - An open amount can be paid from the wallet later on the booking or event page.
 - "Mark as paid" records a manual payment of the open amount with optional "Payment details" (e.g. a transaction ID), shown to staff and in the history. "Mark as not paid" removes manual payments.
 - Cancelling refunds the wallet part to the wallet: cancelled bookings, cancelled or removed registrations, cancelled events, waiting-list entries that leave or wait in vain. Joining a waiting list via wallet pays at once.
 - A change that lowers a booking's total below its payments refunds the excess to the wallet; a higher total leaves the difference open.
 - New: holders of "Manage wallets" can refund the manual payments of a cancelled booking or registration to the user's wallet, once ("refunded to wallet").
-- "All bookings" filters also by "partly paid" and "paid via wallet".
+- "All bookings" filters also by "paid from the wallet".
 - Pages: `/wallet` (own wallet, navigation entry "Wallet" for users with a transaction), `/wallets` (users with balance, search) and `/wallets/{user}` for holders of "Manage wallets".
 - Every transaction is recorded in the event log.
 - Deleting an account deletes its wallet; the delete dialog shows a balance above 0.
@@ -33,10 +33,10 @@ Out of scope: online payment and top-up via SumUp (#65), material shop purchases
 
 ### Modified Capabilities
 
-- `bookings`: payment status by paid amount ("partly paid"), manual payments with payment details.
-- `booking-ui`: "Wallet" and "Manual" in "Payment", wallet with too little balance, staff edit form, pay later from the wallet, payment list and filters.
+- `bookings`: payment status by paid amount with open amount, manual payments with payment details.
+- `booking-ui`: "Manual" in "Payment", "Use wallet balance", staff edit form, pay later from the wallet, payment list and filters.
 - `event-registration`: payment mark records the open amount as manual payment with payment details.
-- `event-registration-ui`: wallet in "Payment", pay later from the wallet, payments and payment details in the participant list.
+- `event-registration-ui`: "Use wallet balance", pay later from the wallet, payments and payment details in the participant list.
 - `backups`: new section "wallets" and its dependencies.
 - `user-management-ui`: delete dialog shows the wallet balance.
 

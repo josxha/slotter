@@ -7,7 +7,7 @@
 
 ## 2. Wallet domain and service
 
-- [ ] 2.1 Add `WalletRules` (balance, amount paid from the wallet, kinds and signs) and payment status by paid amount (not paid, partly paid, paid); verify with `WalletRulesTests` and `PaymentQueriesTests`
+- [ ] 2.1 Add `WalletRules` (balance, amount paid from the wallet, kinds and signs) and payment status by paid amount (paid, not paid with open amount); verify with `WalletRulesTests` and `PaymentQueriesTests`
 - [ ] 2.2 Add `WalletService` (balance, transactions, credit, debit, pay, refund, refund of items paid by hand, event log entries, view rights) and verify with `WalletServiceTests`, incl. a concurrent-payment test
 - [ ] 2.3 Add `WalletDeletionParticipant` and the balance for the delete dialog; verify in `WalletServiceTests`
 
@@ -19,8 +19,8 @@
 
 ## 4. UI
 
-- [ ] 4.1 "Wallet" and "Manual" in "Payment" on the booking page, edit form and event page, "<x> from wallet, <y> manual"; verify with bUnit in `WalletPagesTests`
-- [ ] 4.2 "Pay from wallet", payment list, "Mark as paid" with "Payment details" and "Refund to wallet" on booking details and event page/participant list; "partly paid" and "refunded to wallet" in lists, filters "partly paid" and "paid via wallet"; verify with bUnit in `WalletPagesTests`
+- [ ] 4.1 "Manual" in "Payment" and the switch "Use wallet balance" (hidden with a budget) on the booking page, edit form and event page, "<x> from wallet, <y> to pay"; verify with bUnit in `WalletPagesTests`
+- [ ] 4.2 "Pay from wallet", payment list, "Mark as paid" with "Payment details" and "Refund to wallet" on booking details and event page/participant list; open amount and "refunded to wallet" in lists, filter "paid from the wallet"; verify with bUnit in `WalletPagesTests`
 - [ ] 4.3 Pages `/wallet`, `/wallets`, `/wallets/{userId}` and nav entries; verify with bUnit in `WalletPagesTests`
 - [ ] 4.4 Wallet balance in the delete dialog; verify with bUnit in the user management page tests
 
