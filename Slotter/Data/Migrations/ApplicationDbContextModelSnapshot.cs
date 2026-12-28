@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228142140_AddWallets";
+    public override string LastMigrationId => "20261228164025_AddProjects";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -339,7 +339,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Wallets,Announcements,EmailTemplates,Wiki",
+                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Wallets,Announcements,EmailTemplates,Wiki,Projects",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false
@@ -2112,6 +2112,151 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Slotter.Projects.Project", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("OriginalId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("PlainText")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("Revision")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Visibility")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OriginalId");
+
+                b.HasIndex("UpdatedAt");
+
+                b.ToTable("Projects");
+            });
+
+        modelBuilder.Entity("Slotter.Projects.ProjectItem", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("Count")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Url")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId", "Position");
+
+                b.ToTable("ProjectItems");
+            });
+
+        modelBuilder.Entity("Slotter.Projects.ProjectMember", b =>
+            {
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("UserId")
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("AddedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.HasKey("ProjectId", "UserId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("ProjectMembers");
+            });
+
+        modelBuilder.Entity("Slotter.Projects.ProjectVersion", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("AuthorId")
+                    .HasColumnType("text");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Items")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AuthorId");
+
+                b.HasIndex("ProjectId", "Number")
+                    .IsUnique();
+
+                b.ToTable("ProjectVersions");
+            });
+
         modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>
             {
                 b.Property<string>("UserId")
@@ -3070,6 +3215,52 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
+        modelBuilder.Entity("Slotter.Projects.Project", b =>
+            {
+                b.HasOne("Slotter.Projects.Project", null)
+                    .WithMany()
+                    .HasForeignKey("OriginalId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("Slotter.Projects.ProjectItem", b =>
+            {
+                b.HasOne("Slotter.Projects.Project", null)
+                    .WithMany("Items")
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Projects.ProjectMember", b =>
+            {
+                b.HasOne("Slotter.Projects.Project", null)
+                    .WithMany("Members")
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Projects.ProjectVersion", b =>
+            {
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("AuthorId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Projects.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Slotter.Users.UserAttributeValue", b =>
             {
                 b.HasOne("Slotter.Data.ApplicationUser", null)
@@ -3233,6 +3424,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Exceptions");
 
                 b.Navigation("WeeklyWindows");
+            });
+
+        modelBuilder.Entity("Slotter.Projects.Project", b =>
+            {
+                b.Navigation("Items");
+
+                b.Navigation("Members");
             });
 
         modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>

@@ -115,6 +115,17 @@ public static class EventTypes
         public const string Deleted = "Deleted";
     }
 
+    public static class Projects
+    {
+        public const string Created = "Created";
+        public const string Rebuilt = "Rebuilt";
+        public const string Changed = "Changed";
+        public const string Restored = "Restored";
+        public const string Deleted = "Deleted";
+        public const string MemberAdded = "MemberAdded";
+        public const string MemberRemoved = "MemberRemoved";
+    }
+
     public static class Budgets
     {
         public const string Created = "Created";

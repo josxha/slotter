@@ -1,0 +1,31 @@
+@* Bill of materials as a read-only table, for the project page and versions. *@
+<MudSimpleTable Dense="true" Bordered="false" Class="project-items" data-testid="project-items">
+    <thead>
+    <tr>
+        <th>@L["Project_Item_Name"]</th>
+        <th>@L["Project_Item_Description"]</th>
+        <th style="text-align: right">@L["Project_Item_Count"]</th>
+        <th>@L["Project_Item_Url"]</th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var item in Items)
+    {
+        <tr data-testid="project-item">
+            <td class="break-words">@item.Name</td>
+            <td class="break-words">@item.Description</td>
+            <td style="text-align: right">@item.Count.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)</td>
+            <td class="break-words">
+                @if (item.Url is { } url && ProjectRules.IsValidUrl(url))
+                {
+                    <MudLink Href="@url" Target="_blank" rel="noopener noreferrer nofollow">@url</MudLink>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</MudSimpleTable>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ProjectItemSnapshot> Items { get; set; } = [];
+}

@@ -28,6 +28,7 @@ Documentation: https://josxha.github.io/slotter/
 - Calendar subscription: a personal link that shows your bookings and events in a calendar app and follows their changes.
 - Announcements on the home page for everyone, signed-in users or selected roles, with visibility period and pinning.
 - Wiki: instructions and rules as pages with a tree, search, versions and access per page, an overview page per resource with its rules and pages, with Markdown export and print.
+- Projects: users document what they built with description and bill of materials; others rebuild a project and base their page on it.
 - Translations: names and descriptions of resources, options, events and announcements in every UI language, entered next to the content language.
 - Email templates: adapt subject, text and button label of every email per language, with placeholders and a preview.
 - Budgets: amounts with owner, members and period that bookings, event registrations and events are charged to, with a purpose per budget, optional overdraft and a page of all charges.

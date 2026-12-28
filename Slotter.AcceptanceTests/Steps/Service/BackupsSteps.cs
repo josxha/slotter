@@ -20,7 +20,8 @@ namespace Slotter.AcceptanceTests.Steps.Service;
 /// </summary>
 [Binding]
 [Scope(Feature = "backups")]
-public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, BackupData data, EmailTemplateSteps templates, WikiData wiki)
+public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, BackupData data, EmailTemplateSteps templates, WikiData wiki,
+    ProjectData projects)
 {
     private const string Password = "a long backup password";
 
@@ -244,6 +245,42 @@ public sealed class BackupsSteps(SlotterDriver driver, ServiceSteps service, Bac
         Assert.Equal(driver.Resource(resource), page.ResourceId);
         Assert.Equal(["<p>Wear goggles and gloves</p>", "<p>Wear goggles</p>"],
             (await wiki.VersionsAsync(title)).Select(v => v.Content));
+    }
+
+    [Given(@"^the project ""([^""]+)"" with members ""(\w+)"" and ""(\w+)"", one bill of materials item, two versions and its rebuild ""([^""]+)""$")]
+    public async Task ProjectWithRebuild(string title, string first, string second, string rebuild)
+    {
+        await projects.CreateAsync(title, "<p>Cut from 3 mm plywood</p>", members: [first, second], items: ProjectData.Item("Plywood 3 mm", 2));
+        Assert.True((await projects.ChangeAsync(title, second, p => p.Content = "<p>Cut from 4 mm plywood</p>")).Succeeded);
+        Assert.True((await projects.RebuildAsync(title, second, rebuild)).Succeeded);
+    }
+
+    [When(@"^a backup of the section projects is restored on another system$")]
+    public async Task ProjectsToOtherSystem()
+    {
+        await data.CreateAsync([BackupSection.Projects]);
+        await data.FromOtherInstanceAsync();
+        await using (var db = await driver.DbAsync())
+        {
+            await db.Projects.ExecuteDeleteAsync();
+        }
+
+        await RestoreAsync([BackupSection.Projects]);
+    }
+
+    [Then(@"^""([^""]+)"" exists there with both members, the item, both versions and ""([^""]+)"" is its rebuild$")]
+    public async Task ProjectRestored(string title, string rebuild)
+    {
+        Assert.Null(_problem);
+        await using var db = await driver.DbAsync();
+        var project = await db.Projects.AsNoTracking().Include(p => p.Items).Include(p => p.Members)
+            .SingleAsync(p => p.Title == title);
+        Assert.Equal("<p>Cut from 4 mm plywood</p>", project.Content);
+        Assert.Equal([("Plywood 3 mm", 2)], project.Items.Select(i => (i.Name, i.Count)));
+        Assert.Equal(new[] { driver.User("anna").Id, driver.User("jdoe").Id }.Order(), project.Members.Select(m => m.UserId).Order());
+        Assert.Equal(["<p>Cut from 4 mm plywood</p>", "<p>Cut from 3 mm plywood</p>"],
+            await db.ProjectVersions.Where(v => v.ProjectId == project.Id).OrderByDescending(v => v.Number).Select(v => v.Content).ToListAsync());
+        Assert.Equal(project.Id, (await db.Projects.AsNoTracking().SingleAsync(p => p.Title == rebuild)).OriginalId);
     }
 
     [Then(@"^the (English|German) ""([^""]+)"" template is customized there with the same subject, body and action label$")]

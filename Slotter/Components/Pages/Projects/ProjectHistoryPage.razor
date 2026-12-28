@@ -1,0 +1,129 @@
+@page "/projects/{Id:int}/history"
+@page "/projects/{Id:int}/history/{Number:int}"
+@inject ProjectService Service
+@inject LocalClock Clock
+@inject IDialogService DialogService
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+
+@if (signInRequired)
+{
+    <Slotter.Components.Account.Shared.RedirectToLogin/>
+}
+
+<AppPageTitle Title="@L["Project_History_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="@(Number is null ? ProjectText.Href(Id) : $"{ProjectText.Href(Id)}/history")" Icon="@Icons.Material.Filled.ArrowBack"
+                   aria-label="@L["Project_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@(history is null ? L["Project_History_Title"] : L["Project_History_TitleOf", history.Project.Title])</MudText>
+</MudStack>
+<StatusArea/>
+
+@if (!loaded)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (history is null)
+{
+    <MudAlert Severity="Severity.Info" data-testid="project-not-found">@L["Project_NotFound"]</MudAlert>
+}
+else if (Number is { } number)
+{
+    @if (history.Versions.FirstOrDefault(v => v.Number == number) is { } version)
+    {
+        <MudText Typo="Typo.caption" Class="d-block mb-2" data-testid="project-version-info">
+            @L["Project_History_VersionBy", version.Number, WikiText.Time(Clock.ToLocal(version.CreatedAt)), ProjectText.Author(version.AuthorName, L)]
+        </MudText>
+        <MudText Typo="Typo.h5" Class="mb-2 break-words">@version.Title</MudText>
+        <MudPaper Outlined="true" Class="pa-6 wiki-content project-content" data-testid="project-version-content">
+            @((MarkupString)WikiHtml.ForDisplay(version.Content))
+        </MudPaper>
+        @if (version.Items.Count > 0)
+        {
+            <MudPaper Outlined="true" Class="pa-4 mt-4">
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Project_Items"]</MudText>
+                <ProjectItemTable Items="version.Items"/>
+            </MudPaper>
+        }
+        @if (history.CanRestore && version.Number != history.Versions[0].Number)
+        {
+            <MudButton OnClick="() => RestoreAsync(version)" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4"
+                       StartIcon="@Icons.Material.Filled.Restore">@L["Project_History_Restore"]</MudButton>
+        }
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Info">@L["Project_History_VersionNotFound"]</MudAlert>
+    }
+}
+else
+{
+    <MudTable Items="history.Versions" Dense="true" Hover="true" data-testid="project-history-list">
+        <HeaderContent>
+            <MudTh>@L["Project_History_Version"]</MudTh>
+            <MudTh>@L["Project_History_Time"]</MudTh>
+            <MudTh>@L["Project_History_Author"]</MudTh>
+            <MudTh>@L["Project_Field_Title"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["Project_History_Version"]">
+                <MudLink Href="@($"{ProjectText.Href(Id)}/history/{context.Number}")">@context.Number</MudLink>
+            </MudTd>
+            <MudTd DataLabel="@L["Project_History_Time"]">@WikiText.Time(Clock.ToLocal(context.CreatedAt))</MudTd>
+            <MudTd DataLabel="@L["Project_History_Author"]" data-testid="project-version-author">@ProjectText.Author(context.AuthorName, L)</MudTd>
+            <MudTd DataLabel="@L["Project_Field_Title"]">@context.Title</MudTd>
+            <MudTd Style="text-align: right; white-space: nowrap">
+                @if (history.CanRestore && context.Number != history.Versions[0].Number)
+                {
+                    <MudButton OnClick="() => RestoreAsync(context)" Size="Size.Small" StartIcon="@Icons.Material.Filled.Restore">
+                        @L["Project_History_Restore"]
+                    </MudButton>
+                }
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [Parameter] public int? Number { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private ProjectHistory? history;
+    private bool loaded;
+    private bool signInRequired;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var viewer = (await AuthState).User;
+        history = await Service.GetHistoryAsync(viewer, Id);
+        // Like the project page: a visitor who may not read the project is sent to sign in.
+        signInRequired = history is null && (await Service.GetViewAsync(viewer, Id)).State == ProjectState.SignInRequired;
+        loaded = true;
+    }
+
+    private async Task RestoreAsync(ProjectVersionInfo version)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(L["Project_History_Restore"], L["Project_History_RestoreConfirm", version.Number],
+            yesText: L["Project_History_Restore"], cancelText: L["Project_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.RestoreAsync((await AuthState).User, Id, version.Number);
+        if (result.Succeeded)
+        {
+            Status.ShowOnNextPage(StatusMessage.Success(L["Project_History_Restored", version.Number]));
+            Navigation.NavigateTo(ProjectText.Href(Id));
+        }
+        else
+        {
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(ProjectText.Issue(e, L))));
+        }
+    }
+}

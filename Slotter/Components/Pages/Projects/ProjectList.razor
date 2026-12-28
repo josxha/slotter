@@ -1,0 +1,102 @@
+@page "/projects"
+@inject ProjectService Service
+@inject LocalClock Clock
+
+<AppPageTitle Title="@L["Project_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Project_Title"]</MudText>
+    @if (mayCreate)
+    {
+        <MudButton Href="projects/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" data-testid="project-new">
+            @L["Project_New"]
+        </MudButton>
+    }
+</MudStack>
+<StatusArea/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudTextField T="string" Value="term" ValueChanged="SearchAsync" Label="@L["Project_Search"]" Immediate="true" DebounceInterval="300"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" Style="max-width: 32rem"
+                  data-testid="project-search"/>
+    @if (signedIn)
+    {
+        <MudAutocomplete T="BookingPerson" Value="member" ValueChanged="MemberChanged" Label="@L["Project_FilterMember"]"
+                         SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe" MinCharacters="UserSearch.MinLength"
+                         DebounceInterval="300" Clearable="true" ResetValueOnEmptyText="true" Adornment="Adornment.None"
+                         Placeholder="@L["UserSearch_Placeholder"]" Style="max-width: 24rem" data-testid="project-member-filter"/>
+        <MudCheckBox T="bool" Value="onlyMine" ValueChanged="OnlyMineChanged" Label="@L["Project_OnlyMine"]" Color="Color.Primary"
+                     data-testid="project-only-mine"/>
+    }
+</MudStack>
+
+@if (projects is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (projects.Count == 0)
+{
+    <MudText data-testid="project-empty">@L["Project_Empty"]</MudText>
+}
+else
+{
+    <MudGrid data-testid="project-list">
+        @foreach (var project in projects)
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <MudCard Outlined="true" Class="h-100" data-testid="project-card">
+                    <MudCardContent>
+                        <MudLink Href="@ProjectText.Href(project.Id)" Typo="Typo.h6" Class="break-words">@project.Title</MudLink>
+                        @if (project.Original is { } original)
+                        {
+                            <MudText Typo="Typo.caption" Class="d-block" data-testid="project-rebuild-of">@L["Project_RebuildOf", original.Title]</MudText>
+                        }
+                        <MudText Typo="Typo.body2" Class="mt-2 break-words" data-testid="project-card-members">@ProjectText.Members(project.Members, L)</MudText>
+                        <MudText Typo="Typo.caption" Class="d-block mt-1">@L["Project_LastChanged", WikiText.Time(Clock.ToLocal(project.UpdatedAt))]</MudText>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        }
+    </MudGrid>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private IReadOnlyList<ProjectSummary>? projects;
+    private string? term;
+    private bool onlyMine;
+    private BookingPerson? member;
+    private bool mayCreate;
+    private bool signedIn;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        signedIn = user.Identity?.IsAuthenticated == true;
+        mayCreate = await Service.MayCreateAsync(user);
+        await LoadAsync();
+    }
+
+    private async Task SearchAsync(string? value)
+    {
+        term = value;
+        await LoadAsync();
+    }
+
+    private async Task OnlyMineChanged(bool value)
+    {
+        onlyMine = value;
+        await LoadAsync();
+    }
+
+    private async Task MemberChanged(BookingPerson? value)
+    {
+        member = value;
+        await LoadAsync();
+    }
+
+    private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? value, CancellationToken ct) => await Service.SearchUsersAsync(value, ct);
+
+    private async Task LoadAsync() => projects = await Service.SearchAsync((await AuthState).User, term, onlyMine, member?.Id);
+}

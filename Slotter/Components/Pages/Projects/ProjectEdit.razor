@@ -1,0 +1,255 @@
+@page "/projects/new"
+@page "/projects/{Id:int}/edit"
+@page "/projects/{RebuildOf:int}/rebuild"
+@attribute [Authorize]
+@inject ProjectService Service
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+@inject IDialogService DialogService
+
+<AppPageTitle Title="@Heading"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="@BackHref" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Project_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@Heading</MudText>
+</MudStack>
+<StatusArea/>
+
+@if (notFound)
+{
+    <MudAlert Severity="Severity.Info" data-testid="project-not-found">@L["Project_NotFound"]</MudAlert>
+}
+else if (model is not null)
+{
+    <MudStack Spacing="4">
+        @if (original is not null)
+        {
+            <MudAlert Severity="Severity.Info" data-testid="project-rebuild-info">@L["Project_RebuildInfo", original.Title]</MudAlert>
+        }
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudStack Spacing="2">
+                <MudTextField T="string" @bind-Value="model.Title" Label="@L["Project_Field_Title"]" Required="true" MaxLength="Project.TitleMaxLength"
+                              Error="@HasError(ProjectFields.Title)" ErrorText="@ErrorText(ProjectFields.Title)" Immediate="true" data-testid="project-title-field"/>
+                <MudRadioGroup T="ProjectVisibility" @bind-Value="model.Visibility" data-testid="project-visibility">
+                    <MudRadio Value="ProjectVisibility.SignedIn" Color="Color.Primary">@L["Project_Visibility_SignedIn"]</MudRadio>
+                    <MudRadio Value="ProjectVisibility.Public" Color="Color.Primary">
+                        @L["Project_Visibility_Public"] <MudText Typo="Typo.caption" Inline="true">(@L["Project_Visibility_Public_Help"])</MudText>
+                    </MudRadio>
+                </MudRadioGroup>
+            </MudStack>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true" data-testid="project-members-form">
+            <MudText Typo="Typo.h6" Class="mb-2">@L["Project_Members"]</MudText>
+            <MudAutocomplete T="BookingPerson" @ref="memberSearch" Label="@L["Project_AddMember"]" HelperText="@L["Project_MembersHelp"]"
+                             SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe" ValueChanged="AddMember" Clearable="true"
+                             MinCharacters="UserSearch.MinLength" DebounceInterval="300" ResetValueOnEmptyText="true"
+                             Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]" data-testid="project-add-member"
+                             Error="@HasError(ProjectFields.Members)" ErrorText="@ErrorText(ProjectFields.Members)"/>
+            @if (members.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Class="mt-2" data-testid="project-no-members">@L["Project_NoMembers"]</MudText>
+            }
+            <MudChipSet T="string" data-testid="project-member-chips">
+                @foreach (var member in members)
+                {
+                    @* The creator of a new project is always a member. *@
+                    <MudChip T="string" Value="member.Id" Text="@member.Display" OnClose="@(IsNew && member.Id == userId ? null : RemoveMember)"
+                             data-testid="project-member"/>
+                }
+            </MudChipSet>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true">
+            <WikiContentEditor @bind-Value="model.Content" Label="@L["Project_Field_Content"]" HelperText="@L["Project_Field_ContentHelp"]"
+                               Error="@HasError(ProjectFields.Content)" ErrorText="@ErrorText(ProjectFields.Content)"/>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Outlined="true" data-testid="project-items-form">
+            <MudText Typo="Typo.h6" Class="mb-2">@L["Project_Items"]</MudText>
+            <MudStack Spacing="3">
+                @for (var i = 0; i < model.Items.Count; i++)
+                {
+                    var index = i;
+                    var item = model.Items[index];
+                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Start" Spacing="2" data-testid="project-item-row">
+                        <MudTextField T="string" @bind-Value="item.Name" Label="@L["Project_Item_Name"]" Required="true" MaxLength="ProjectItem.NameMaxLength"
+                                      Error="@HasError(ProjectFields.Item(index, ProjectFields.ItemName))"
+                                      ErrorText="@ErrorText(ProjectFields.Item(index, ProjectFields.ItemName))" Class="flex-grow-1" Style="min-width: 12rem"
+                                      data-testid="project-item-name"/>
+                        <MudTextField T="string" @bind-Value="item.Description" Label="@L["Project_Item_Description"]"
+                                      MaxLength="ProjectItem.DescriptionMaxLength"
+                                      Error="@HasError(ProjectFields.Item(index, ProjectFields.ItemDescription))"
+                                      ErrorText="@ErrorText(ProjectFields.Item(index, ProjectFields.ItemDescription))" Class="flex-grow-1"
+                                      Style="min-width: 12rem" data-testid="project-item-description"/>
+                        <MudNumericField T="int" @bind-Value="item.Count" Label="@L["Project_Item_Count"]" Min="1" Max="ProjectItem.MaxCount"
+                                         Error="@HasError(ProjectFields.Item(index, ProjectFields.ItemCount))"
+                                         ErrorText="@ErrorText(ProjectFields.Item(index, ProjectFields.ItemCount))" Style="width: 7rem"
+                                         data-testid="project-item-count"/>
+                        <MudTextField T="string" @bind-Value="item.Url" Label="@L["Project_Item_Url"]" MaxLength="ProjectItem.UrlMaxLength"
+                                      InputType="InputType.Url" Placeholder="https://"
+                                      Error="@HasError(ProjectFields.Item(index, ProjectFields.ItemUrl))"
+                                      ErrorText="@ErrorText(ProjectFields.Item(index, ProjectFields.ItemUrl))" Class="flex-grow-1" Style="min-width: 12rem"
+                                      data-testid="project-item-url"/>
+                        <MudStack Row="true" Spacing="0" Class="mt-3">
+                            <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" Disabled="index == 0" OnClick="() => Move(index, -1)"
+                                           aria-label="@L["Project_Item_MoveUp"]"/>
+                            <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" Size="Size.Small" Disabled="index == model.Items.Count - 1"
+                                           OnClick="() => Move(index, 1)" aria-label="@L["Project_Item_MoveDown"]"/>
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" OnClick="() => Remove(index)"
+                                           aria-label="@L["Project_Item_Remove"]"/>
+                        </MudStack>
+                    </MudStack>
+                }
+                <div>
+                    <MudButton OnClick="Add" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" data-testid="project-item-add">
+                        @L["Project_Item_Add"]
+                    </MudButton>
+                </div>
+            </MudStack>
+        </MudPaper>
+
+        @foreach (var message in Messages(ProjectFields.General))
+        {
+            <MudAlert Severity="Severity.Error">@message</MudAlert>
+        }
+
+        <StatusArea Name="@StatusMessages.FormArea"/>
+        <MudStack Row="true">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving" data-testid="project-save">
+                @L["Project_Save"]
+            </MudButton>
+            <MudButton Href="@BackHref">@L["Project_Back"]</MudButton>
+        </MudStack>
+    </MudStack>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    /// <summary>From `/projects/{id}/rebuild`: the form starts as a rebuild of this project.</summary>
+    [Parameter] public int? RebuildOf { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private Project? model;
+    private ProjectLink? original;
+    private List<ProjectIssue> errors = [];
+    private bool notFound;
+    private bool saving;
+    private List<BookingPerson> members = [];
+    private List<string> savedMemberIds = [];
+    private string? userId;
+    private MudAutocomplete<BookingPerson>? memberSearch;
+
+    private bool IsNew => Id is null;
+
+    private string Heading => RebuildOf is not null ? L["Project_Form_TitleRebuild"] : Id is null ? L["Project_Form_TitleNew"] : L["Project_Form_TitleEdit"];
+
+    private string BackHref => (RebuildOf ?? Id) is { } id ? ProjectText.Href(id) : "projects";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        notFound = false;
+        errors = [];
+        original = null;
+        var user = (await AuthState).User;
+        userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (RebuildOf is { } originalId)
+        {
+            var draft = await Service.GetRebuildDraftAsync(user, originalId);
+            (model, original) = draft is { } d ? (d.Draft, d.Original) : (null, null);
+        }
+        else if (Id is { } id)
+        {
+            model = await Service.GetForEditAsync(user, id);
+        }
+        else
+        {
+            model = await Service.MayCreateAsync(user) ? new Project { Content = L["Project_ContentTemplate"] } : null;
+        }
+
+        notFound = model is null;
+        savedMemberIds = model?.Members.Select(m => m.UserId).ToList() ?? [];
+        members = await Service.PeopleAsync(IsNew && userId is not null ? [userId] : savedMemberIds);
+    }
+
+    private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        (await Service.SearchUsersAsync(term, ct)).Where(p => members.All(m => m.Id != p.Id));
+
+    private async Task AddMember(BookingPerson? person)
+    {
+        if (person is not null && members.All(m => m.Id != person.Id))
+        {
+            members.Add(person);
+        }
+
+        if (memberSearch is not null)
+        {
+            await memberSearch.ClearAsync();
+        }
+    }
+
+    private void RemoveMember(MudChip<string> chip) => members.RemoveAll(m => m.Id == chip.Value);
+
+    private void Add() => model!.Items.Add(new ProjectItem());
+
+    private void Remove(int index)
+    {
+        model!.Items.RemoveAt(index);
+        // Errors refer to item positions; they no longer match.
+        errors.RemoveAll(e => e.Field.StartsWith(ProjectFields.Items, StringComparison.Ordinal));
+    }
+
+    private void Move(int index, int delta)
+    {
+        var items = model!.Items;
+        (items[index], items[index + delta]) = (items[index + delta], items[index]);
+        errors.RemoveAll(e => e.Field.StartsWith(ProjectFields.Items, StringComparison.Ordinal));
+    }
+
+    private async Task SaveAsync()
+    {
+        var memberIds = members.Select(m => m.Id).ToList();
+        if (!IsNew && savedMemberIds.Count > 0)
+        {
+            var leaving = userId is not null && savedMemberIds.Contains(userId) && !memberIds.Contains(userId);
+            if (leaving || memberIds.Count == 0)
+            {
+                var confirmed = await DialogService.ShowMessageBoxAsync(L["Project_Members"],
+                    memberIds.Count == 0 ? L["Project_SaveNoMembersConfirm"] : L["Project_SaveLeaveConfirm"],
+                    yesText: L["Project_Save"], cancelText: L["Project_Cancel"]);
+                if (confirmed != true)
+                {
+                    return;
+                }
+            }
+        }
+
+        saving = true;
+        try
+        {
+            var result = await Service.SaveAsync((await AuthState).User, model!, memberIds);
+            errors = result.Errors.ToList();
+            if (!result.Succeeded)
+            {
+                Status.Show(StatusMessages.FormArea, StatusMessage.Error(L["Project_Form_HasErrors"]));
+                return;
+            }
+
+            Status.ShowOnNextPage(StatusMessage.Success(L["Project_Form_Saved"]));
+            Navigation.NavigateTo(ProjectText.Href(result.Id));
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private bool HasError(string field) => errors.Any(e => e.Field == field);
+
+    private string? ErrorText(string field) => string.Join(" ", Messages(field));
+
+    private IEnumerable<string> Messages(string field) => errors.Where(e => e.Field == field).Select(e => ProjectText.Issue(e, L));
+}

@@ -497,6 +497,12 @@ Format:
 - Context: Resources with several instances could not tell their units apart, so a broken unit could not be blocked and the maintenance log (#126) had nothing to attach to. Bookings never name a unit and should not.
 - Decision: `Resource.Kind` (single, set, member) and `Resource.SetId`. A set is a bookable resource whose members are resources; `Resources.Instances` stays as a stored count kept by `ResourceService` (members of a set, otherwise 1). One query `Bookable()` and the booking rule `NotBookable` keep members out of booking. A blocked member counts as one blocked instance of its set, once per member. No data migration: existing counts become 1. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-28-add-resource-sets/design.md).
 - Consequences: Operators recreate resources with several instances as sets. Members carry unused booking columns. Blocks, the event log, deletion and the maintenance log use one target type for every resource.
+## 070 – Projects reuse the wiki editor, versions keep the bill of materials as JSON
+- Date: 2026-12-28
+- Status: Accepted
+- Context: Users document what they built and others rebuild it (issue #103). Project pages need formatted text, a bill of materials, members, rebuild links and a version history.
+- Decision: Projects reuse the wiki's editor and HTML sanitizer (decision 068) without extracting shared components. Items are rows with a position; each version stores title, content and a JSON snapshot of the items, so restoring brings back the bill of materials. A rebuild is a new project with a nullable link to the original (`SET NULL` on delete). Members are rows; when the last member leaves or is deleted, the author of every version is cleared. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-28-add-projects/design.md).
+- Consequences: The wiki and projects share editor behaviour; a later change to the wiki editor applies to both. Item history is readable only through versions, not as separate rows. Images and files are not supported yet.
 
 ## 071 – Wallet as a ledger, payments stay status snapshots, refunds in a save interceptor
 - Date: 2026-12-28
