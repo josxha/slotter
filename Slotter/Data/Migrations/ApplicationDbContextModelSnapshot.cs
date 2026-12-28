@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227235136_AddBookingHorizon";
+    public override string LastMigrationId => "20261228003038_AddWiki";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -339,7 +339,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                         Frequency = "Off",
                         IntervalHours = 24,
                         KeepLast = 14,
-                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Announcements,EmailTemplates",
+                        Sections = "Roles,Users,Resources,Budgets,BlockedTimes,Events,Bookings,Announcements,EmailTemplates,Wiki",
                         Time = new TimeOnly(3, 0, 0),
                         Weekday = "Sunday",
                         WithoutSecrets = false
@@ -2111,6 +2111,123 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UserAttributeValues");
             });
 
+        modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Address")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Audience")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("NormalizedTitle")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<int?>("ParentId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("PlainText")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int?>("ResourceId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Revision")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Address")
+                    .IsUnique();
+
+                b.HasIndex("NormalizedTitle")
+                    .IsUnique();
+
+                b.HasIndex("ParentId");
+
+                b.HasIndex("ResourceId");
+
+                b.ToTable("WikiPages");
+            });
+
+        modelBuilder.Entity("Slotter.Wiki.WikiPageRole", b =>
+            {
+                b.Property<int>("PageId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RoleId")
+                    .HasColumnType("text");
+
+                b.HasKey("PageId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("WikiPageRoles");
+            });
+
+        modelBuilder.Entity("Slotter.Wiki.WikiPageVersion", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("AuthorId")
+                    .HasColumnType("text");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer");
+
+                b.Property<int>("PageId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AuthorId");
+
+                b.HasIndex("PageId", "Number")
+                    .IsUnique();
+
+                b.ToTable("WikiPageVersions");
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
             {
                 b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -2879,6 +2996,48 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>
+            {
+                b.HasOne("Slotter.Wiki.WikiPage", null)
+                    .WithMany()
+                    .HasForeignKey("ParentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Slotter.Bookables.Resource", null)
+                    .WithMany()
+                    .HasForeignKey("ResourceId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("Slotter.Wiki.WikiPageRole", b =>
+            {
+                b.HasOne("Slotter.Wiki.WikiPage", null)
+                    .WithMany("Roles")
+                    .HasForeignKey("PageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Slotter.Wiki.WikiPageVersion", b =>
+            {
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("AuthorId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Slotter.Wiki.WikiPage", null)
+                    .WithMany()
+                    .HasForeignKey("PageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Slotter.Announcements.Announcement", b =>
             {
                 b.Navigation("Roles");
@@ -2965,6 +3124,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Exceptions");
 
                 b.Navigation("WeeklyWindows");
+            });
+
+        modelBuilder.Entity("Slotter.Wiki.WikiPage", b =>
+            {
+                b.Navigation("Roles");
             });
 #pragma warning restore 612, 618
     }

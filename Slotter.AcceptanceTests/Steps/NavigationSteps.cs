@@ -79,6 +79,9 @@ public sealed class NavigationSteps(SlotterDriver driver)
     [Then(@"^the navigation has no ""([^""]+)"" entry$")]
     public Task NoEntry(string entry) => EntryNotShown(entry);
 
+    [Then(@"^the navigation has an? ""([^""]+)"" entry$")]
+    public Task HasEntry(string entry) => EntryShown(entry);
+
     [Then(@"^the (.+) entry is shown and the (.+) entry is not$")]
     public async Task OneEntryShownOtherNot(string shown, string hidden)
     {

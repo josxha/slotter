@@ -1,0 +1,21 @@
+@* The page menu beside a wiki page: the tree, and links to the resources' overview pages when given. *@
+<nav aria-label="@L["Wiki_PageTree"]" data-testid="wiki-page-tree">
+    <MudPaper Outlined="true" Class="pa-4">
+        <MudText Typo="Typo.subtitle2" Class="mb-2">@L["Wiki_PageTree"]</MudText>
+        <WikiTree Nodes="Tree" Current="@Current"/>
+        @if (Resources.Count > 0)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mt-4 mb-2">@L["Wiki_Resources"]</MudText>
+            <WikiTree Nodes="WikiTree.Flat(Resources)" Current="@Current"/>
+        }
+    </MudPaper>
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<WikiTreeNode> Tree { get; set; } = [];
+
+    [Parameter] public IReadOnlyList<WikiPageLink> Resources { get; set; } = [];
+
+    /// <summary>Address of the shown page.</summary>
+    [Parameter] public string? Current { get; set; }
+}

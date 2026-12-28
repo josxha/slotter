@@ -38,10 +38,12 @@ builder.Services.AddSerilog((services, configuration) => configuration
 builder.Services.AddAppSettings(builder.Configuration);
 
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents()
+    // The HTML editors send the whole text with each change; wiki pages may hold 200,000 characters (default limit 32 KB).
+    .AddHubOptions(options => options.MaximumReceiveMessageSize = Slotter.Wiki.WikiPage.ContentMaxLength * 4 + 64 * 1024);
 
 builder.Services.AddMudServices();
-// Radzen is used only for the email template body editor; its link tool opens Radzen dialogs.
+// Radzen is used for the email template and wiki editors; its link tool opens Radzen dialogs.
 Radzen.ServiceCollectionExtensions.AddRadzenComponents(builder.Services);
 builder.Services.AddMudTranslations();
 builder.Services.AddScoped<StatusMessages>();
@@ -138,6 +140,8 @@ builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<EventTemplateService>();
 builder.Services.AddScoped<EventRegistrationService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementService>();
+builder.Services.AddScoped<Slotter.Wiki.WikiService>();
+builder.Services.AddScoped<Slotter.Wiki.WikiExport>();
 builder.Services.AddScoped<Slotter.Budgets.BudgetService>();
 builder.Services.AddScoped<Slotter.Announcements.AnnouncementEmailSender>();
 builder.Services.AddScoped<Slotter.Home.HomeService>();
@@ -231,6 +235,7 @@ app.MapBackupEndpoints();
 app.MapBrandingEndpoints();
 app.MapStatisticsEndpoints();
 app.MapCalendarFeedEndpoints();
+app.MapWikiEndpoints();
 _ = app.Services.GetRequiredService<BrandingAssets>(); // reads the logo and tab icon now, so a broken file fails the start
 
 await app.RunAsync();

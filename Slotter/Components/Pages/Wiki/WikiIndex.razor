@@ -1,0 +1,110 @@
+@page "/wiki"
+@inject WikiService Service
+
+<AppPageTitle Title="@L["Wiki_Title"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+    <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@L["Wiki_Title"]</MudText>
+    <MudButton Href="wiki/export.zip" download="wiki.zip" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Download" data-testid="wiki-export">
+        @L["Wiki_Export"]
+    </MudButton>
+    @if (manager)
+    {
+        <MudButton Href="wiki/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">@L["Wiki_New"]</MudButton>
+    }
+</MudStack>
+<StatusArea/>
+
+<MudTextField T="string" Value="term" ValueChanged="SearchAsync" Label="@L["Wiki_Search"]" Immediate="true" DebounceInterval="300"
+              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" Class="mb-4" Style="max-width: 32rem"
+              data-testid="wiki-search"/>
+
+@if (sections is null)
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+else if (results is not null)
+{
+    @if (results.Count == 0)
+    {
+        <MudText data-testid="wiki-results">@L["Wiki_NoResults"]</MudText>
+    }
+    else
+    {
+        <div data-testid="wiki-results">
+            <WikiTree Nodes="WikiTree.Flat(results)"/>
+        </div>
+    }
+}
+else if (sections.Count == 0 && resources.Count == 0)
+{
+    <MudText>@L["Wiki_Empty"]</MudText>
+}
+else
+{
+    <MudGrid Spacing="4" data-testid="wiki-sections">
+        @foreach (var section in sections)
+        {
+            <MudItem xs="12" sm="6" lg="4">
+                <MudCard Outlined="true" Class="h-100" data-testid="wiki-section">
+                    <MudCardContent>
+                        <MudLink Href="@WikiText.Href(section.Page.Address)" Typo="Typo.h6" Class="d-block mb-2 break-words">@section.Page.Title</MudLink>
+                        @if (section.Preview.Length > 0)
+                        {
+                            <MudText Typo="Typo.body2" Class="mb-3 break-words">@section.Preview</MudText>
+                        }
+                        @if (section.Children.Count > 0)
+                        {
+                            <WikiTree Nodes="WikiTree.Flat(section.Children.Take(MaxChildren))"/>
+                            @if (section.Children.Count > MaxChildren)
+                            {
+                                <MudLink Href="@WikiText.Href(section.Page.Address)" Typo="Typo.body2" Class="d-block mt-1">
+                                    @L["Wiki_MorePages", section.Children.Count - MaxChildren]
+                                </MudLink>
+                            }
+                        }
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        }
+        @if (resources.Count > 0)
+        {
+            <MudItem xs="12" sm="6" lg="4">
+                <MudCard Outlined="true" Class="h-100" data-testid="wiki-section">
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6" Class="mb-2">@L["Wiki_Resources"]</MudText>
+                        <MudText Typo="Typo.body2" Class="mb-3">@L["Wiki_ResourcesHelp"]</MudText>
+                        <WikiTree Nodes="WikiTree.Flat(resources)"/>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        }
+    </MudGrid>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    /// <summary>Child pages listed per card; the section page's menu lists all.</summary>
+    private const int MaxChildren = 5;
+
+    private IReadOnlyList<WikiSection>? sections;
+    private IReadOnlyList<WikiPageLink> resources = [];
+    private IReadOnlyList<WikiPageLink>? results;
+    private string? term;
+    private bool manager;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        manager = await Service.MayManageAsync(user);
+        resources = (await Service.GetResourceTreesAsync(user)).Select(n => n.Page).ToList();
+        sections = await Service.GetSectionsAsync(user);
+    }
+
+    private async Task SearchAsync(string? value)
+    {
+        term = value;
+        results = string.IsNullOrWhiteSpace(value) ? null : await Service.SearchAsync((await AuthState).User, value);
+    }
+}

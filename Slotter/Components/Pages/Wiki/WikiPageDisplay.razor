@@ -1,0 +1,112 @@
+@page "/wiki/{Address}"
+@inject WikiService Service
+@inject LocalClock Clock
+@inject IDialogService DialogService
+@inject StatusMessages Status
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@if (state == WikiPageState.SignInRequired)
+{
+    <Slotter.Components.Account.Shared.RedirectToLogin/>
+}
+else if (state == WikiPageState.NotFound)
+{
+    <AppPageTitle Title="@L["Wiki_Title"]"/>
+    <MudAlert Severity="Severity.Info" data-testid="wiki-not-found">@L["Wiki_NotFound"]</MudAlert>
+    <MudButton Href="wiki" Class="mt-4" StartIcon="@Icons.Material.Filled.ArrowBack">@L["Wiki_BackToWiki"]</MudButton>
+}
+else if (view is not null)
+{
+    <AppPageTitle Title="@view.Page.Title"/>
+    <MudBreadcrumbs Items="breadcrumbs" Class="px-0 pt-0 no-print" data-testid="wiki-parents"/>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-2">
+        <MudText Typo="Typo.h4" Class="flex-grow-1 break-words">@view.Page.Title</MudText>
+        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" Class="no-print">
+            <MudButton Href="@($"wiki/{Address}/export.md")" download="@($"{Address}.md")" Variant="Variant.Outlined"
+                       StartIcon="@Icons.Material.Filled.Download" data-testid="wiki-download">@L["Wiki_DownloadMarkdown"]</MudButton>
+            <MudButton OnClick="PrintAsync" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Print">@L["Wiki_Print"]</MudButton>
+            @if (manager)
+            {
+                <MudButton Href="@($"wiki/{Address}/edit")" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit">
+                    @L["Wiki_Edit"]
+                </MudButton>
+                <MudButton Href="@($"wiki/{Address}/history")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.History">@L["Wiki_History"]</MudButton>
+                <MudButton OnClick="DeleteAsync" Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete">@L["Common_Delete"]</MudButton>
+            }
+        </MudStack>
+    </MudStack>
+    <StatusArea/>
+    <MudText Typo="Typo.caption" Class="d-block mb-4" data-testid="wiki-updated">@L["Wiki_LastChanged", WikiText.Time(Clock.ToLocal(view.UpdatedAt))]</MudText>
+    <MudGrid Spacing="4">
+        <MudItem xs="12" md="9" Class="wiki-main">
+            <MudPaper Outlined="true" Class="pa-6 wiki-content" data-testid="wiki-content">
+                @((MarkupString)WikiHtml.ForDisplay(view.Page.Content))
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="3" Class="no-print">
+            <WikiPageMenu Tree="view.Tree" Resources="view.Resources" Current="@view.Page.Address"/>
+        </MudItem>
+    </MudGrid>
+}
+else
+{
+    <MudProgressLinear Indeterminate="true"/>
+}
+
+@code {
+    [Parameter] public string Address { get; set; } = "";
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    private WikiPageState? state;
+    private WikiPageView? view;
+    private bool manager;
+    private List<BreadcrumbItem> breadcrumbs = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        manager = await Service.MayManageAsync(user);
+        (var found, view) = await Service.GetViewAsync(user, Address);
+        state = found;
+        breadcrumbs = [new BreadcrumbItem(L["Wiki_Title"], "wiki")];
+        if (view is not null)
+        {
+            breadcrumbs.AddRange(view.Parents.Select(p => new BreadcrumbItem(p.Title, WikiText.Href(p.Address))));
+        }
+    }
+
+    private async Task PrintAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("print");
+        }
+        catch (JSDisconnectedException)
+        {
+            // Circuit gone; nothing to print.
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["Wiki_Delete_Title"], L["Wiki_Delete_Confirm", view!.Page.Title], yesText: L["Common_Delete"], cancelText: L["Wiki_Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var result = await Service.DeleteAsync((await AuthState).User, view.Page.Id);
+        if (result.Succeeded)
+        {
+            Status.ShowOnNextPage(StatusMessage.Success(L["Wiki_Deleted", view.Page.Title]));
+            Navigation.NavigateTo("wiki");
+        }
+        else
+        {
+            Status.Show(StatusMessages.PageArea, result.Errors.Select(e => StatusMessage.Error(WikiText.Issue(e, L))));
+        }
+    }
+}

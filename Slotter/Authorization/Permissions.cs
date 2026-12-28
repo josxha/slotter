@@ -58,6 +58,9 @@ public static class Permissions
     /// <summary>Create, change and delete announcements. Guards <c>/announcements</c>; checked by the announcement service.</summary>
     public const string ManageAnnouncements = "ManageAnnouncements";
 
+    /// <summary>Create, change, restore and delete wiki pages; read all pages. Guards the wiki edit and history pages; the wiki service checks it for changes and for reading pages of other audiences.</summary>
+    public const string ManageWiki = "ManageWiki";
+
     /// <summary>Change and reset email templates. Guards <c>/email-templates</c>; checked by the email template service.</summary>
     public const string ManageEmailTemplates = "ManageEmailTemplates";
 
@@ -100,7 +103,7 @@ public static class Permissions
     /// <summary>Claim type of a permission stored as role claim.</summary>
     public const string ClaimType = "slotter:permission";
 
-    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, IgnoreBookingHorizon, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics, CreateBudgets, ManageBudgets, AllowBudgetOverdrafts, ViewAsRoles, ViewAsUsers];
+    public static readonly IReadOnlyList<string> All = [ManageOpeningHours, ManageRoles, ManageRoleMembers, ViewEventLog, ManageUsers, ManageResources, BookResources, BookForOthers, BookWithoutAccess, ViewBookings, CompleteBookings, IgnoreBufferTimes, IgnoreMinimumDuration, IgnoreBookingHorizon, ManageBlockedTimes, ManageEvents, ManageEventTemplates, CleanUpData, ManageAnnouncements, ManageWiki, ManageEmailTemplates, ManageBackups, RestoreBackups, ViewStatistics, CreateBudgets, ManageBudgets, AllowBudgetOverdrafts, ViewAsRoles, ViewAsUsers];
 
     /// <summary>
     /// Permissions that grant <paramref name="permission"/> in authorization checks: itself and, for <see cref="BookResources"/>,
@@ -116,7 +119,7 @@ public static class Permissions
         ("Resources", [ManageResources, ManageBlockedTimes, ManageEvents, ManageEventTemplates, ManageOpeningHours, ViewStatistics]),
         ("Budgets", [CreateBudgets, ManageBudgets, AllowBudgetOverdrafts]),
         ("UsersAndRoles", [ManageUsers, ManageRoles, ManageRoleMembers, ViewAsRoles, ViewAsUsers]),
-        ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageEmailTemplates, ManageBackups, RestoreBackups]),
+        ("System", [ViewEventLog, CleanUpData, ManageAnnouncements, ManageWiki, ManageEmailTemplates, ManageBackups, RestoreBackups]),
     ];
 
     /// <summary>Registers one policy per permission, evaluated by <see cref="PermissionHandler"/>.</summary>
