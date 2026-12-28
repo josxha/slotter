@@ -141,17 +141,19 @@ public sealed class BookingDetailsPageTests : PageTestContext
         var printer = await ResourceAsync("Printer", r => r.Price = 12m);
         var id = await BookAsync(_ben, printer, Monday.AddDays(1).AddHours(13), Monday.AddDays(1).AddHours(14));
         var page = Render(id);
-        Assert.Equal("Payment not paid", Payment(page));
+        Assert.Equal("Payment not paid, €12.00 open", Payment(page));
 
-        await ClickAsync(page, "Mark as paid");
+        var mark = ClickAsync(page, "Mark as paid");
+        await AnswerDialogAsync("Mark as paid");
+        await mark;
 
-        page.WaitForAssertion(() => Assert.StartsWith("Payment paid · ", Payment(page)));
+        page.WaitForAssertion(() => Assert.StartsWith("Payment paid€12.00 manual", Payment(page)));
         // History: the change of the payment field, from "not paid" to "paid".
         Assert.Contains(page.FindAll(".mud-typography-subtitle2"), e => e.TextContent.Trim() == "Payment");
 
         await ClickAsync(page, "Mark as not paid");
 
-        page.WaitForAssertion(() => Assert.StartsWith("Payment not paid · ", Payment(page)));
+        page.WaitForAssertion(() => Assert.StartsWith("Payment not paid, €12.00 open", Payment(page)));
         Assert.Contains(page.FindAll("button"), b => b.TextContent.Trim() == "Mark as paid");
     }
 
@@ -163,7 +165,9 @@ public sealed class BookingDetailsPageTests : PageTestContext
         var page = Render(id);
         await DbAsync(db => db.Bookings.Where(b => b.Id == id).ExecuteDeleteAsync());
 
-        await ClickAsync(page, "Mark as paid");
+        var mark = ClickAsync(page, "Mark as paid");
+        await AnswerDialogAsync("Mark as paid");
+        await mark;
 
         Assert.Contains("Booking not found.", StatusMessages());
         Assert.False(await DbAsync(db => db.Payments.AnyAsync()));
@@ -182,7 +186,7 @@ public sealed class BookingDetailsPageTests : PageTestContext
 
         await ActAsAsync(_ben);
         page = Render(priced);
-        Assert.Equal("Payment not paid", Payment(page));
+        Assert.Equal("Payment not paid, €5.00 open", Payment(page));
         Assert.Empty(page.FindAll("[data-testid='booking-payment-toggle']"));
     }
 
