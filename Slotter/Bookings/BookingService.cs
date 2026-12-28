@@ -35,7 +35,8 @@ public sealed record BookingRequest(
     IReadOnlyDictionary<string, string?>? Fields = null,
     int? BudgetId = null,
     string? BudgetPurpose = null,
-    bool UseWallet = false);
+    bool UseWallet = false,
+    IReadOnlyList<string>? Devices = null);
 
 /// <param name="Rates">Prices per hour and per day of the booking.</param>
 /// <param name="Price">Total of the interval.</param>
@@ -188,7 +189,7 @@ public sealed partial class BookingService(
 
             var rates = PriceCalculator.Rates(Resource, Values);
             return new BookingPriceLine(Resource.Id, Resource.LocalName(), rates,
-                end > start ? BookingPrice.For(rates.PerHour, rates.PerDay, start, end) : 0m);
+                end > start ? BookingPrice.For(rates, start, end) : 0m);
         }
     }
 
@@ -247,6 +248,7 @@ public sealed partial class BookingService(
             ResourceNameTranslations = Localized.NameSnapshot(plan.Resource),
             PricePerHour = rates.PerHour,
             PricePerDay = rates.PerDay,
+            PricePerWeek = rates.PerWeek,
             UserId = request.UserId,
             BookedById = actorId,
             Start = request.Start,
@@ -262,6 +264,8 @@ public sealed partial class BookingService(
             FieldValues = BookingFieldRules.Resolve(plan.Fields, request.Fields, BookingFieldGiver.User, actorId),
             BudgetId = request.BudgetId,
             BudgetPurpose = request.BudgetId is null ? null : BudgetRules.CleanPurpose(request.BudgetPurpose),
+            IsLoan = plan.Resource.Lendable,
+            Devices = plan.Resource.Lendable ? LoanRules.CleanDevices(request.Devices) : [],
         };
 
         WalletMove? walletMove;
@@ -436,7 +440,8 @@ public sealed partial class BookingService(
 
             booking = loaded;
             var deadline = await DeadlineAsync(db, booking, ct);
-            if (BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadline, clock.Now) is { } problem)
+            if ((BookingPolicy.LoanCancelProblem(booking.IsLoan, booking.HandedOverAt is not null) ?? BookingPolicy.CancelProblem(who, booking.UserId,
+                    booking.Start, booking.End, booking.IsCancelled, deadline, clock.Now)) is { } problem)
             {
                 return BookingResult.Fail(problem);
             }
@@ -565,7 +570,7 @@ public sealed partial class BookingService(
         var active = new List<Booking>();
         foreach (var booking in existing)
         {
-            var resourceId = booking.ResourceId;
+            var resourceId = booking.ResourceId!.Value;
             if (active.Count(b => b.ResourceId == resourceId) >= counts.GetValueOrDefault(resourceId))
             {
                 booking.CancelledAt = clock.UtcNow;
@@ -636,15 +641,15 @@ public sealed partial class BookingService(
     /// </summary>
     private async Task ChargeEventBookingsAsync(ApplicationDbContext db, List<Booking> active, int? budgetId, string actorId, CancellationToken ct)
     {
-        var resourceIds = active.Select(b => b.ResourceId).Distinct().ToList();
+        var resourceIds = active.Select(b => b.ResourceId!.Value).Distinct().ToList();
         var rates = budgetId is null
             ? new Dictionary<int, PriceRates>()
             : await db.Resources.AsNoTracking().Where(r => resourceIds.Contains(r.Id))
                 .ToDictionaryAsync(r => r.Id, r => PriceCalculator.Rates(r, []), ct);
         foreach (var booking in active)
         {
-            var rate = rates.GetValueOrDefault(booking.ResourceId);
-            (booking.PricePerHour, booking.PricePerDay) = budgetId is null ? (0m, 0m) : (rate.PerHour, rate.PerDay);
+            var rate = rates.GetValueOrDefault(booking.ResourceId!.Value);
+            (booking.PricePerHour, booking.PricePerDay, booking.PricePerWeek) = budgetId is null ? (0m, 0m, 0m) : (rate.PerHour, rate.PerDay, rate.PerWeek);
             if (booking.BudgetId == budgetId && (budgetId is null || booking.Total > 0))
             {
                 continue;
@@ -789,9 +794,10 @@ public sealed partial class BookingService(
             people.GetValueOrDefault(booking.ChangedById ?? ""),
             booking.EventId is not null
                 ? new BookingProblem(BookingProblemCode.BelongsToEvent)
-                : BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadline, now),
+                : BookingPolicy.LoanCancelProblem(booking.IsLoan, booking.HandedOverAt is not null)
+                  ?? BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadline, now),
             booking.EventId is null && BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, now) is null
-                && booking.UserId is not null,
+                && booking.UserId is not null && booking.ResourceId is not null && !booking.IsCompleted,
             booking.EventId is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadline) : null,
             history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields,
                 automatic && c.ActorId is null && c.Kind == BookingChangeKind.Cancelled)).ToList(),
@@ -1135,8 +1141,8 @@ public sealed partial class BookingService(
         var margin = Math.Max(resource.BufferBeforeMinutes, resource.BufferAfterMinutes);
         var (from, to) = (rangeStart.AddMinutes(-margin), rangeEnd.AddMinutes(margin));
         var booked = await db.Bookings
-            .Where(b => b.ResourceId == id && b.CancelledAt == null && b.Start < to && from < b.End)
-            .Select(b => new BookedInterval(b.Start, b.End))
+            .Where(b => b.ResourceId == id && b.CancelledAt == null && b.Start < to && from < (b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End))
+            .Select(b => new BookedInterval(b.Start, b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End))
             .ToListAsync(ct);
         booked.AddRange(BlockedTimeQueries.Intervals(
             await BlockedTimeQueries.OverlappingAsync(db, id, rangeStart, rangeEnd, excludeId: null, ct), id, resource.Instances));
@@ -1229,6 +1235,7 @@ public sealed partial class BookingService(
 
         var fields = BookingFieldRules.For(resource, BookingFieldPhase.Booking);
         problems.AddRange(BookingFieldRules.Check(fields, request.Fields));
+        problems.AddRange(LoanRules.CheckDevices(LoanRules.CleanDevices(request.Devices), required: false));
         var ignoresBuffers = (resource.BufferBeforeMinutes > 0 || resource.BufferAfterMinutes > 0)
             && (actor ?? await resources.GetPartyAsync(actorId, ct)).IgnoresBuffers;
         return new Plan(resource, BookingRules.SelectedValues(resource, request.ValueIds), problems, warnings, ignoresBuffers, fields);
@@ -1258,8 +1265,9 @@ public sealed partial class BookingService(
         var margin = Math.Max(resource.BufferBeforeMinutes, resource.BufferAfterMinutes);
         var (from, to) = (start.AddMinutes(-margin), end.AddMinutes(margin));
         var existing = await db.Bookings
-            .Where(b => b.ResourceId == resource.Id && b.CancelledAt == null && b.Id != excludeId && b.Start < to && from < b.End)
-            .Select(b => new BookedInterval(b.Start, b.End) { EventId = b.EventId })
+            .Where(b => b.ResourceId == resource.Id && b.CancelledAt == null && b.Id != excludeId && b.Start < to
+                        && from < (b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End))
+            .Select(b => new BookedInterval(b.Start, b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End) { EventId = b.EventId })
             .ToListAsync(ct);
         var blocked = unblocked
             ? []
@@ -1338,11 +1346,15 @@ public sealed partial class BookingService(
         booking.ResourceId = plan.Resource!.Id;
         booking.ResourceName = plan.Resource.Name;
         booking.ResourceNameTranslations = Localized.NameSnapshot(plan.Resource);
-        (booking.PricePerHour, booking.PricePerDay) = PriceCalculator.Rates(plan.Resource, plan.Values);
+        (booking.PricePerHour, booking.PricePerDay, booking.PricePerWeek) = PriceCalculator.Rates(plan.Resource, plan.Values);
         booking.Values.Clear();
         booking.Values.AddRange(Values(plan));
 
         booking.Note = BookingAttributeRules.Clean(request.Note);
+        if (booking.IsLoan && request.Devices is not null)
+        {
+            booking.Devices = LoanRules.CleanDevices(request.Devices);
+        }
 
         var attributes = BookingAttributeRules.Resolve(Attributes, request.Attributes ?? new Dictionary<string, string?>(),
             CultureInfo.GetCultureInfo(booking.Culture));

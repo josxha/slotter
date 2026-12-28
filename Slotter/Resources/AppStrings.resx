@@ -7137,4 +7137,110 @@ a place became free for this event. You can register on the event page.
   <data name="Event_Resources_WaitingListRegistered" xml:space="preserve">
     <value>{UserName} registered and left the waiting list of the event {Subject} ({Interval})</value>
   </data>
+  <data name="PriceUnit_Week" xml:space="preserve">
+    <value>per week</value>
+  </data>
+  <data name="PriceUnit_Week_Suffix" xml:space="preserve">
+    <value>/ week</value>
+  </data>
+  <data name="Res_Err_LateFeeInvalid" xml:space="preserve">
+    <value>Enter a late fee of at least 0 with at most 2 decimals; a factor must be above 0.</value>
+  </data>
+  <data name="Booking_Problem_NotALoan" xml:space="preserve">
+    <value>The booking is not a loan.</value>
+  </data>
+  <data name="Booking_Problem_LoanHandedOver" xml:space="preserve">
+    <value>The loan has been handed over.</value>
+  </data>
+  <data name="Booking_Problem_LoanStartsLater" xml:space="preserve">
+    <value>The loan starts on a later day.</value>
+  </data>
+  <data name="Booking_Problem_AlreadyHandedOver" xml:space="preserve">
+    <value>The loan has already been handed over.</value>
+  </data>
+  <data name="Booking_Problem_NotHandedOver" xml:space="preserve">
+    <value>The loan has not been handed over.</value>
+  </data>
+  <data name="Booking_Problem_LoanEnded" xml:space="preserve">
+    <value>The loan has ended.</value>
+  </data>
+  <data name="Booking_Problem_EndNotLater" xml:space="preserve">
+    <value>The new end must be after the current end.</value>
+  </data>
+  <data name="Booking_Problem_DevicesTooMany" xml:space="preserve">
+    <value>At most {Count} devices are allowed.</value>
+  </data>
+  <data name="Booking_Problem_DeviceTooLong" xml:space="preserve">
+    <value>A device may have at most {Count} characters.</value>
+  </data>
+  <data name="Booking_Problem_DevicesRequired" xml:space="preserve">
+    <value>Enter at least one device.</value>
+  </data>
+  <data name="Booking_Problem_PriceInvalid" xml:space="preserve">
+    <value>Enter an amount of at least 0 with at most 2 decimal places.</value>
+  </data>
+  <data name="Booking_Problem_ExtensionNotPaid" xml:space="preserve">
+    <value>The added amount of {Amount} must be paid with the extension.</value>
+  </data>
+  <data name="Event_Bookings_LoanHandedOver" xml:space="preserve">
+    <value>{Actor} handed over {Subject} to {UserName} ({Interval}).</value>
+  </data>
+  <data name="Event_Bookings_LoanExtended" xml:space="preserve">
+    <value>{Actor} extended the loan of {Subject} for {UserName} ({Interval}).</value>
+  </data>
+  <data name="Email_LoanOverdue_Subject" xml:space="preserve">
+    <value>Loan overdue: {Interval}</value>
+  </data>
+  <data name="Email_LoanOverdue_Body" xml:space="preserve">
+    <value>Hello {RecipientName},
+
+your loan has ended. Please return it as soon as possible.
+
+{Details}</value>
+  </data>
+  <data name="Email_LoanOverdue_Action" xml:space="preserve">
+    <value>Show loan</value>
+  </data>
+  <data name="Email_LoanOverdue_ActedBy" xml:space="preserve">
+    <value>Booked by</value>
+  </data>
+  <data name="Booking_Field_Devices" xml:space="preserve">
+    <value>Further devices</value>
+  </data>
+  <data name="Booking_Field_Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Booking_Field_LateFee" xml:space="preserve">
+    <value>Late fee</value>
+  </data>
+  <data name="Booking_Field_LateFeeSetting" xml:space="preserve">
+    <value>Late fee</value>
+  </data>
+  <data name="LateFee_FactorFormat" xml:space="preserve">
+    <value>{0} × loan price</value>
+  </data>
+  <data name="LateFeeKind_None" xml:space="preserve">
+    <value>No late fee</value>
+  </data>
+  <data name="LateFeeKind_Amount" xml:space="preserve">
+    <value>Fixed amount</value>
+  </data>
+  <data name="LateFeeKind_Factor" xml:space="preserve">
+    <value>Factor of the loan price</value>
+  </data>
+  <data name="Booking_History_HandedOver" xml:space="preserve">
+    <value>Handed over</value>
+  </data>
+  <data name="Booking_History_Extended" xml:space="preserve">
+    <value>Extended</value>
+  </data>
+  <data name="Loan_HandOver" xml:space="preserve">
+    <value>Hand-over</value>
+  </data>
+  <data name="EmailType_LoanOverdue" xml:space="preserve">
+    <value>Loan overdue</value>
+  </data>
+  <data name="EmailType_LoanOverdue_Description" xml:space="preserve">
+    <value>Sent once when a lent loan passes its end without being returned.</value>
+  </data>
 </root>

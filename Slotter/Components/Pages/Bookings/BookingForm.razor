@@ -167,7 +167,7 @@
             .Select(r => new NamedItem<int>(r.GroupId!.Value, r.Group!)).ToList();
 
         var booking = Booking;
-        if (await Service.GetFormResourceAsync(user, booking.ResourceId, booking.UserId, keepIfBooked: true) is { } resource)
+        if (booking.ResourceId is { } resourceId && await Service.GetFormResourceAsync(user, resourceId, booking.UserId, keepIfBooked: true) is { } resource)
         {
             input = new BookingResourceInput(resource);
             foreach (var value in booking.Values.Where(v => v.ValueId is not null))

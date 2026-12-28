@@ -217,7 +217,7 @@ else
                 <tbody>
                 <tr>
                     <td>@BookingFormat.Resource(b)</td>
-                    <td style="text-align:right">@PriceFormat.Rates(b.PricePerHour, b.PricePerDay, App.Value.Currency, L)</td>
+                    <td style="text-align:right">@PriceFormat.Rates(b.Rates, App.Value.Currency, L)</td>
                     <td style="text-align:right">@Money(b.Total)</td>
                 </tr>
                 <tr>

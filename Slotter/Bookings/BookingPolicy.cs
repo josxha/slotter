@@ -75,19 +75,27 @@ public static class BookingPolicy
         return bookingUserId == actor.UserId ? new(BookingProblemCode.OwnBookingCannotBeChanged) : new(BookingProblemCode.NotAllowed);
     }
 
-    /// <summary>Null if <paramref name="actor"/> may complete the booking at <paramref name="now"/>, otherwise the reason.</summary>
-    public static BookingProblem? CompleteProblem(BookingActor actor, bool cancelled, bool completed, DateTime end, DateTime now) =>
-        !actor.MayComplete ? new(BookingProblemCode.NotAllowed) : AfterEndProblem(cancelled, completed, end, now);
+    /// <summary>
+    /// Null if <paramref name="actor"/> may complete the booking at <paramref name="now"/>, otherwise the reason. <paramref name="loanHandedOver"/>
+    /// is null for a booking that is not a loan; a loan is completed (returned) from its hand-over on.
+    /// </summary>
+    public static BookingProblem? CompleteProblem(BookingActor actor, bool cancelled, bool completed, DateTime end, DateTime now,
+        bool? loanHandedOver = null) =>
+        !actor.MayComplete ? new(BookingProblemCode.NotAllowed) : AfterEndProblem(cancelled, completed, end, now, loanHandedOver);
 
     /// <summary>
     /// Null if <paramref name="actor"/>, the user the booking is for, may give feedback at <paramref name="now"/>: from the end until the
     /// booking is completed. Otherwise the reason.
     /// </summary>
     public static BookingProblem? FeedbackProblem(BookingActor actor, string? bookingUserId, bool cancelled, bool completed, DateTime end,
-        DateTime now) =>
-        bookingUserId != actor.UserId ? new(BookingProblemCode.NotAllowed) : AfterEndProblem(cancelled, completed, end, now);
+        DateTime now, bool? loanHandedOver = null) =>
+        bookingUserId != actor.UserId ? new(BookingProblemCode.NotAllowed) : AfterEndProblem(cancelled, completed, end, now, loanHandedOver);
 
-    private static BookingProblem? AfterEndProblem(bool cancelled, bool completed, DateTime end, DateTime now)
+    /// <summary>Null if a loan that is <paramref name="handedOver"/> may be cancelled: only while it is reserved.</summary>
+    public static BookingProblem? LoanCancelProblem(bool isLoan, bool handedOver) =>
+        isLoan && handedOver ? new(BookingProblemCode.LoanHandedOver) : null;
+
+    private static BookingProblem? AfterEndProblem(bool cancelled, bool completed, DateTime end, DateTime now, bool? loanHandedOver)
     {
         if (cancelled)
         {
@@ -99,6 +107,11 @@ public static class BookingPolicy
             return new(BookingProblemCode.AlreadyCompleted);
         }
 
-        return now < end ? new(BookingProblemCode.NotEnded) : null;
+        return loanHandedOver switch
+        {
+            false => new(BookingProblemCode.NotHandedOver),
+            true => null,
+            null => now < end ? new(BookingProblemCode.NotEnded) : null,
+        };
     }
 }

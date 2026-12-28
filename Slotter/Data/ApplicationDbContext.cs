@@ -584,6 +584,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(b => b.ResourceName).HasMaxLength(Resource.NameMaxLength).IsRequired();
             e.Property(b => b.PricePerHour).HasPrecision(9, 2);
             e.Property(b => b.PricePerDay).HasPrecision(9, 2);
+            e.Property(b => b.PricePerWeek).HasPrecision(9, 2);
+            e.Property(b => b.ManualPrice).HasPrecision(9, 2);
+            e.Property(b => b.LateFee).HasPrecision(9, 2);
+            e.Property(b => b.Devices).HasConversion(JsonListConverter<string>(), JsonListComparer<string>()).HasColumnType("jsonb").IsRequired();
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.HandedOverById).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<Resource>().WithMany().HasForeignKey(b => b.ResourceId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(b => b.Values).WithOne().HasForeignKey(v => v.BookingId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(b => b.Attributes).WithOne().HasForeignKey(a => a.BookingId).OnDelete(DeleteBehavior.Cascade);
@@ -593,6 +598,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Ignore(b => b.IsCancelled);
             e.Ignore(b => b.IsCompleted);
             e.Ignore(b => b.Total);
+            e.Ignore(b => b.Rates);
+            e.Ignore(b => b.OccupiedEnd);
         });
 
         builder.Entity<BookingValue>(e =>
@@ -805,6 +812,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         s.Property(x => x.BufferBeforeMinutes).HasColumnName("BufferBeforeMinutes");
         s.Property(x => x.BufferAfterMinutes).HasColumnName("BufferAfterMinutes");
         s.Property(x => x.BookableByAll).HasColumnName("BookableByAll");
+        s.Property(x => x.Lendable).HasColumnName("Lendable");
+        s.Property(x => x.LateFeeKind).HasColumnName("LateFeeKind").HasConversion<string>().HasMaxLength(16);
+        s.Property(x => x.LateFee).HasColumnName("LateFee").HasPrecision(9, 2);
+        s.Property(x => x.LateFeeUnit).HasColumnName("LateFeeUnit").HasConversion<string>().HasMaxLength(16);
     }
 
     private static void ConfigureUserAttributes(ModelBuilder builder)

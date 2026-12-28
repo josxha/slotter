@@ -52,8 +52,11 @@ public class Booking
 
     public string? ChangedById { get; set; }
 
-    /// <summary>The booked resource; its bookings are deleted with it.</summary>
-    public int ResourceId { get; set; }
+    public const int MaxDevices = 20;
+    public const int DeviceMaxLength = 200;
+
+    /// <summary>The booked resource; its bookings are deleted with it. Null only for a loan without a resource.</summary>
+    public int? ResourceId { get; set; }
 
     /// <summary>Name of the resource at booking time.</summary>
     public string ResourceName { get; set; } = "";
@@ -66,6 +69,32 @@ public class Booking
 
     /// <summary>Price per day (24 hours) at booking time: daily prices of the resource and the selected option values.</summary>
     public decimal PricePerDay { get; set; }
+
+    /// <summary>Price per week (7 days) at booking time: weekly prices of the resource and the selected option values.</summary>
+    public decimal PricePerWeek { get; set; }
+
+    /// <summary>Price entered by staff for a loan without a resource; null = free. Extensions add to it.</summary>
+    public decimal? ManualPrice { get; set; }
+
+    /// <summary>The booking is a loan (spec lending): its resource was lendable when it was created, or it has no resource.</summary>
+    public bool IsLoan { get; set; }
+
+    /// <summary>Further devices of a loan, as free text. Stored as JSON.</summary>
+    public List<string> Devices { get; set; } = [];
+
+    /// <summary>UTC. Set when a loan is handed over.</summary>
+    public DateTime? HandedOverAt { get; set; }
+
+    public string? HandedOverById { get; set; }
+
+    /// <summary>Local wall-clock time a loan was returned (completed); the resource is free from then on, the price stays.</summary>
+    public DateTime? ReturnedAt { get; set; }
+
+    /// <summary>Late fee added when an overdue loan was returned; 0 if none or waived.</summary>
+    public decimal LateFee { get; set; }
+
+    /// <summary>UTC. Set when the email "loan overdue" was sent.</summary>
+    public DateTime? OverdueNoticeSentAt { get; set; }
 
     public List<BookingValue> Values { get; set; } = [];
 
@@ -92,7 +121,37 @@ public class Booking
 
     public bool IsCancelled => CancelledAt is not null;
 
-    public decimal Total => BookingPrice.For(PricePerHour, PricePerDay, Start, End);
+    public PriceRates Rates => new(PricePerHour, PricePerDay, PricePerWeek);
+
+    /// <summary>Price of the interval at the stored rates, plus a manual price and a late fee.</summary>
+    public decimal Total => BookingPrice.For(Rates, Start, End) + (ManualPrice ?? 0m) + LateFee;
+
+    /// <summary>End until which the booking takes its resource: the return of a loan returned early, otherwise <see cref="End"/>.</summary>
+    public DateTime OccupiedEnd => ReturnedAt is { } returned && returned < End ? returned : End;
+
+    /// <summary>Query form of <see cref="OccupiedEnd"/>.</summary>
+    public static readonly Expression<Func<Booking, DateTime>> OccupiedEndExpression =
+        b => b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End;
+
+    /// <summary>State of a loan at local time <paramref name="now"/>; null if the booking is not a loan.</summary>
+    public LoanState? LoanStateAt(DateTime now) => !IsLoan ? null : this switch
+    {
+        { IsCancelled: true } => LoanState.Cancelled,
+        { IsCompleted: true } => LoanState.Returned,
+        { HandedOverAt: null } => now < End ? LoanState.Reserved : LoanState.NotPickedUp,
+        _ => now < End ? LoanState.Lent : LoanState.Overdue,
+    };
+}
+
+/// <summary>State of a loan (spec lending, "Loan states").</summary>
+public enum LoanState
+{
+    Reserved,
+    NotPickedUp,
+    Lent,
+    Overdue,
+    Returned,
+    Cancelled,
 }
 
 /// <summary>A selected option value with snapshots of names and price. <see cref="ValueId"/> is null after the value was deleted.</summary>
@@ -147,22 +206,29 @@ public class BookingAttributeValue
 public static class BookingPrice
 {
     public const int MinutesPerDay = 1440;
+    public const int MinutesPerWeek = 7 * MinutesPerDay;
 
     /// <summary>
     /// Query form of <see cref="Booking.Total"/> &gt; 0: the total rounds to at least 0.01, i.e. (price per hour × 24 +
     /// price per day) × minutes ≥ 0.005 × 1440. The small margin absorbs floating-point error at exactly 0.005.
     /// </summary>
     public static readonly Expression<Func<Booking, bool>> HasTotal = b =>
-        ((double)b.PricePerHour * 24 + (double)b.PricePerDay) * (b.End - b.Start).TotalMinutes >= 7.2 - 1e-9;
+        ((double)b.PricePerHour * 24 + (double)b.PricePerDay + (double)b.PricePerWeek / 7) * (b.End - b.Start).TotalMinutes >= 7.2 - 1e-9
+        || (b.ManualPrice ?? 0m) + b.LateFee >= 0.01m;
 
     /// <summary>
     /// Price per hour times the duration in hours plus price per day times the duration in days (24 hours), rounded once
     /// to 2 decimals.
     /// </summary>
-    public static decimal For(decimal pricePerHour, decimal pricePerDay, DateTime start, DateTime end)
+    public static decimal For(decimal pricePerHour, decimal pricePerDay, DateTime start, DateTime end) =>
+        For(new PriceRates(pricePerHour, pricePerDay), start, end);
+
+    /// <summary>As <see cref="For(decimal, decimal, DateTime, DateTime)"/>, plus the price per week times the duration in weeks (7 days).</summary>
+    public static decimal For(PriceRates rates, DateTime start, DateTime end)
     {
         var minutes = (decimal)(end - start).TotalMinutes;
-        return decimal.Round(pricePerHour * minutes / 60m + pricePerDay * minutes / MinutesPerDay, 2, MidpointRounding.AwayFromZero);
+        return decimal.Round(rates.PerHour * minutes / 60m + rates.PerDay * minutes / MinutesPerDay + rates.PerWeek * minutes / MinutesPerWeek, 2,
+            MidpointRounding.AwayFromZero);
     }
 }
 
@@ -177,6 +243,12 @@ public enum BookingChangeKind
 
     /// <summary>Feedback by the user the booking is for; <see cref="BookingChange.Fields"/> holds the old and new answers.</summary>
     Feedback,
+
+    /// <summary>A loan was handed over; <see cref="BookingChange.Fields"/> holds the hand-over answers.</summary>
+    HandedOver,
+
+    /// <summary>A loan was extended; <see cref="BookingChange.Fields"/> holds the old and new end and total.</summary>
+    Extended,
 }
 
 /// <summary>

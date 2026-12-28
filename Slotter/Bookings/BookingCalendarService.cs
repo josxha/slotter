@@ -102,8 +102,8 @@ public sealed class BookingCalendarService(
         var (first, last) = step > 0 ? (closed[0], closed[^1].AddDays(1)) : (closed[^1], closed[0].AddDays(1));
         var ids = list.Select(r => r.Id).ToList();
         var bookings = await db.Bookings.AsNoTracking()
-            .Where(b => ids.Contains(b.ResourceId) && b.CancelledAt == null && b.Start < last && first < b.End)
-            .Select(b => new { b.Start, b.End })
+            .Where(b => b.ResourceId != null && ids.Contains(b.ResourceId.Value) && b.CancelledAt == null && b.Start < last && first < b.End)
+            .Select(b => new { b.Start, End = b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End })
             .ToListAsync(ct);
         var booked = closed.Cast<DateTime?>().FirstOrDefault(d => bookings.Any(b => b.Start < d!.Value.AddDays(1) && d.Value < b.End));
         return booked ?? open;
@@ -170,8 +170,9 @@ public sealed class BookingCalendarService(
         // A day around the range for buffers that reach into it.
         var (queryFirst, queryLast) = (first.AddMinutes(-Resource.MaxBufferMinutes), last.AddMinutes(Resource.MaxBufferMinutes));
         var bookings = await db.Bookings.AsNoTracking()
-            .Where(b => ids.Contains(b.ResourceId) && b.CancelledAt == null && b.Start < queryLast && queryFirst < b.End)
-            .Select(b => new BookingRow(b.ResourceId, b.Id, b.Start, b.End, b.UserId, b.EventId))
+            .Where(b => b.ResourceId != null && ids.Contains(b.ResourceId.Value) && b.CancelledAt == null && b.Start < queryLast && queryFirst < b.End)
+            .Select(b => new BookingRow(b.ResourceId!.Value, b.Id, b.Start, b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End,
+                b.UserId, b.EventId))
             .ToListAsync(ct);
         var blocked = await db.BlockedTimes.AsNoTracking()
             .Include(b => b.Resources)

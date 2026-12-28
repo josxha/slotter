@@ -88,6 +88,8 @@ public static class EventTypes
         public const string Cancelled = "Cancelled";
         public const string Completed = "Completed";
         public const string PaymentChanged = "PaymentChanged";
+        public const string LoanHandedOver = "LoanHandedOver";
+        public const string LoanExtended = "LoanExtended";
     }
 
     public static class System

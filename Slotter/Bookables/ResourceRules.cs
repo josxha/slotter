@@ -21,6 +21,7 @@ public static class ResourceIssueCodes
     public const string MinDurationInvalid = "MinDurationInvalid";
     public const string CancellationDeadlineInvalid = "CancellationDeadlineInvalid";
     public const string BookingHorizonInvalid = "BookingHorizonInvalid";
+    public const string LateFeeInvalid = "LateFeeInvalid";
     public const string BufferInvalid = "BufferInvalid";
     public const string ScheduleRequired = "ScheduleRequired";
     public const string AccessRoleRequired = "AccessRoleRequired";
@@ -81,6 +82,7 @@ public static class ResourceFields
     public const string MinDuration = "MinDuration";
     public const string CancellationDeadline = "CancellationDeadline";
     public const string BookingHorizon = "BookingHorizon";
+    public const string LateFee = "LateFee";
     public const string BufferBefore = "BufferBefore";
     public const string BufferAfter = "BufferAfter";
     public const string Schedule = "Schedule";
@@ -162,6 +164,10 @@ public static class ResourceRules
     /// <summary>Price of an option value: adding values may be negative (a discount), replacing values follow <see cref="IsValidPrice"/>.</summary>
     public static bool IsValidValuePrice(decimal price, PriceMode mode) =>
         mode == PriceMode.Adds ? IsValidPrice(Math.Abs(price)) : IsValidPrice(price);
+
+    /// <summary>An amount follows <see cref="IsValidPrice"/>; a factor is above 0 with at most 2 decimals.</summary>
+    public static bool IsValidLateFee(LateFeeKind kind, decimal fee) =>
+        kind == LateFeeKind.Factor ? fee > 0 && IsValidPrice(fee) : IsValidPrice(fee);
 
     public static bool IsValidSlotLength(int minutes) =>
         minutes is >= Resource.MinSlotMinutes and <= Resource.MaxSlotMinutes && 1440 % minutes == 0;
@@ -267,6 +273,11 @@ public static class ResourceRules
                 TimeSpan.FromMinutes(Resource.MaxBookingHorizonMinutes)));
         }
 
+        if (s.LateFeeKind != LateFeeKind.None && !IsValidLateFee(s.LateFeeKind, s.LateFee))
+        {
+            issues.Add(new(ResourceIssueCodes.LateFeeInvalid, ResourceFields.LateFee));
+        }
+
         if (defaultScheduleId <= 0)
         {
             issues.Add(new(ResourceIssueCodes.ScheduleRequired, ResourceFields.Schedule));
@@ -359,17 +370,22 @@ public static class ResourceRules
     }
 }
 
-/// <summary>Prices of a booking per hour and per day (24 hours).</summary>
-public readonly record struct PriceRates(decimal PerHour, decimal PerDay)
+/// <summary>Prices of a booking per hour, per day (24 hours) and per week (7 days).</summary>
+public readonly record struct PriceRates(decimal PerHour, decimal PerDay, decimal PerWeek = 0m)
 {
-    /// <summary>Price per hour counting a price per day as a 24th of it, e.g. to sort prices of both units.</summary>
-    public static decimal HourlyEquivalent(decimal price, PriceUnit unit) => unit == PriceUnit.Day ? price / 24m : price;
+    /// <summary>Price per hour counting a price per day as a 24th and a price per week as a 168th of it, e.g. to sort prices of all units.</summary>
+    public static decimal HourlyEquivalent(decimal price, PriceUnit unit) => unit switch
+    {
+        PriceUnit.Day => price / 24m,
+        PriceUnit.Week => price / 168m,
+        _ => price,
+    };
 }
 
 public static class PriceCalculator
 {
     /// <summary>
-    /// Prices per hour and per day with the selected option values. The base price is the resource price, replaced by a
+    /// Prices per hour, per day and per week with the selected option values. The base price is the resource price, replaced by a
     /// replacing value's price, in the unit of that price. The base price and all adding values add to the sum of their
     /// unit; each sum is at least 0 (adding values may be discounts). At most one assigned option has replacing values
     /// (see <see cref="ResourceRules"/>).
@@ -382,7 +398,7 @@ public static class PriceCalculator
             .Prepend(replacing is null ? (resource.Price, resource.PriceUnit) : (replacing.Price, replacing.PriceUnit))
             .ToList();
         decimal Sum(PriceUnit unit) => Math.Max(0, prices.Where(p => p.PriceUnit == unit).Sum(p => p.Price));
-        return new PriceRates(Sum(PriceUnit.Hour), Sum(PriceUnit.Day));
+        return new PriceRates(Sum(PriceUnit.Hour), Sum(PriceUnit.Day), Sum(PriceUnit.Week));
     }
 }
 

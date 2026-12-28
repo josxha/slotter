@@ -44,6 +44,10 @@ public static class BookingFieldRules
         {
             f.FilledBy = BookingFieldFilledBy.User;
         }
+        else if (f.Phase == BookingFieldPhase.HandOver)
+        {
+            f.FilledBy = BookingFieldFilledBy.Staff;
+        }
 
         if (f.Name.Length == 0)
         {
@@ -64,7 +68,7 @@ public static class BookingFieldRules
         }
 
         if (!Enum.IsDefined(f.Type) || !Enum.IsDefined(f.Phase) || !Enum.IsDefined(f.FilledBy)
-            || (f.Type == BookingAttributeType.Checklist && f.Phase != BookingFieldPhase.Feedback))
+            || (f.Type == BookingAttributeType.Checklist && f.Phase == BookingFieldPhase.Booking))
         {
             issues.Add(ResourceIssueCodes.FieldTypeInvalid);
         }

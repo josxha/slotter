@@ -105,6 +105,42 @@ public enum BookingProblemCode
 
     /// <summary>Payment details longer than <see cref="Payments.Payment.DetailsMaxLength"/>.</summary>
     PaymentDetailsTooLong,
+
+    /// <summary>A loan action on a booking that is not a loan.</summary>
+    NotALoan,
+
+    /// <summary>Cancelling a loan that was handed over.</summary>
+    LoanHandedOver,
+
+    /// <summary>Handing over a loan before the local day of its start.</summary>
+    LoanStartsLater,
+
+    /// <summary>Handing over a loan that is already lent or returned.</summary>
+    AlreadyHandedOver,
+
+    /// <summary>Returning (completing) a loan that was not handed over.</summary>
+    NotHandedOver,
+
+    /// <summary>Extending a loan at or after its end.</summary>
+    LoanEnded,
+
+    /// <summary>An extension whose new end is not after the current end.</summary>
+    EndNotLater,
+
+    /// <summary>More devices than <see cref="Booking.MaxDevices"/>; <see cref="BookingProblem.Count"/> is the maximum.</summary>
+    DevicesTooMany,
+
+    /// <summary>A device longer than <see cref="Booking.DeviceMaxLength"/>; <see cref="BookingProblem.Count"/> is the maximum.</summary>
+    DeviceTooLong,
+
+    /// <summary>A loan without a resource without devices.</summary>
+    DevicesRequired,
+
+    /// <summary>A manual price or added amount below 0 or with more than 2 decimals.</summary>
+    PriceInvalid,
+
+    /// <summary>The chosen payment does not cover the added amount of an extension.</summary>
+    ExtensionNotPaid,
 }
 
 /// <summary>
@@ -149,6 +185,18 @@ public static class BookingFields
 
     /// <summary>History field of feedback answers.</summary>
     public const string Feedback = "Feedback";
+
+    /// <summary>History field of hand-over answers.</summary>
+    public const string HandOver = "HandOver";
+
+    /// <summary>Free-text devices of a loan (history: one line per device).</summary>
+    public const string Devices = "Devices";
+
+    /// <summary>Price of a loan without a resource (history: amount, invariant, 2 decimals).</summary>
+    public const string Price = "Price";
+
+    /// <summary>Late fee of a returned loan (history: amount, invariant, 2 decimals).</summary>
+    public const string LateFee = "LateFee";
 
     public static string Attribute(string key) => AttributePrefix + key;
 }

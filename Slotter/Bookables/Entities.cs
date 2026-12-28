@@ -25,11 +25,12 @@ public enum PriceMode
     Replaces,
 }
 
-/// <summary>Unit of a price of a resource or an option value. A day is 24 hours.</summary>
+/// <summary>Unit of a price of a resource or an option value. A day is 24 hours, a week 7 days.</summary>
 public enum PriceUnit
 {
     Hour,
     Day,
+    Week,
 }
 
 /// <summary>Settings of a resource that a group sets as default (see <see cref="ResourceOverrides"/>).</summary>
@@ -55,13 +56,28 @@ public enum ResourceOverrides
     /// <summary>How far ahead a booking may start.</summary>
     BookingHorizon = 256,
 
-    All = Price | SlotLength | MinDuration | EndRule | CancellationDeadline | Buffers | Access | OpeningHours | BookingHorizon,
+    /// <summary>Lendable and late fee together.</summary>
+    Lending = 512,
+
+    All = Price | SlotLength | MinDuration | EndRule | CancellationDeadline | Buffers | Access | OpeningHours | BookingHorizon | Lending,
 
     /// <summary>
     /// Marks rows stored before group defaults existed (migration or older backup); <see cref="ResourceSettingsUpgrade"/> replaces it.
     /// All bits are set, so such a resource keeps its own settings until then.
     /// </summary>
     Unmigrated = -1,
+}
+
+/// <summary>How a late fee of an overdue loan is computed (spec lending, "Late fee settings").</summary>
+public enum LateFeeKind
+{
+    None,
+
+    /// <summary><see cref="BookingSettings.LateFee"/> per started <see cref="BookingSettings.LateFeeUnit"/>.</summary>
+    Amount,
+
+    /// <summary><see cref="BookingSettings.LateFee"/> times the loan price of the overdue time.</summary>
+    Factor,
 }
 
 /// <summary>Booking settings a group holds as defaults and a resource holds for the settings it overrides.</summary>
@@ -93,6 +109,17 @@ public class BookingSettings
 
     /// <summary>True: every signed-in user has booking access. False: only holders of the access roles.</summary>
     public bool BookableByAll { get; set; }
+
+    /// <summary>Every booking (not of an event) is a loan.</summary>
+    public bool Lendable { get; set; }
+
+    public LateFeeKind LateFeeKind { get; set; }
+
+    /// <summary>Amount per <see cref="LateFeeUnit"/> or factor, by <see cref="LateFeeKind"/>.</summary>
+    public decimal LateFee { get; set; }
+
+    /// <summary>Unit of an amount late fee.</summary>
+    public PriceUnit LateFeeUnit { get; set; } = PriceUnit.Day;
 
     public BookingSettings Copy() => (BookingSettings)MemberwiseClone();
 }
@@ -257,6 +284,20 @@ public class Resource : ITranslatable
         set => SetOwn(ResourceOverrides.BookingHorizon, s => s.BookingHorizonMinutes = value);
     }
 
+    /// <summary>Every booking (not of an event) is a loan.</summary>
+    [NotMapped]
+    public bool Lendable { get => Source(ResourceOverrides.Lending).Lendable; set => SetOwn(ResourceOverrides.Lending, s => s.Lendable = value); }
+
+    [NotMapped]
+    public LateFeeKind LateFeeKind { get => Source(ResourceOverrides.Lending).LateFeeKind; set => SetOwn(ResourceOverrides.Lending, s => s.LateFeeKind = value); }
+
+    /// <summary>Amount per <see cref="LateFeeUnit"/> or factor, by <see cref="LateFeeKind"/>.</summary>
+    [NotMapped]
+    public decimal LateFee { get => Source(ResourceOverrides.Lending).LateFee; set => SetOwn(ResourceOverrides.Lending, s => s.LateFee = value); }
+
+    [NotMapped]
+    public PriceUnit LateFeeUnit { get => Source(ResourceOverrides.Lending).LateFeeUnit; set => SetOwn(ResourceOverrides.Lending, s => s.LateFeeUnit = value); }
+
     /// <summary>Latest start the booking horizon allows at <paramref name="now"/>; null = no limit.</summary>
     public DateTime? LatestStart(DateTime now) => BookingHorizonMinutes is { } horizon ? now.AddMinutes(horizon) : null;
 
@@ -305,6 +346,10 @@ public class Resource : ITranslatable
         BufferBeforeMinutes = BufferBeforeMinutes,
         BufferAfterMinutes = BufferAfterMinutes,
         BookableByAll = BookableByAll,
+        Lendable = Lendable,
+        LateFeeKind = LateFeeKind,
+        LateFee = LateFee,
+        LateFeeUnit = LateFeeUnit,
     };
 
     /// <summary>
@@ -364,6 +409,14 @@ public class Resource : ITranslatable
         else if (Own.BookableByAll)
         {
             OwnAccessRoles.Clear();
+        }
+
+        if (!Has(ResourceOverrides.Lending))
+        {
+            Own.Lendable = defaults.Lendable;
+            Own.LateFeeKind = defaults.LateFeeKind;
+            Own.LateFee = defaults.LateFee;
+            Own.LateFeeUnit = defaults.LateFeeUnit;
         }
 
         if (!Has(ResourceOverrides.OpeningHours))

@@ -1302,7 +1302,7 @@ public sealed class EventService(
         {
             var resource = byId[used.ResourceId];
             var rates = PriceCalculator.Rates(resource, []);
-            cost += BlockedTimeConflicts.Blocked(used.Instances, resource.Instances) * BookingPrice.For(rates.PerHour, rates.PerDay, input.Start, input.End);
+            cost += BlockedTimeConflicts.Blocked(used.Instances, resource.Instances) * BookingPrice.For(rates, input.Start, input.End);
         }
 
         var problems = await BudgetCharges.ProblemsAsync(db, budgetId, null, false, responsibleId, input.Start, input.End,
