@@ -501,7 +501,7 @@ Format:
 - Date: 2026-12-28
 - Status: Accepted
 - Context: Users document what they built and others rebuild it (issue #103). Project pages need formatted text, a bill of materials, members, rebuild links and a version history.
-- Decision: Projects reuse the wiki's editor and HTML sanitizer (decision 068) without extracting shared components. Items are rows with a position; each version stores title, content and a JSON snapshot of the items, so restoring brings back the bill of materials. A rebuild is a new project with a nullable link to the original (`SET NULL` on delete). Members are rows; when the last member leaves or is deleted, the author of every version is cleared. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/add-projects/design.md).
+- Decision: Projects reuse the wiki's editor and HTML sanitizer (decision 068) without extracting shared components. Items are rows with a position; each version stores title, content and a JSON snapshot of the items, so restoring brings back the bill of materials. A rebuild is a new project with a nullable link to the original (`SET NULL` on delete). Members are rows; when the last member leaves or is deleted, the author of every version is cleared. Details and alternatives: [design](https://github.com/josxha/slotter/blob/main/openspec/changes/archive/2026-12-28-add-projects/design.md).
 - Consequences: The wiki and projects share editor behaviour; a later change to the wiki editor applies to both. Item history is readable only through versions, not as separate rows. Images and files are not supported yet.
 
 ## 071 – Wallet as a ledger, payments stay status snapshots, refunds in a save interceptor

@@ -30,4 +30,4 @@ Each change of title, description or bill of materials is kept as a version. **H
 
 ## Rules
 
-[Projects spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-projects/specs/projects/spec.md), [projects UI spec](https://github.com/josxha/slotter/blob/main/openspec/changes/add-projects/specs/projects-ui/spec.md).
+[Projects spec](https://github.com/josxha/slotter/blob/main/openspec/specs/projects/spec.md), [projects UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/projects-ui/spec.md).
