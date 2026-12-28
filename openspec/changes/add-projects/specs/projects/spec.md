@@ -9,7 +9,7 @@ The permission catalog SHALL contain "Create projects" and "Moderate projects" i
 - **THEN** the creation is rejected
 
 ### Requirement: Project data
-A project page SHALL have a title (required, at most 200 characters after trimming), formatted content (at most 200,000 characters), a visibility and one or more members. Titles need not be unique. Content SHALL follow the content formatting rules of wiki pages; other markup SHALL be removed when a page is saved.
+A project page SHALL have a title (required, at most 200 characters after trimming), formatted content (at most 200,000 characters), a visibility and zero or more members. Titles need not be unique. Content SHALL follow the content formatting rules of wiki pages; other markup SHALL be removed when a page is saved.
 
 #### Scenario: Missing title
 - **WHEN** a user saves a project page without title
@@ -46,13 +46,13 @@ The user who creates a project page SHALL become its first member. Members SHALL
 - **WHEN** "anna", who holds "Create projects", changes the content of "Laser-cut box"
 - **THEN** the change is rejected
 
-### Requirement: Last member
-Removing the last member, also by leaving, SHALL be rejected with the message that a project needs at least one member and can be deleted instead.
+### Requirement: Projects without members
+Removing the last member, also by leaving, SHALL keep the project page without members. A project page without members SHALL show no author and SHALL be changed only by holders of "Moderate projects".
 
 #### Scenario: Last member leaves
 - **GIVEN** the project "Laser-cut box" with the only member "jdoe"
 - **WHEN** "jdoe" leaves "Laser-cut box"
-- **THEN** the removal is rejected with the message that a project needs at least one member
+- **THEN** "Laser-cut box" exists without members
 
 ### Requirement: Rebuild a project
 A user holding "Create projects" who may read a project page SHALL be able to create a rebuild of it. A rebuild SHALL be a project page of its own whose creator is its first member; it SHALL start with the title and content of the original and link to the original. A rebuild MAY itself be rebuilt.
@@ -90,8 +90,30 @@ A search SHALL find the project pages the user may read whose title or text cont
 - **WHEN** "anna" searches her own projects without search term
 - **THEN** the result is "Printed enclosure"
 
+### Requirement: Project versions
+Each save that creates a project page or changes its title or content SHALL keep a version with title, content, author and time. A rebuild SHALL start with one version by its creator. Versions SHALL be kept until the page is deleted.
+
+#### Scenario: Version on change
+- **GIVEN** the project "Laser-cut box" with one version
+- **WHEN** "jdoe" changes its content
+- **THEN** the project has two versions and the newest has the author "jdoe"
+
+#### Scenario: No version without content change
+- **GIVEN** the project "Laser-cut box" with one version
+- **WHEN** "jdoe" changes only its visibility
+- **THEN** the project has one version
+
+### Requirement: Restore a project version
+Users who may change a project page SHALL restore an older version. Restoring SHALL set title and content to those of the version and keep this as a new version by the restoring user.
+
+#### Scenario: Restore
+- **GIVEN** the project "Laser-cut box" whose first version contains "plywood" and whose current content does not
+- **WHEN** "jdoe" restores the first version
+- **THEN** the current content contains "plywood"
+- **AND** the newest version has the author "jdoe"
+
 ### Requirement: Concurrent project changes
-Saving a project page SHALL be rejected with the message that the page was changed in the meantime when someone else saved it after the user opened it.
+Saving a project page SHALL be rejected with the message that the page was changed in the meantime when someone else saved or restored it after the user opened it.
 
 #### Scenario: Changed in the meantime
 - **GIVEN** "jdoe" and "anna", both members, open the project "Laser-cut box" for editing
@@ -100,7 +122,7 @@ Saving a project page SHALL be rejected with the message that the page was chang
 - **THEN** the save is rejected with the message that the page was changed in the meantime
 
 ### Requirement: Delete a project
-Deleting a project page SHALL delete its memberships. Its rebuilds SHALL stay and lose the link to the original.
+Deleting a project page SHALL delete its memberships and versions. Its rebuilds SHALL stay and lose the link to the original.
 
 #### Scenario: Original deleted
 - **GIVEN** the project "Laser-cut box" and its rebuild by "anna"
@@ -108,7 +130,7 @@ Deleting a project page SHALL delete its memberships. Its rebuilds SHALL stay an
 - **THEN** the rebuild by "anna" still exists and is no rebuild
 
 ### Requirement: Projects of deleted accounts
-When an account is deleted, its memberships SHALL be removed. Project pages without remaining members SHALL be deleted as described for deleting a project.
+When an account is deleted, its memberships SHALL be removed. Its project pages SHALL stay, also when no member remains. Its versions SHALL stay and show "deleted user" as author.
 
 #### Scenario: Shared project kept
 - **GIVEN** the project "Laser-cut box" with members "jdoe" and "anna"
@@ -118,10 +140,11 @@ When an account is deleted, its memberships SHALL be removed. Project pages with
 #### Scenario: Sole member deleted
 - **GIVEN** the project "Printed enclosure" with the only member "anna"
 - **WHEN** the account "anna" is deleted
-- **THEN** "Printed enclosure" no longer exists
+- **THEN** "Printed enclosure" exists without members
+- **AND** its versions show the author "deleted user"
 
 ### Requirement: Log project changes
-Creating, rebuilding, changing and deleting a project page and adding and removing members SHALL be recorded in the event log with the title and, for member changes, the member.
+Creating, rebuilding, changing, restoring and deleting a project page and adding and removing members SHALL be recorded in the event log with the title and, for member changes, the member.
 
 #### Scenario: Member added
 - **GIVEN** the project "Laser-cut box" with member "jdoe"

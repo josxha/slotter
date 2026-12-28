@@ -26,12 +26,15 @@ The page `/projects` SHALL list the project pages the viewer may read with title
 - **THEN** "New project" is not offered
 
 ### Requirement: Project page
-The page `/projects/{id}` SHALL show the title, the members, the content, the date of the last change, the original if it is a rebuild, and its rebuilds. Members and holders of "Moderate projects" SHALL be offered edit, members and delete; delete SHALL ask for confirmation. Holders of "Create projects" SHALL be offered "Rebuild". A signed-in user who may not read the page SHALL get a "page not found" notice, as for an unknown id; a visitor who is not signed in SHALL get the sign-in page.
+The page `/projects/{id}` SHALL show the title, the members (or that the project has no members), the content, the date of the last change, the original if it is a rebuild, and its rebuilds. A signed-in user who may not read the page SHALL get a "page not found" notice, as for an unknown id; a visitor who is not signed in SHALL get the sign-in page.
 
 #### Scenario: Rebuilds listed
 - **GIVEN** the public project "Laser-cut box" and its public rebuild "Laser-cut box v2"
 - **WHEN** "jdoe" opens the project page "Laser-cut box"
 - **THEN** a link to "Laser-cut box v2" is shown
+
+### Requirement: Project page actions
+Users who may change the project page SHALL be offered edit, members, history and delete; delete SHALL ask for confirmation. Holders of "Create projects" SHALL be offered "Rebuild".
 
 #### Scenario: Not a member
 - **GIVEN** the public project "Laser-cut box" with member "anna"
@@ -59,6 +62,14 @@ Members and holders of "Moderate projects" SHALL add members with a user field a
 - **GIVEN** the project "Laser-cut box" with member "jdoe"
 - **WHEN** "jdoe" adds "anna" on the project page "Laser-cut box"
 - **THEN** "anna" is shown as member
+
+### Requirement: Project history
+The page `/projects/{id}/history` SHALL list the versions newest first with time and author, for everyone who may read the project page. Opening a version SHALL show its title and content. Users who may change the page SHALL be offered "Restore" for each older version, which SHALL ask for confirmation.
+
+#### Scenario: History listed
+- **GIVEN** the public project "Laser-cut box" with versions by "jdoe" and "anna", "anna" last
+- **WHEN** "jdoe" opens the history of "Laser-cut box"
+- **THEN** the version by "anna" is listed first
 
 ### Requirement: Localized project pages
 All fixed texts of the project pages SHALL be available in English and German.

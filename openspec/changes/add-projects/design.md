@@ -13,7 +13,7 @@
 - Equal rights for all members, no owner field.
 
 **Non-Goals:**
-- Versions, diff, real-time co-editing.
+- Diff between versions, real-time co-editing.
 - Full-text index; expected volume is small (hundreds of pages).
 
 ## Decisions
@@ -24,6 +24,7 @@
 ### Data model
 - `Project`: Id, Title, Content, PlainText, Visibility (`Public`, `SignedIn`), OriginalId (nullable, foreign key to `Project` with `ON DELETE SET NULL`), Revision, CreatedAt, UpdatedAt.
 - `ProjectMember`: ProjectId (cascade), UserId (cascade on account delete), AddedAt; key (ProjectId, UserId).
+- `ProjectVersion`: Id, ProjectId (cascade), Number, Title, Content, AuthorId (nullable, `ON DELETE SET NULL`), CreatedAt; as `WikiPageVersion`. The history shows the author's current name, "deleted user" after deletion. A member who leaves stays visible as author of their versions.
 - Addresses use the numeric id (`/projects/{id}`); titles are not unique, so no slug.
 
 ### Rights
@@ -32,23 +33,24 @@
 ### Rebuild
 `/projects/{id}/rebuild` opens the form with title and content of the original; saving creates a new project with `OriginalId` and the creator as member in one transaction. Rebuilds of rebuilds keep only the direct original.
 
-### Last member and account deletion
-Removing the last member is rejected in the service. `ProjectUserDeletionParticipant` runs before the account row is deleted: it deletes projects whose only member is the account (logging each deletion) and lets the cascade remove the other memberships. Deleting a project sets `OriginalId` of its rebuilds to null through the foreign key.
+### Projects without members and account deletion
+Members are only rows in `ProjectMember`; a project without rows shows no members. Account deletion removes memberships through the cascade on `UserId` and clears version authors through `SET NULL`, so no `IUserDeletionParticipant` is needed. The event log keeps the user names it recorded, as for other features. Deleting a project sets `OriginalId` of its rebuilds to null through the foreign key.
 
 ### Search and list
 Case-insensitive `ILIKE` over title and `PlainText`, filtered by readability, ordered by `UpdatedAt` descending, paged with MudTable server data.
 
 ### Concurrent edits
-The form keeps `Revision`; saving with a different stored value fails with the "changed in the meantime" message, as for wiki pages. Member changes do not change `Revision`.
+The form keeps `Revision`; saving with a different stored value fails with the "changed in the meantime" message, as for wiki pages. Member changes do not change `Revision`. Save, restore and version insert run in one transaction under `WriteLock`.
 
 ### Permissions
 New category `Projects` with `CreateProjects` and `ModerateProjects`. Reading needs no policy; pages for anonymous visitors use `[AllowAnonymous]` and check visibility.
 
 ### Backups
-New section `Projects` (projects, members), depends on users; format version +1, older backups upgrade with an empty section. Restore inserts projects before setting `OriginalId`.
+New section `Projects` (projects, members, versions), depends on users; format version +1, older backups upgrade with an empty section. Restore inserts projects before setting `OriginalId`.
 
 ## Risks / Trade-offs
 
+- [Projects without members can only be changed by moderators] → Intended; moderators can add a member again.
 - [Members can remove each other] → Intended by the issue (equal rights); every member change is logged, and moderators can restore members.
 - [Copied content diverges silently from the original] → Intended; the rebuild links to the original.
 - [Backups delta written on top of `add-wiki`] → `add-wiki` is archived first; the delta of this change already includes the wiki section.
