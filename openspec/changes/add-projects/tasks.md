@@ -4,7 +4,7 @@
 
 ## 2. Domain and data
 
-- [ ] 2.1 Add `Project`, `ProjectMember`, `ProjectVersion`, visibility enum and `ProjectRules` (read, edit, last member, validation); verified by `ProjectRulesTests`
+- [ ] 2.1 Add `Project`, `ProjectMember`, `ProjectVersion`, visibility enum and `ProjectRules` (read, edit, projects without members, validation); verified by `ProjectRulesTests`
 - [ ] 2.2 Add DbContext mappings and the EF Core migration `AddProjects`; verified by a full `dotnet test Slotter.Tests` run
 - [ ] 2.3 Add permissions `CreateProjects`, `ModerateProjects` in category `Projects` with resx keys; verified by `RoleRulesTests` and the access-control fixture
 - [ ] 2.4 Add `ProjectService`: create, rebuild, update with revision check and versions, restore, delete, add/remove/leave member, search with "only mine", rebuilds and original; event recording; verified by `ProjectServiceTests`
