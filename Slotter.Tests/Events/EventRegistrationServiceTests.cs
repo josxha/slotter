@@ -523,6 +523,8 @@ public sealed class EventRegistrationServiceTests : BookingTestBase
             CultureInfo.CurrentUICulture = ui;
         }
 
+        // Reminders only for confirmed registrations.
+        Assert.True((await _service.SetPaidAsync(Admin, (await _service.GetPageAsync(Admin, id))!.Participants.Single().RegistrationId, true)).Succeeded);
         F.Emails.Sent.Clear();
         F.Time.SetLocal(At(Monday, "12:59"));
         Assert.Equal(0, await reminders.SendDueAsync());

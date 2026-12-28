@@ -17,9 +17,15 @@ public static class PaymentText
     public static string Status(Slotter.Payments.PaymentStatus status, string? budget, IStringLocalizer l) =>
         budget is not null && status == Slotter.Payments.PaymentStatus.Paid ? l["Payment_PaidVia", budget] : l[$"Booking_Payment_{status}"];
 
-    /// <summary>Status in lists: "paid via &lt;budget&gt;", "paid" or "not paid", with the open amount when part is paid.</summary>
-    public static string Summary(BookingSummary booking, string currency, IStringLocalizer l) =>
+    /// <summary>
+    /// Status in lists: "awaiting payment until …" with the open amount, "not paid in time", "paid via &lt;budget&gt;", "paid" or "not paid",
+    /// with the open amount when part is paid.
+    /// </summary>
+    public static string Summary(BookingSummary booking, string currency, IStringLocalizer l, LocalClock clock) =>
         booking.Payment is not { } status ? ""
+        : booking.AwaitingUntil is { } due
+            ? l["Payment_AwaitingUntil", BookingFormat.DayTime(clock.ToLocal(due)), Slotter.Configuration.CurrencyFormat.Format(booking.Open, currency)]
+        : booking.ExpiredUnpaid ? l["Payment_ExpiredUnpaid"]
         : status == Slotter.Payments.PaymentStatus.NotPaid && booking.Open > 0 && booking.Open < booking.Total
             ? l["Payment_NotPaidOpen", Slotter.Configuration.CurrencyFormat.Format(booking.Open, currency)]
             : Status(status, booking.PaidVia, l);

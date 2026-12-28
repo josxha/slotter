@@ -65,15 +65,5 @@ public static class EventMinimum
         TimeZoneInfo zone) =>
         minimum is not null && lead is not null && (minimum != storedMinimum || lead != storedLead) && DeadlineUtc(start, lead, zone) <= utcNow;
 
-    /// <summary>A local wall-clock time as UTC; a time in a daylight saving gap counts as the first valid time after it.</summary>
-    private static DateTime ToUtc(DateTime local, TimeZoneInfo zone)
-    {
-        var time = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
-        while (zone.IsInvalidTime(time))
-        {
-            time = time.AddMinutes(15);
-        }
-
-        return TimeZoneInfo.ConvertTimeToUtc(time, zone);
-    }
+    private static DateTime ToUtc(DateTime local, TimeZoneInfo zone) => Slotter.Bookings.LocalClock.ToUtc(local, zone);
 }

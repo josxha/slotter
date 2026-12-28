@@ -374,6 +374,7 @@ booking-ui: Duration steps
 booking-ui: Event booking in all bookings
 booking-ui: Extend a running booking
 booking-ui: Filter by resource
+booking-ui: Filter awaiting payment
 booking-ui: Filter not paid
 booking-ui: Foreign booking
 booking-ui: Free interval
@@ -976,6 +977,20 @@ budgets: Reserved by a waiting-list entry
 budgets: Responsible user without access to the budget
 budgets: Stranger
 budgets: Waiting in vain
+payment-confirmation: Charged booking confirmed at once
+payment-confirmation: Confirmation states the deadline
+payment-confirmation: Deadline at the start
+payment-confirmation: Default deadline
+payment-confirmation: Email after payment
+payment-confirmation: Email on expiry
+payment-confirmation: Free booking
+payment-confirmation: Log a confirmation
+payment-confirmation: Longer booking after confirmation
+payment-confirmation: Manual payment confirms
+payment-confirmation: Not paid in time
+payment-confirmation: Second user while the first one pays
+payment-confirmation: Wallet covers part
+payment-confirmation: Wallet part refunded
 projects: Create without permission
 projects: Missing title
 projects: Script removed

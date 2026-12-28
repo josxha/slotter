@@ -48,7 +48,7 @@ public sealed class EmailTemplateServiceTests : BookingTestBase
         Assert.Equal("Hallo <i>Ann</i>\n\nSiehe Hausordnung (https://example.org/rules)\n\nMeine Buchung öffnen: https://slotter.test/bookings/1\n", german.TextBody);
 
         var english = Render(EmailTypes.BookingConfirmation, "en", values);
-        Assert.Equal("Booking confirmed: Mo. 13:00", english.Subject);
+        Assert.Equal("Booking saved: Mo. 13:00", english.Subject);
         Assert.Equal(new HashSet<(string, string)> { (EmailTypes.BookingConfirmation, "de") }, await _service.GetCustomizedAsync());
     }
 

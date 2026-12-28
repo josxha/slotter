@@ -145,7 +145,20 @@ public sealed partial class BookingUiSteps
         var rows = AllRows(await driver.PageAsync());
         await Expect(rows).ToHaveCountAsync(1);
         await Expect(rows).ToContainTextAsync("anna");
-        await Expect(rows.GetByTestId("booking-payment")).ToHaveTextAsync(driver.Text("Booking_Payment_NotPaid"));
+        // Not paid since saving: it awaits payment (payment-confirmation) and shows the deadline instead of "not paid".
+        var awaiting = Regex.Escape(driver.Text("Payment_AwaitingUntil", "\u0001", CurrencyFormat.Format(12m, "EUR"))).Replace("\u0001", ".+");
+        await Expect(rows.GetByTestId("booking-payment")).ToHaveTextAsync(new Regex("^" + awaiting + "$"));
+    }
+
+    [Given(@"^""(\w+)"" holds ""View bookings""; one booking is awaiting payment and one is confirmed$")]
+    public Task AwaitingAndConfirmed(string viewer) => PaidAndUnpaid(viewer);
+
+    [Then(@"^only the awaiting booking is listed$")]
+    public async Task OnlyAwaitingListed()
+    {
+        var rows = AllRows(await driver.PageAsync());
+        await Expect(rows).ToHaveCountAsync(1);
+        await Expect(rows).ToContainTextAsync("anna");
     }
 
     [Given(@"^""(\w+)"" has a paid booking$")]

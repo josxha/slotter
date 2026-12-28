@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228170316_WaitingListNotices";
+    public override string LastMigrationId => "20261228171729_PaymentConfirmation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -765,6 +765,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("CompletedById")
                     .HasColumnType("text");
 
+                b.Property<DateTime?>("ConfirmedAt")
+                    .HasColumnType("timestamp without time zone");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -782,6 +785,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Note")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
+
+                b.Property<DateTime?>("PaymentDueAt")
+                    .HasColumnType("timestamp without time zone");
 
                 b.Property<decimal>("PricePerDay")
                     .HasPrecision(9, 2)
@@ -833,6 +839,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CompletedById");
 
                 b.HasIndex("EventId");
+
+                b.HasIndex("PaymentDueAt")
+                    .HasFilter("\"ConfirmedAt\" IS NULL AND \"CancelledAt\" IS NULL");
 
                 b.HasIndex("ResourceId");
 
@@ -1690,6 +1699,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("CompletedById")
                     .HasColumnType("text");
 
+                b.Property<DateTime?>("ConfirmedAt")
+                    .HasColumnType("timestamp without time zone");
+
                 b.Property<string>("Culture")
                     .IsRequired()
                     .HasMaxLength(16)
@@ -1701,6 +1713,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal?>("Fee")
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
+
+                b.Property<DateTime?>("PaymentDueAt")
+                    .HasColumnType("timestamp without time zone");
 
                 b.Property<DateTime>("RegisteredAt")
                     .HasColumnType("timestamp without time zone");
@@ -1729,6 +1744,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CancelledById");
 
                 b.HasIndex("CompletedById");
+
+                b.HasIndex("PaymentDueAt")
+                    .HasFilter("\"ConfirmedAt\" IS NULL AND \"CancelledAt\" IS NULL");
 
                 b.HasIndex("UserId");
 

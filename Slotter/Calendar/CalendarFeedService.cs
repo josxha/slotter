@@ -121,18 +121,8 @@ public sealed class CalendarFeedService(
             DateTime.SpecifyKind(i.LastModifiedUtc, DateTimeKind.Utc),
             new Uri(baseUri, i.Path).AbsoluteUri));
 
-    /// <summary>A local wall-clock time as UTC; a time in a daylight saving gap counts as the first valid time after it.</summary>
-    public DateTime ToUtc(DateTime local)
-    {
-        var zone = clock.Zone;
-        var time = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
-        while (zone.IsInvalidTime(time))
-        {
-            time = time.AddMinutes(15);
-        }
-
-        return TimeZoneInfo.ConvertTimeToUtc(time, zone);
-    }
+    /// <summary>A local wall-clock time as UTC (<see cref="LocalClock.ToUtc(DateTime)"/>).</summary>
+    public DateTime ToUtc(DateTime local) => clock.ToUtc(local);
 
     private async Task<string?> SetAsync(string userId, bool replace, string type, CancellationToken ct)
     {

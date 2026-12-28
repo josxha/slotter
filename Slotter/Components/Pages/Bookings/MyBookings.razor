@@ -4,6 +4,7 @@
 @inject Slotter.Events.EventRegistrationService Registrations
 @inject NavigationManager Navigation
 @inject IOptions<AppOptions> App
+@inject LocalClock Clock
 @inject IAuthorizationService Authorization
 
 <AppPageTitle Title="@L["MyBookings_Title"]"/>
@@ -82,7 +83,7 @@ else
                     @context.Resource
                 </MudTd>
                 <MudTd DataLabel="@L["Booking_Field_Total"]" Style="text-align:right">@CurrencyFormat.Format(context.Total, App.Value.Currency)</MudTd>
-                <MudTd DataLabel="@L["Booking_Payment"]" data-testid="booking-payment">@PaymentText.Summary(context, App.Value.Currency, L)</MudTd>
+                <MudTd DataLabel="@L["Booking_Payment"]" data-testid="booking-payment">@PaymentText.Summary(context, App.Value.Currency, L, Clock)</MudTd>
                 <MudTd>
                     @if (context.Cancelled)
                     {
@@ -118,6 +119,12 @@ else
                         else if (context.Status == Slotter.Events.EventRegistrationStatus.Waiting)
                         {
                             <MudChip T="string" Size="Size.Small" Color="Color.Info" data-testid="waiting-chip">@L["WaitingList_Title"]</MudChip>
+                        }
+                        else if (context.AwaitingUntil is { } due)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Warning" data-testid="awaiting-chip">
+                                @L["Payment_AwaitingShort", BookingFormat.DayTime(Clock.ToLocal(due))]
+                            </MudChip>
                         }
                         else if (context.Status == Slotter.Events.EventRegistrationStatus.WaitingEnded)
                         {

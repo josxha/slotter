@@ -138,6 +138,26 @@ public sealed class EventPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Registration_awaiting_payment_shows_the_deadline_and_expires()
+    {
+        var id = await EventAsync(fee: 15m, start: Monday.AddDays(3).AddHours(13));
+        await RegisterAsync(_ben, id);
+        var page = Render(id);
+        page.WaitForAssertion(() => Assert.Contains("ben", page.Find("[data-testid='participants']").TextContent));
+        Assert.StartsWith("Awaiting payment until", page.Find("[data-testid='participant-payment'] [data-testid='payment-due']").TextContent.Trim());
+
+        await ActAsAsync(_ben);
+        page = Render(id);
+        Assert.Matches(@"^Awaiting payment until .+, €15\.00 open\. Pay it before the deadline,",
+            System.Text.RegularExpressions.Regex.Replace(page.Find("[data-testid='awaiting-payment']").TextContent, @"\s+", " ").Trim());
+
+        Clock.Advance(TimeSpan.FromDays(1));
+        Assert.Equal(1, await WithAsync<EventRegistrationService, int>(s => s.ExpireUnpaidAsync()));
+        page = Render(id);
+        Assert.Contains("not paid in time", page.Find("[data-testid='registration-cancelled']").TextContent);
+    }
+
+    [Fact]
     public async Task Manager_marks_paid_and_removes_a_participant()
     {
         var id = await EventAsync(fee: 15m);

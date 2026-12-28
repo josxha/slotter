@@ -12,7 +12,7 @@ An event, such as an introduction or a workshop, takes resources for a period. R
 2. Answer the event's questions, if any.
 3. Select **Register**.
 
-Registration closes when the event starts or is full. You can cancel your registration until the start. Your registrations are listed under [Bookings](bookings.md#your-bookings). A fee is shown at registration; payment happens outside Slotter, or the fee is charged to a [budget](budgets.md) you belong to.
+Registration closes when the event starts or is full. You can cancel your registration until the start. Your registrations are listed under [Bookings](bookings.md#your-bookings). A fee is shown at registration; payment happens outside Slotter, from your [wallet](wallets.md), or the fee is charged to a [budget](budgets.md) you belong to. A registration with a fee holds your place but is valid only once it is paid: the event page shows the deadline and the open amount. If it is not paid in time, it is cancelled and the place becomes free.
 
 ### Waiting list
 

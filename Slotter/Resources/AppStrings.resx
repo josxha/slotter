@@ -2255,12 +2255,12 @@ If it was not you, you can ignore this email.</value>
     <value>No</value>
   </data>
   <data name="Email_BookingConfirmation_Subject" xml:space="preserve">
-    <value>Booking confirmed: {Interval}</value>
+    <value>Booking saved: {Interval}</value>
   </data>
   <data name="Email_BookingConfirmation_Body" xml:space="preserve">
     <value>Hello {RecipientName},
 
-your booking is confirmed.
+your booking is saved.
 
 {Details}</value>
   </data>
@@ -7136,5 +7136,120 @@ a place became free for this event. You can register on the event page.
   </data>
   <data name="Event_Resources_WaitingListRegistered" xml:space="preserve">
     <value>{UserName} registered and left the waiting list of the event {Subject} ({Interval})</value>
+  </data>
+  <data name="Payment_NotPaidInTime" xml:space="preserve">
+    <value>not paid in time</value>
+  </data>
+  <data name="Payment_AwaitingUntil" xml:space="preserve">
+    <value>Awaiting payment until {0}, {1} open</value>
+  </data>
+  <data name="Payment_AwaitingShort" xml:space="preserve">
+    <value>Awaiting payment until {0}</value>
+  </data>
+  <data name="Payment_HowToPay_Wallet" xml:space="preserve">
+    <value>Pay it before the deadline, e.g. from your wallet, or it will be cancelled.</value>
+  </data>
+  <data name="Payment_HowToPay_Manual" xml:space="preserve">
+    <value>Pay it before the deadline, or it will be cancelled.</value>
+  </data>
+  <data name="Payment_ExpiredUnpaid" xml:space="preserve">
+    <value>cancelled, not paid in time</value>
+  </data>
+  <data name="Payment_Filter_Awaiting" xml:space="preserve">
+    <value>awaiting payment</value>
+  </data>
+  <data name="Email_BookingConfirmed_Subject" xml:space="preserve">
+    <value>Booking confirmed: {Interval}</value>
+  </data>
+  <data name="Email_BookingConfirmed_Body" xml:space="preserve">
+    <value>Hello {RecipientName},
+
+your booking is paid and confirmed.
+
+{Details}</value>
+  </data>
+  <data name="Email_BookingConfirmed_Action" xml:space="preserve">
+    <value>Show booking</value>
+  </data>
+  <data name="Email_BookingConfirmed_ActedBy" xml:space="preserve">
+    <value>Payment recorded by</value>
+  </data>
+  <data name="EmailType_BookingConfirmed" xml:space="preserve">
+    <value>Booking paid</value>
+  </data>
+  <data name="EmailType_BookingConfirmed_Description" xml:space="preserve">
+    <value>Sent when a booking awaiting payment is paid and becomes confirmed.</value>
+  </data>
+  <data name="Email_BookingPaymentExpired_Subject" xml:space="preserve">
+    <value>Booking cancelled, not paid in time: {Interval}</value>
+  </data>
+  <data name="Email_BookingPaymentExpired_Body" xml:space="preserve">
+    <value>Hello {RecipientName},
+
+your booking was cancelled because it was not paid by the deadline. Payments from your wallet were refunded.
+
+{Details}</value>
+  </data>
+  <data name="Email_BookingPaymentExpired_Action" xml:space="preserve">
+    <value>Show booking</value>
+  </data>
+  <data name="EmailType_BookingPaymentExpired" xml:space="preserve">
+    <value>Booking not paid in time</value>
+  </data>
+  <data name="EmailType_BookingPaymentExpired_Description" xml:space="preserve">
+    <value>Sent when a booking is cancelled because it was not paid by its deadline.</value>
+  </data>
+  <data name="Email_EventRegistrationConfirmed_Subject" xml:space="preserve">
+    <value>Registration confirmed: {EventName}</value>
+  </data>
+  <data name="Email_EventRegistrationConfirmed_Body" xml:space="preserve">
+    <value>Hello {RecipientName},
+
+your registration is paid and confirmed.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventRegistrationConfirmed_Action" xml:space="preserve">
+    <value>Show event</value>
+  </data>
+  <data name="EmailType_EventRegistrationConfirmed" xml:space="preserve">
+    <value>Registration paid</value>
+  </data>
+  <data name="EmailType_EventRegistrationConfirmed_Description" xml:space="preserve">
+    <value>Sent to a participant when a registration awaiting payment is paid and becomes confirmed.</value>
+  </data>
+  <data name="Email_EventRegistrationPaymentExpired_Subject" xml:space="preserve">
+    <value>Registration cancelled, not paid in time: {EventName}</value>
+  </data>
+  <data name="Email_EventRegistrationPaymentExpired_Body" xml:space="preserve">
+    <value>Hello {RecipientName},
+
+your registration was cancelled because the fee was not paid by the deadline. Payments from your wallet were refunded.
+
+{Details}</value>
+  </data>
+  <data name="Email_EventRegistrationPaymentExpired_Action" xml:space="preserve">
+    <value>Show event</value>
+  </data>
+  <data name="EmailType_EventRegistrationPaymentExpired" xml:space="preserve">
+    <value>Registration not paid in time</value>
+  </data>
+  <data name="EmailType_EventRegistrationPaymentExpired_Description" xml:space="preserve">
+    <value>Sent to a participant whose registration is cancelled because the fee was not paid by its deadline.</value>
+  </data>
+  <data name="Event_Bookings_Confirmed" xml:space="preserve">
+    <value>The booking of {Subject} for {UserName} ({Interval}) was paid and confirmed.</value>
+  </data>
+  <data name="Event_Bookings_PaymentExpired" xml:space="preserve">
+    <value>The booking of {Subject} for {UserName} ({Interval}) was cancelled because it was not paid in time.</value>
+  </data>
+  <data name="Event_Resources_RegistrationConfirmed" xml:space="preserve">
+    <value>The registration of {UserName} for the event {Subject} ({Interval}) was paid and confirmed.</value>
+  </data>
+  <data name="Event_Resources_RegistrationPaymentExpired" xml:space="preserve">
+    <value>The registration of {UserName} for the event {Subject} ({Interval}) was cancelled because it was not paid in time.</value>
+  </data>
+  <data name="Booking_CancelledUnpaidInfo" xml:space="preserve">
+    <value>Cancelled automatically on {0}: not paid in time.</value>
   </data>
 </root>

@@ -212,6 +212,24 @@ public sealed class BackupFormatTests
     }
 
     [Fact]
+    public void Bookings_and_registrations_of_version_21_are_confirmed_when_saved()
+    {
+        var upgrade = new PaymentConfirmationUpgrade();
+        string? Confirmed(BackupRecord record) => Assert.Single(upgrade.Upgrade(record)).Row["ConfirmedAt"]?.GetValue<string>();
+
+        Assert.Equal("2030-01-14T08:00:00Z", Confirmed(new BackupRecord("Bookings", new JsonObject { ["CreatedAt"] = "2030-01-14T08:00:00Z" })));
+        Assert.Equal("2030-01-14T09:00:00Z",
+            Confirmed(new BackupRecord("EventRegistrations", new JsonObject { ["Status"] = "Registered", ["RegisteredAt"] = "2030-01-14T09:00:00Z" })));
+        Assert.Equal("2030-01-14T09:00:00Z",
+            Confirmed(new BackupRecord("EventRegistrations", new JsonObject { ["Status"] = "Cancelled", ["RegisteredAt"] = "2030-01-14T09:00:00Z" })));
+        Assert.Null(Confirmed(new BackupRecord("EventRegistrations", new JsonObject { ["Status"] = "Waiting", ["RegisteredAt"] = "2030-01-14T09:00:00Z" })));
+        Assert.Null(Confirmed(new BackupRecord("EventRegistrations", new JsonObject { ["Status"] = "WaitingEnded", ["RegisteredAt"] = "2030-01-14T09:00:00Z" })));
+
+        var other = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });
+        Assert.Same(other, Assert.Single(upgrade.Upgrade(other)));
+    }
+
+    [Fact]
     public void Records_of_version_1_are_unchanged_in_version_2()
     {
         var record = new BackupRecord("Resources", new JsonObject { ["Id"] = 1 });

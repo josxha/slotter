@@ -53,12 +53,12 @@ public interface IBackupUpgrade
 public static class BackupFormat
 {
     /// <summary>Format of the files this version writes. Raise it, and add an <see cref="IBackupUpgrade"/>, when exported columns change.</summary>
-    public const int CurrentVersion = 21;
+    public const int CurrentVersion = 22;
 
     public const string ManifestEntry = "manifest.json";
 
     /// <summary>Upgrade steps, one per older version; new instances on each access, as a step may keep state while one backup is read.</summary>
-    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade(), new AddEventMinimumParticipantsUpgrade(), new AddBookingHorizonUpgrade(), new AddWikiUpgrade(), new ResourceSetsUpgrade(), new AddWalletsUpgrade(), new AddProjectsUpgrade(), new WaitingListNoticesUpgrade()];
+    public static IReadOnlyList<IBackupUpgrade> Upgrades => [new AddEmailTemplatesUpgrade(), new BackupUpgradeV2(), new AddLegalConfirmationsUpgrade(), new AddOptionValuePositionUpgrade(), new AddEventTemplatesUpgrade(), new AddCalendarFeedTokenUpgrade(), new AddPreferredCultureUpgrade(), new AddContentTranslationsUpgrade(), new SharedBookingFieldsUpgrade(), new RemoveEventTemplateResponsibleUpgrade(), new AddResourceGroupDefaultsUpgrade(), new InternalNamesUpgrade(), new AddBudgetsUpgrade(), new AddEventMinimumParticipantsUpgrade(), new AddBookingHorizonUpgrade(), new AddWikiUpgrade(), new ResourceSetsUpgrade(), new AddWalletsUpgrade(), new AddProjectsUpgrade(), new WaitingListNoticesUpgrade(), new PaymentConfirmationUpgrade()];
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -546,6 +546,31 @@ public sealed class WaitingListNoticesUpgrade : IBackupUpgrade
         row["Answers"] = row["Answers"] is JsonArray ? new JsonArray() : "[]";
         row["BudgetId"] = null;
         row["BudgetPurpose"] = null;
+        return [record with { Row = row }];
+    }
+}
+
+/// <summary>
+/// Version 21 → 22: bookings and registrations got a confirmation time and a payment deadline. Older bookings and registrations were valid
+/// when saved, so they restore as confirmed then, without deadline.
+/// </summary>
+public sealed class PaymentConfirmationUpgrade : IBackupUpgrade
+{
+    public int FromVersion => 21;
+
+    public IEnumerable<BackupRecord> Upgrade(BackupRecord record)
+    {
+        if (record.Table is not ("Bookings" or "EventRegistrations"))
+        {
+            return [record];
+        }
+
+        var row = record.Row.DeepClone().AsObject();
+        row["ConfirmedAt"] = record.Table == "Bookings" ? row["CreatedAt"]?.DeepClone()
+            : row["Status"]?.ToString() is nameof(Events.EventRegistrationStatus.Registered) or nameof(Events.EventRegistrationStatus.Cancelled)
+                ? row["RegisteredAt"]?.DeepClone()
+                : null;
+        row["PaymentDueAt"] = null;
         return [record with { Row = row }];
     }
 }

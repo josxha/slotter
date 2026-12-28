@@ -69,7 +69,8 @@ public sealed class AccountLanguageSteps(SlotterDriver driver, ScenarioContext s
     {
         await UserAsync(actor);
         await UserAsync(forUser);
-        var laser = await driver.CreateResourceAsync("Laser cutter");
+        // Free, so the booking is confirmed when saved and gets reminders (payment-confirmation).
+        var laser = await driver.CreateResourceAsync("Laser cutter", configure: r => r.Price = 0m);
         var request = new BookingRequest(driver.User(forUser).Id, driver.Day(1, 13), driver.Day(1, 14), laser, []);
         await InUiAsync(async () =>
         {

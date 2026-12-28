@@ -1,9 +1,14 @@
 @using Slotter.Payments
 @inject IOptions<AppOptions> App
+@inject LocalClock Clock
 
 @* Payments of a booking or registration (spec booking-ui, "Payment status on booking pages"): status with the open amount, then each
    payment with source and amount, and what went back to the wallet. *@
 <span data-testid="payment-status">@StatusText</span>
+@if (DueAt is { } due && State.Status == PaymentStatus.NotPaid)
+{
+    <div data-testid="payment-due">@L["Payment_AwaitingShort", BookingFormat.DayTime(Clock.ToLocal(due))]</div>
+}
 @if (State.Wallet > 0)
 {
     <div data-testid="payment-wallet">@L["Payment_FromWallet", Money(State.Wallet)]</div>
@@ -27,6 +32,9 @@
     [Parameter] public string? Details { get; set; }
 
     [Parameter] public decimal Refunded { get; set; }
+
+    /// <summary>Payment deadline (UTC) of an item awaiting payment.</summary>
+    [Parameter] public DateTime? DueAt { get; set; }
 
     private string StatusText =>
         State.Status == PaymentStatus.NotPaid && State.Open > 0

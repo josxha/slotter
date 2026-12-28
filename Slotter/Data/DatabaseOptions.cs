@@ -17,10 +17,10 @@ public static class DatabaseOptions
     /// query loads the group with its access roles and role schedules (auto-included), which in one joined query multiplies the rows.
     /// </summary>
     public static DbContextOptionsBuilder UseSlotterDatabase(this DbContextOptionsBuilder options, string connectionString) =>
-        options.UseNpgsql(connectionString, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)).AddInterceptors(WriteLock.Interceptor, Slotter.Wallets.WalletRefundInterceptor.Instance);
+        options.UseNpgsql(connectionString, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)).AddInterceptors(WriteLock.Interceptor, Slotter.Wallets.WalletRefundInterceptor.Instance, Slotter.Payments.PaymentConfirmationInterceptor.Instance);
 
     /// <inheritdoc cref="UseSlotterDatabase(DbContextOptionsBuilder, string)"/>
     public static DbContextOptionsBuilder<TContext> UseSlotterDatabase<TContext>(this DbContextOptionsBuilder<TContext> options, string connectionString)
         where TContext : DbContext =>
-        options.UseNpgsql(connectionString, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)).AddInterceptors(WriteLock.Interceptor, Slotter.Wallets.WalletRefundInterceptor.Instance);
+        options.UseNpgsql(connectionString, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)).AddInterceptors(WriteLock.Interceptor, Slotter.Wallets.WalletRefundInterceptor.Instance, Slotter.Payments.PaymentConfirmationInterceptor.Instance);
 }

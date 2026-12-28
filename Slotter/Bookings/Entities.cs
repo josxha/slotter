@@ -90,7 +90,19 @@ public class Booking
     /// <summary>Purpose of the charge; set with <see cref="BudgetId"/>.</summary>
     public string? BudgetPurpose { get; set; }
 
+    /// <summary>UTC time the booking became valid (see <see cref="Payments.PaymentConfirmation"/>); null while it awaits payment.</summary>
+    public DateTime? ConfirmedAt { get; set; }
+
+    /// <summary>UTC payment deadline; set when the booking was saved awaiting payment, kept after confirmation.</summary>
+    public DateTime? PaymentDueAt { get; set; }
+
     public bool IsCancelled => CancelledAt is not null;
+
+    /// <summary>Saved with an open amount and not paid yet; holds its instance until <see cref="PaymentDueAt"/>.</summary>
+    public bool IsAwaitingPayment => Payments.PaymentConfirmation.IsAwaiting(CancelledAt, ConfirmedAt, PaymentDueAt);
+
+    /// <summary>Cancelled by the system because it was not paid by <see cref="PaymentDueAt"/>.</summary>
+    public bool ExpiredUnpaid => Payments.PaymentConfirmation.Expired(CancelledAt, CancelledById, ConfirmedAt, PaymentDueAt);
 
     public decimal Total => BookingPrice.For(PricePerHour, PricePerDay, Start, End);
 }

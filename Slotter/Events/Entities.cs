@@ -231,6 +231,20 @@ public class EventRegistration
 
     /// <summary>Purpose of the charge; set with <see cref="BudgetId"/>.</summary>
     public string? BudgetPurpose { get; set; }
+
+    /// <summary>UTC time the registration became valid (see <see cref="Payments.PaymentConfirmation"/>); null while it awaits payment.</summary>
+    public DateTime? ConfirmedAt { get; set; }
+
+    /// <summary>UTC payment deadline; set when the registration was saved awaiting payment, kept after confirmation.</summary>
+    public DateTime? PaymentDueAt { get; set; }
+
+    /// <summary>Registered with an open fee and not paid yet; holds its place until <see cref="PaymentDueAt"/>.</summary>
+    public bool IsAwaitingPayment =>
+        Status == EventRegistrationStatus.Registered && Payments.PaymentConfirmation.IsAwaiting(CancelledAt, ConfirmedAt, PaymentDueAt);
+
+    /// <summary>Cancelled by the system because it was not paid by <see cref="PaymentDueAt"/>.</summary>
+    public bool ExpiredUnpaid =>
+        Status == EventRegistrationStatus.Cancelled && Payments.PaymentConfirmation.Expired(CancelledAt, CancelledById, ConfirmedAt, PaymentDueAt);
 }
 
 /// <summary>An answer: <see cref="Value"/> is the text, <c>true</c>/<c>false</c> or the choice.</summary>

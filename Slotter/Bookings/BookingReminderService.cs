@@ -10,7 +10,7 @@ namespace Slotter.Bookings;
 /// <summary>
 /// Sends due booking reminders every minute. A reminder is due when the lead time before the start is reached, the booking
 /// was scheduled before that moment, and no reminder was sent for the current start. Polling for "not yet sent" also sends
-/// reminders that fell into a downtime. Sends nothing while <see cref="BookingsOptions.ReminderLeadMinutes"/> is 0; the value is read
+/// reminders that fell into a downtime. Bookings and registrations awaiting payment get theirs once confirmed. Sends nothing while <see cref="BookingsOptions.ReminderLeadMinutes"/> is 0; the value is read
 /// on every tick.
 /// </summary>
 public sealed class BookingReminderService(
@@ -68,7 +68,7 @@ public sealed class BookingReminderService(
             .Include(b => b.Attributes).Include(b => b.FieldValues)
             .AsSplitQuery()
             .Where(b => b.SendReminder && b.CancelledAt == null && b.ReminderSentAt == null && b.UserId != null
-                        && b.Start > now && b.Start <= horizon)
+                        && b.Start > now && b.Start <= horizon && (b.ConfirmedAt != null || b.PaymentDueAt == null))
             .ToListAsync(ct);
         var due = candidates.Where(b => b.ScheduledAt < b.Start.AddMinutes(-lead)).OrderBy(b => b.Start).ToList();
         var handled = 0;
@@ -108,7 +108,7 @@ public sealed class BookingReminderService(
         var candidates = await db.EventRegistrations.AsNoTracking()
             .Include(r => r.Event)
             .Where(r => r.SendReminder && r.Status == Events.EventRegistrationStatus.Registered && r.ReminderSentAt == null
-                        && r.Event!.Status == Events.EventStatus.Scheduled && r.Event.Start > now && r.Event.Start <= horizon)
+                        && (r.ConfirmedAt != null || r.PaymentDueAt == null) && r.Event!.Status == Events.EventStatus.Scheduled && r.Event.Start > now && r.Event.Start <= horizon)
             .ToListAsync(ct);
         var due = candidates.Where(r => r.ScheduledAt < r.Event!.Start.AddMinutes(-lead)).OrderBy(r => r.Event!.Start).ToList();
         var handled = 0;

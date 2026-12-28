@@ -35,7 +35,8 @@ public sealed class EmailTemplatesSteps(SlotterDriver driver, ServiceSteps servi
             await driver.CreateUserAsync(userName, [Permissions.BookResources], act: false);
         }
 
-        await driver.CreateResourceAsync(resource);
+        // Free, so the booking is confirmed when saved and gets reminders (payment-confirmation).
+        await driver.CreateResourceAsync(resource, configure: r => r.Price = 0m);
         var previous = CultureInfo.CurrentUICulture;
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
         try

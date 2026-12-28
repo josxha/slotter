@@ -49,11 +49,13 @@ Staff with "Book for others" can change their own bookings and, with "View booki
 
 ## Payment status
 
-Slotter does not collect payments. For bookings with a price, staff with "Book for others" mark them as paid or not paid, e.g. after payment at the desk. The status shows in the lists and the history. Bookings charged to a [budget](budgets.md) count as paid via the budget.
+Slotter does not collect payments. For bookings with a price, staff with "Book for others" mark them as paid or not paid. The status shows in the lists and the history. Bookings charged to a [budget](budgets.md) count as paid via the budget.
+
+A booking with a price is valid only once it is paid. Until then it **awaits payment**: it holds the resource, and the booking page shows the deadline, the open amount and how to pay. Bookings paid in full when saved, by a budget or the [wallet](wallets.md), and free bookings are confirmed at once. A booking that is not paid by the deadline is cancelled automatically with the reason "not paid in time" and the resource is free again. The deadline is set by the operator ([Configuration](../get-started/configuration.md#payments)), but never later than the start. **All bookings** can be filtered by "awaiting payment".
 
 ## Emails
 
-The user the booking is for receives emails on booking, change and cancellation, and an optional reminder before the start. When to send the reminder is set by the operator ([Configuration](../get-started/configuration.md#bookings)).
+The user the booking is for receives emails on booking, change and cancellation, when an awaited payment arrives or the booking expires unpaid, and an optional reminder before the start of a confirmed booking. When to send the reminder is set by the operator ([Configuration](../get-started/configuration.md#bookings)).
 
 ## Bookings of events
 
@@ -61,4 +63,4 @@ The user the booking is for receives emails on booking, change and cancellation,
 
 ## Rules
 
-[Bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-ui/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md).
+[Bookings spec](https://github.com/josxha/slotter/blob/main/openspec/specs/bookings/spec.md), [booking UI spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-ui/spec.md), [booking attributes spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-attributes/spec.md), [booking emails spec](https://github.com/josxha/slotter/blob/main/openspec/specs/booking-emails/spec.md), [payment confirmation spec](https://github.com/josxha/slotter/blob/main/openspec/changes/require-payment-to-confirm/specs/payment-confirmation/spec.md).
