@@ -356,6 +356,22 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     [Given(@"^""([^""]+)"" with price (\d+\.\d\d) per day$")]
     public Task WithDayPrice(string resource, decimal price) => DayPriceResourceAsync(resource, price);
 
+    [Given(@"^""([^""]+)"" with price (\d+\.\d\d) per week$")]
+    public Task WithWeekPrice(string resource, decimal price) =>
+        ResourceAsync(resource, r => (r.Price, r.PriceUnit, r.EndRule) = (price, PriceUnit.Week, EndRule.EndMayExceed));
+
+    [When(@"^""(\w+)"" books it for (\d+) days$")]
+    public async Task BooksForDays(string userName, int days) =>
+        await BookAsync(userName, _resource!, service.At("13:00"), service.At("13:00", days));
+
+    [Then(@"^the booking shows (\d+\.\d\d) per week and (\d+\.\d\d) in total$")]
+    public async Task ShowsWeekPrice(decimal perWeek, decimal total)
+    {
+        Saved();
+        var booking = (await DetailsAsync(_booking!.Value)).Booking;
+        Assert.Equal((perWeek, total), (booking.PricePerWeek, booking.Total));
+    }
+
     [Given(@"^""([^""]+)"" with price (\d+\.\d\d) per day and ""(\w+)"" (\d+\.\d\d) per hour \(adds\)$")]
     public Task WithDayPriceAndValue(string resource, decimal price, string value, decimal valuePrice) =>
         DayPriceResourceAsync(resource, price, [new ResourceOptionValue { Name = value, Price = valuePrice, PriceUnit = PriceUnit.Hour }]);
@@ -705,7 +721,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
     private async Task<BookingResult> ChangeAsync(string actor, int id, Func<Booking, BookingRequest, BookingRequest> change, (DateTime? Value, bool Set) changedAt = default)
     {
         var booking = (await FindAsync(id))!;
-        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId,
+        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId!.Value,
             booking.Values.Where(v => v.ValueId is not null).Select(v => v.ValueId!.Value).ToList(), booking.Note);
         var at = changedAt.Set ? changedAt.Value : booking.ChangedAt;
         return _change = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(driver.Principal(actor), id, at, change(booking, request)));
@@ -802,7 +818,7 @@ public sealed class BookingsSteps(SlotterDriver driver, ServiceSteps service, Sc
         // The test clock stands still; time passes between opening and saving.
         driver.Server.SetLocal(driver.Day(0, 9).AddMinutes(1));
         var booking = (await FindAsync(_booking!.Value))!;
-        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId, [], "by admin");
+        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End, booking.ResourceId!.Value, [], "by admin");
         var first = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(admin, booking.Id, _opened, request));
         Assert.True(first.Succeeded);
         await ChangeAsync(staff, _booking.Value, (_, r) => r with { Note = "by staff" }, (_opened, true));

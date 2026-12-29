@@ -1,0 +1,106 @@
+@page "/loans/new"
+@attribute [Authorize(Policy = Permissions.BookForOthers)]
+@inject BookingService Service
+@inject NavigationManager Navigation
+@inject LocalClock Clock
+
+@* New loan without a resource (spec lending-ui, "New loan without a resource"). *@
+<AppPageTitle Title="@L["Loans_New"]"/>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Href="loans" Icon="@Icons.Material.Filled.ArrowBack" aria-label="@L["Book_Back"]"/>
+    <MudText Typo="Typo.h4" Class="break-words">@L["Loans_New"]</MudText>
+</MudStack>
+<StatusArea/>
+
+<MudPaper Class="pa-4" Outlined="true">
+    <MudStack Spacing="3">
+        <MudAutocomplete T="BookingPerson" @bind-Value="user" Label="@L["Booking_For"]" SearchFunc="SearchUsersAsync" ToStringFunc="BookingPerson.Describe"
+                         MinCharacters="Slotter.Data.UserSearch.MinLength" DebounceInterval="300" Adornment="Adornment.None" Placeholder="@L["UserSearch_Placeholder"]"
+                         Required="true" data-testid="loan-user" Error="@(userError is not null)" ErrorText="@userError"/>
+        <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+            <MudDatePicker @bind-Date="startDate" Label="@L["Blocked_StartDate"]" Editable="true" Style="max-width: 180px"/>
+            <MudTimePicker @bind-Time="startTime" Label="@L["Blocked_StartTime"]" AmPm="false" Editable="true" Style="max-width: 140px"/>
+        </MudStack>
+        <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+            <MudDatePicker @bind-Date="endDate" Label="@L["Blocked_EndDate"]" Editable="true" Style="max-width: 180px"
+                           Error="@errors.ContainsKey(BookingFields.Interval)" ErrorText="@errors.GetValueOrDefault(BookingFields.Interval)"/>
+            <MudTimePicker @bind-Time="endTime" Label="@L["Blocked_EndTime"]" AmPm="false" Editable="true" Style="max-width: 140px"/>
+        </MudStack>
+        <MudTextField T="string" @bind-Value="devices" Label="@L["Booking_Field_Devices"]" HelperText="@L["Loan_DevicesHelp"]" Lines="3" AutoGrow="true"
+                      Required="true" Error="@errors.ContainsKey(BookingFields.Devices)" ErrorText="@errors.GetValueOrDefault(BookingFields.Devices)"
+                      data-testid="loan-devices"/>
+        <MudNumericField T="decimal?" @bind-Value="price" Label="@L["Booking_Field_Price"]" HelperText="@L["Loans_PriceHelp"]" Min="0"
+                         Converter="DecimalConverter.Money" Clearable="true" Style="max-width: 14rem" data-testid="loan-price"
+                         Error="@errors.ContainsKey(BookingFields.Price)" ErrorText="@errors.GetValueOrDefault(BookingFields.Price)"/>
+        <MudTextField T="string" @bind-Value="note" Label="@L["Booking_Field_Note"]" Lines="2" AutoGrow="true" MaxLength="Booking.NoteMaxLength"
+                      Error="@errors.ContainsKey(BookingFields.Note)" ErrorText="@errors.GetValueOrDefault(BookingFields.Note)"/>
+        <div>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving" data-testid="loan-save">@L["Common_Save"]</MudButton>
+        </div>
+    </MudStack>
+</MudPaper>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    [Inject] private StatusMessages Status { get; set; } = null!;
+
+    private BookingPerson? user;
+    private DateTime? startDate;
+    private TimeSpan? startTime;
+    private DateTime? endDate;
+    private TimeSpan? endTime;
+    private string? devices;
+    private decimal? price;
+    private string? note;
+    private string? userError;
+    private Dictionary<string, string> errors = [];
+    private bool saving;
+
+    protected override void OnInitialized()
+    {
+        var now = Clock.Now;
+        var start = now.Date.AddHours(now.Hour);
+        (startDate, startTime) = (start.Date, start.TimeOfDay);
+        var end = start.AddDays(7);
+        (endDate, endTime) = (end.Date, end.TimeOfDay);
+    }
+
+    private async Task<IEnumerable<BookingPerson>> SearchUsersAsync(string? term, CancellationToken ct) =>
+        await Service.SearchBookingUsersAsync((await AuthState).User, term, ct);
+
+    private async Task SaveAsync()
+    {
+        userError = user is null ? L["Loans_UserRequired"] : null;
+        if (user is null || startDate is null || startTime is null || endDate is null || endTime is null)
+        {
+            errors = startDate is null || startTime is null || endDate is null || endTime is null
+                ? new Dictionary<string, string> { [BookingFields.Interval] = L["Loans_IntervalRequired"] }
+                : [];
+            return;
+        }
+
+        saving = true;
+        try
+        {
+            var request = new LoanRequest(user.Id, startDate.Value.Date + startTime.Value, endDate.Value.Date + endTime.Value, LoanLines.Split(devices),
+                price, note);
+            var result = await Service.CreateLoanAsync((await AuthState).User, request);
+            if (result.Succeeded)
+            {
+                Navigation.NavigateTo($"bookings/{result.Id}");
+                return;
+            }
+
+            errors = result.Problems.Where(p => p.Field.Length > 0).GroupBy(p => p.Field)
+                .ToDictionary(g => g.Key, g => string.Join(" ", g.Select(p => BookingProblemText.Format(L, p))));
+            Status.Show(StatusMessages.PageArea,
+                result.Problems.Where(p => p.Field.Length == 0).Select(p => StatusMessage.Error(BookingProblemText.Format(L, p))));
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

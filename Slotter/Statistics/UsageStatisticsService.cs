@@ -207,10 +207,10 @@ public sealed class UsageStatisticsService(
         var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
         var rows = await db.Bookings.AsNoTracking()
             .AsSplitQuery()
-            .Where(b => b.CancelledAt == null && b.Start >= start && b.Start < end && resourceIds.Contains(b.ResourceId))
+            .Where(b => b.CancelledAt == null && b.Start >= start && b.Start < end && b.ResourceId != null && resourceIds.Contains(b.ResourceId.Value))
             .Select(b => new
             {
-                b.Id, b.ResourceId, b.Start, b.End, b.PricePerHour, b.PricePerDay, b.UserId,
+                b.Id, ResourceId = b.ResourceId!.Value, b.Start, b.End, b.PricePerHour, b.PricePerDay, b.PricePerWeek, b.ManualPrice, b.LateFee, b.UserId,
                 Values = b.Values.Select(v => new { v.ValueId, v.OptionName, v.ValueName, v.ValueNameTranslations }).ToList(),
                 Attributes = b.Attributes.Select(a => new { a.Key, a.Value, a.ValueLabel }).ToList(),
                 Fields = b.FieldValues.Where(f => f.FieldId != null).Select(f => new { f.FieldId, f.Value, f.GivenBy }).ToList(),
@@ -272,7 +272,7 @@ public sealed class UsageStatisticsService(
                 values[StatisticsDimension.KeyOf(DimensionKind.User, definition.Key)] = new BookingDimensionValue(value, value?.Trim());
             }
 
-            return new StatisticsBooking(r.Id, r.ResourceId, r.Start, r.End, BookingPrice.For(r.PricePerHour, r.PricePerDay, r.Start, r.End), values);
+            return new StatisticsBooking(r.Id, r.ResourceId, r.Start, r.End, BookingPrice.For(new PriceRates(r.PricePerHour, r.PricePerDay, r.PricePerWeek), r.Start, r.End) + (r.ManualPrice ?? 0m) + r.LateFee, values);
         }).ToList();
 
         return (null, new Data(from, to, resources, bookings, dimensions));

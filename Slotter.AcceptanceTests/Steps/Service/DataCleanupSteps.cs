@@ -71,14 +71,14 @@ public sealed class DataCleanupSteps(SlotterDriver driver, ServiceSteps service)
     private async Task SnapshotAsync()
     {
         await using var db = await driver.DbAsync();
-        _before = await db.Bookings.ToDictionaryAsync(b => b.Id, b => (b.ResourceId, b.UserId));
+        _before = await db.Bookings.ToDictionaryAsync(b => b.Id, b => (b.ResourceId ?? 0, b.UserId));
         _before[-1] = (await db.Users.CountAsync(), null);
     }
 
     private async Task ExpectUnchangedAsync()
     {
         await using var db = await driver.DbAsync();
-        Assert.Equal(_before.Where(b => b.Key >= 0).OrderBy(b => b.Key), (await db.Bookings.ToDictionaryAsync(b => b.Id, b => (b.ResourceId, b.UserId))).OrderBy(b => b.Key));
+        Assert.Equal(_before.Where(b => b.Key >= 0).OrderBy(b => b.Key), (await db.Bookings.ToDictionaryAsync(b => b.Id, b => (b.ResourceId ?? 0, b.UserId))).OrderBy(b => b.Key));
         Assert.Equal(_before[-1].Count, await db.Users.CountAsync());
     }
 

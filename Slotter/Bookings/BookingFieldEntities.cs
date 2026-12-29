@@ -8,6 +8,9 @@ public enum BookingFieldPhase
 
     /// <summary>After the end of the booking, as feedback on the state of the resource.</summary>
     Feedback,
+
+    /// <summary>When staff hand over a loan.</summary>
+    HandOver,
 }
 
 /// <summary>Who answers a feedback field.</summary>

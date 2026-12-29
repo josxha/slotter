@@ -35,7 +35,8 @@ public sealed record BookingRequest(
     IReadOnlyDictionary<string, string?>? Fields = null,
     int? BudgetId = null,
     string? BudgetPurpose = null,
-    bool UseWallet = false);
+    bool UseWallet = false,
+    IReadOnlyList<string>? Devices = null);
 
 /// <param name="Rates">Prices per hour and per day of the booking.</param>
 /// <param name="Price">Total of the interval.</param>
@@ -94,8 +95,18 @@ public sealed record BookingDetails(
 
     public bool CanCancel => CancelProblem is null;
 
+    /// <summary>Loan state and actions; null for a booking that is not a loan.</summary>
+    public LoanDetails? Loan { get; init; }
+
     public bool IsOwn(string userId) => Booking.UserId == userId;
 }
+
+/// <summary>
+/// A loan on its details page. <see cref="LateFee"/> is the late fee a return now would add; <see cref="HandOverFields"/> are the current
+/// hand-over fields of its resource. <see cref="MayPayManually"/>: the viewer may record a manual payment of an extension.
+/// </summary>
+public sealed record LoanDetails(LoanState State, BookingPerson? HandedOverBy, bool CanHandOver, bool CanExtend, bool CanSetDevices,
+    IReadOnlyList<BookingField> HandOverFields, decimal LateFee, bool MayPayManually);
 
 /// <param name="Payment">Null for bookings with total 0, which have no payment status.</param>
 /// <param name="PaidVia">Name of the budget the booking is charged to; null if not charged.</param>
@@ -104,6 +115,9 @@ public sealed record BookingSummary(int Id, DateTime Start, DateTime End, string
 {
     /// <summary>Open amount of a booking that is not paid.</summary>
     public decimal Open { get; init; }
+
+    /// <summary>State of a loan; null for a booking that is not a loan.</summary>
+    public LoanState? Loan { get; init; }
 }
 
 /// <summary>Current payment status of a booking; <see cref="At"/> and <see cref="By"/> are null while it was never set.</summary>
@@ -188,7 +202,7 @@ public sealed partial class BookingService(
 
             var rates = PriceCalculator.Rates(Resource, Values);
             return new BookingPriceLine(Resource.Id, Resource.LocalName(), rates,
-                end > start ? BookingPrice.For(rates.PerHour, rates.PerDay, start, end) : 0m);
+                end > start ? BookingPrice.For(rates, start, end) : 0m);
         }
     }
 
@@ -221,6 +235,11 @@ public sealed partial class BookingService(
 
         request = request with { UserId = booking!.UserId! };
         var plan = await PlanAsync(UserId(actor), request, booking.Start, ct);
+        if (plan.Resource is { } planned && planned.Lendable != booking.IsLoan)
+        {
+            plan.Problems.Add(new BookingProblem(BookingProblemCode.LoanResourceMismatch, planned.LocalName(), Field: BookingFields.Resource));
+        }
+
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, id, Unblocked(booking, request), ct));
         var line = plan.Line(request.Start, request.End);
@@ -247,6 +266,7 @@ public sealed partial class BookingService(
             ResourceNameTranslations = Localized.NameSnapshot(plan.Resource),
             PricePerHour = rates.PerHour,
             PricePerDay = rates.PerDay,
+            PricePerWeek = rates.PerWeek,
             UserId = request.UserId,
             BookedById = actorId,
             Start = request.Start,
@@ -262,6 +282,8 @@ public sealed partial class BookingService(
             FieldValues = BookingFieldRules.Resolve(plan.Fields, request.Fields, BookingFieldGiver.User, actorId),
             BudgetId = request.BudgetId,
             BudgetPurpose = request.BudgetId is null ? null : BudgetRules.CleanPurpose(request.BudgetPurpose),
+            IsLoan = plan.Resource.Lendable,
+            Devices = plan.Resource.Lendable ? LoanRules.CleanDevices(request.Devices) : [],
         };
 
         WalletMove? walletMove;
@@ -329,6 +351,11 @@ public sealed partial class BookingService(
 
         request = request with { UserId = current!.UserId! };
         var plan = await PlanAsync(actorId, request, current.Start, ct);
+        if (plan.Resource is { } planned && planned.Lendable != current.IsLoan)
+        {
+            plan.Problems.Add(new BookingProblem(BookingProblemCode.LoanResourceMismatch, planned.LocalName(), Field: BookingFields.Resource));
+        }
+
         if (plan.Problems.Count > 0)
         {
             return new BookingResult(plan.Problems);
@@ -436,7 +463,8 @@ public sealed partial class BookingService(
 
             booking = loaded;
             var deadline = await DeadlineAsync(db, booking, ct);
-            if (BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadline, clock.Now) is { } problem)
+            if ((BookingPolicy.LoanCancelProblem(booking.IsLoan, booking.HandedOverAt is not null) ?? BookingPolicy.CancelProblem(who, booking.UserId,
+                    booking.Start, booking.End, booking.IsCancelled, deadline, clock.Now)) is { } problem)
             {
                 return BookingResult.Fail(problem);
             }
@@ -565,7 +593,7 @@ public sealed partial class BookingService(
         var active = new List<Booking>();
         foreach (var booking in existing)
         {
-            var resourceId = booking.ResourceId;
+            var resourceId = booking.ResourceId!.Value;
             if (active.Count(b => b.ResourceId == resourceId) >= counts.GetValueOrDefault(resourceId))
             {
                 booking.CancelledAt = clock.UtcNow;
@@ -636,15 +664,15 @@ public sealed partial class BookingService(
     /// </summary>
     private async Task ChargeEventBookingsAsync(ApplicationDbContext db, List<Booking> active, int? budgetId, string actorId, CancellationToken ct)
     {
-        var resourceIds = active.Select(b => b.ResourceId).Distinct().ToList();
+        var resourceIds = active.Select(b => b.ResourceId!.Value).Distinct().ToList();
         var rates = budgetId is null
             ? new Dictionary<int, PriceRates>()
             : await db.Resources.AsNoTracking().Where(r => resourceIds.Contains(r.Id))
                 .ToDictionaryAsync(r => r.Id, r => PriceCalculator.Rates(r, []), ct);
         foreach (var booking in active)
         {
-            var rate = rates.GetValueOrDefault(booking.ResourceId);
-            (booking.PricePerHour, booking.PricePerDay) = budgetId is null ? (0m, 0m) : (rate.PerHour, rate.PerDay);
+            var rate = rates.GetValueOrDefault(booking.ResourceId!.Value);
+            (booking.PricePerHour, booking.PricePerDay, booking.PricePerWeek) = budgetId is null ? (0m, 0m, 0m) : (rate.PerHour, rate.PerDay, rate.PerWeek);
             if (booking.BudgetId == budgetId && (budgetId is null || booking.Total > 0))
             {
                 continue;
@@ -789,10 +817,12 @@ public sealed partial class BookingService(
             people.GetValueOrDefault(booking.ChangedById ?? ""),
             booking.EventId is not null
                 ? new BookingProblem(BookingProblemCode.BelongsToEvent)
-                : BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadline, now),
+                : BookingPolicy.LoanCancelProblem(booking.IsLoan, booking.HandedOverAt is not null)
+                  ?? BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadline, now),
             booking.EventId is null && BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, now) is null
-                && booking.UserId is not null,
-            booking.EventId is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadline) : null,
+                && booking.UserId is not null
+                && BookingPolicy.LoanChangeProblem(booking.IsLoan, booking.ResourceId is not null, booking.HandedOverAt is not null, booking.IsCompleted) is null,
+            booking.EventId is null && booking.HandedOverAt is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadline) : null,
             history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields,
                 automatic && c.ActorId is null && c.Kind == BookingChangeKind.Cancelled)).ToList(),
             link,
@@ -810,7 +840,23 @@ public sealed partial class BookingService(
                                && (booking.UserId == who.UserId || who.IsStaff),
             CanRefundToWallet = booking.IsCancelled && state.Manual > 0 && booking.BudgetId is null && booking.UserId is not null
                                 && await MayManageWalletsAsync(who.UserId, ct),
+            Loan = booking.IsLoan ? await LoanDetailsAsync(db, who, booking, now, ct) : null,
         };
+    }
+
+    private async Task<LoanDetails> LoanDetailsAsync(ApplicationDbContext db, BookingActor who, Booking booking, DateTime now, CancellationToken ct)
+    {
+        var handedOverBy = booking.HandedOverById is { } byId ? (await PeopleAsync(db, [byId], ct)).GetValueOrDefault(byId) : null;
+        var mayExtend = booking.UserId is not null && (who.IsStaff || booking.ResourceId is not null && booking.UserId == who.UserId);
+        return new LoanDetails(
+            booking.LoanStateAt(now)!.Value,
+            handedOverBy,
+            who.MayComplete && LoanRules.HandOverProblem(booking, now) is null,
+            mayExtend && LoanRules.ExtendProblem(booking, booking.End.AddMinutes(1), now) is null,
+            who.MayComplete && !booking.IsCancelled && !booking.IsCompleted,
+            await GetHandOverFieldsAsync(booking, ct),
+            booking is { HandedOverAt: not null, IsCompleted: false } ? await LateFeeAsync(booking, now, ct) : 0m,
+            who.IsStaff);
     }
 
     /// <summary>Bookings for <paramref name="actor"/> that have not ended, by start.</summary>
@@ -823,7 +869,9 @@ public sealed partial class BookingService(
         var me = UserId(actor);
         var now = clock.Now;
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var query = db.Bookings.AsNoTracking().Where(b => b.UserId == me && b.End > now);
+        // Lent loans stay listed after their end until they are returned.
+        var query = db.Bookings.AsNoTracking().Where(b => b.UserId == me
+            && (b.End > now || (b.IsLoan && b.HandedOverAt != null && b.CompletedAt == null && b.CancelledAt == null)));
         if (until is { } end)
         {
             query = query.Where(b => b.Start < end);
@@ -922,7 +970,7 @@ public sealed partial class BookingService(
         return new BookingPage(items, total);
     }
 
-    private static async Task<List<BookingSummary>> SummariesAsync(ApplicationDbContext db, IQueryable<Booking> query, CancellationToken ct)
+    private async Task<List<BookingSummary>> SummariesAsync(ApplicationDbContext db, IQueryable<Booking> query, CancellationToken ct)
     {
         var bookings = await query.ToListAsync(ct);
         var people = await PeopleAsync(db, bookings.SelectMany(b => new[] { b.UserId, b.BookedById }), ct);
@@ -938,6 +986,7 @@ public sealed partial class BookingService(
                 b.Total > 0 && b.BudgetId is { } budgetId ? budgets.GetValueOrDefault(budgetId) : null)
             {
                 Open = b.Total > 0 ? PaymentRules.State(b.Total, payments.GetValueOrDefault(b.Id)).Open : 0m,
+                Loan = b.LoanStateAt(clock.Now),
             })
             .ToList();
     }
@@ -1135,7 +1184,9 @@ public sealed partial class BookingService(
         var margin = Math.Max(resource.BufferBeforeMinutes, resource.BufferAfterMinutes);
         var (from, to) = (rangeStart.AddMinutes(-margin), rangeEnd.AddMinutes(margin));
         var booked = await db.Bookings
-            .Where(b => b.ResourceId == id && b.CancelledAt == null && b.Start < to && from < b.End)
+            .Where(b => b.ResourceId == id && b.CancelledAt == null)
+            .Occupied()
+            .Where(b => b.Start < to && from < b.End)
             .Select(b => new BookedInterval(b.Start, b.End))
             .ToListAsync(ct);
         booked.AddRange(BlockedTimeQueries.Intervals(
@@ -1159,7 +1210,8 @@ public sealed partial class BookingService(
             return (null, new(BookingProblemCode.BelongsToEvent));
         }
 
-        if (BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, clock.Now) is { } problem)
+        if ((BookingPolicy.LoanChangeProblem(booking.IsLoan, booking.ResourceId is not null, booking.HandedOverAt is not null, booking.IsCompleted)
+                ?? BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, clock.Now)) is { } problem)
         {
             return (null, problem);
         }
@@ -1229,6 +1281,7 @@ public sealed partial class BookingService(
 
         var fields = BookingFieldRules.For(resource, BookingFieldPhase.Booking);
         problems.AddRange(BookingFieldRules.Check(fields, request.Fields));
+        problems.AddRange(LoanRules.CheckDevices(LoanRules.CleanDevices(request.Devices), required: false));
         var ignoresBuffers = (resource.BufferBeforeMinutes > 0 || resource.BufferAfterMinutes > 0)
             && (actor ?? await resources.GetPartyAsync(actorId, ct)).IgnoresBuffers;
         return new Plan(resource, BookingRules.SelectedValues(resource, request.ValueIds), problems, warnings, ignoresBuffers, fields);
@@ -1258,7 +1311,9 @@ public sealed partial class BookingService(
         var margin = Math.Max(resource.BufferBeforeMinutes, resource.BufferAfterMinutes);
         var (from, to) = (start.AddMinutes(-margin), end.AddMinutes(margin));
         var existing = await db.Bookings
-            .Where(b => b.ResourceId == resource.Id && b.CancelledAt == null && b.Id != excludeId && b.Start < to && from < b.End)
+            .Where(b => b.ResourceId == resource.Id && b.CancelledAt == null && b.Id != excludeId)
+            .Occupied()
+            .Where(b => b.Start < to && from < b.End)
             .Select(b => new BookedInterval(b.Start, b.End) { EventId = b.EventId })
             .ToListAsync(ct);
         var blocked = unblocked
@@ -1338,11 +1393,15 @@ public sealed partial class BookingService(
         booking.ResourceId = plan.Resource!.Id;
         booking.ResourceName = plan.Resource.Name;
         booking.ResourceNameTranslations = Localized.NameSnapshot(plan.Resource);
-        (booking.PricePerHour, booking.PricePerDay) = PriceCalculator.Rates(plan.Resource, plan.Values);
+        (booking.PricePerHour, booking.PricePerDay, booking.PricePerWeek) = PriceCalculator.Rates(plan.Resource, plan.Values);
         booking.Values.Clear();
         booking.Values.AddRange(Values(plan));
 
         booking.Note = BookingAttributeRules.Clean(request.Note);
+        if (booking.IsLoan && request.Devices is not null)
+        {
+            booking.Devices = LoanRules.CleanDevices(request.Devices);
+        }
 
         var attributes = BookingAttributeRules.Resolve(Attributes, request.Attributes ?? new Dictionary<string, string?>(),
             CultureInfo.GetCultureInfo(booking.Culture));

@@ -1,3 +1,4 @@
+using Slotter.Bookables;
 using Microsoft.EntityFrameworkCore;
 using Slotter.Bookings;
 using Slotter.Data;
@@ -29,7 +30,7 @@ public static class BudgetCharges
         var bookings = await db.Bookings.AsNoTracking()
             .Where(b => b.BudgetId != null && ids.Contains(b.BudgetId.Value) && b.CancelledAt == null && b.Id != excludeBookingId
                         && (excludeEventId == null || b.EventId != excludeEventId))
-            .Select(b => new { BudgetId = b.BudgetId!.Value, b.PricePerHour, b.PricePerDay, b.Start, b.End })
+            .Select(b => new { BudgetId = b.BudgetId!.Value, b.PricePerHour, b.PricePerDay, b.PricePerWeek, b.ManualPrice, b.LateFee, b.Start, b.End })
             .ToListAsync(ct);
         var registrations = await db.EventRegistrations.AsNoTracking()
             .Where(r => r.BudgetId != null && ids.Contains(r.BudgetId.Value) && r.Id != excludeRegistrationId
@@ -37,7 +38,7 @@ public static class BudgetCharges
             .Select(r => new { BudgetId = r.BudgetId!.Value, r.Fee })
             .ToListAsync(ct);
         var income = await IncomeAsync(db, ids, ct);
-        var used = bookings.GroupBy(b => b.BudgetId).ToDictionary(g => g.Key, g => g.Sum(b => BookingPrice.For(b.PricePerHour, b.PricePerDay, b.Start, b.End)));
+        var used = bookings.GroupBy(b => b.BudgetId).ToDictionary(g => g.Key, g => g.Sum(b => BookingPrice.For(new PriceRates(b.PricePerHour, b.PricePerDay, b.PricePerWeek), b.Start, b.End) + (b.ManualPrice ?? 0m) + b.LateFee));
         var fees = registrations.ToLookup(r => r.BudgetId, r => r.Fee ?? 0m);
         return amounts.ToDictionary(p => p.Key, p => new BudgetBalance(p.Value,
             used.GetValueOrDefault(p.Key) + fees[p.Key].Sum(),

@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Slotter.BlockedTimes;
+using Slotter.Bookables;
 using Slotter.Configuration;
 using Slotter.Data;
 using Slotter.Email;
@@ -25,8 +26,9 @@ public sealed class BookingEmailSender(
     /// <param name="booking">With items, values, attributes and field values.</param>
     /// <param name="actedBy">Display name of the user who booked, changed or cancelled, if not the recipient.</param>
     /// <param name="blockedTime">The blocked time that caused a cancellation, if any.</param>
+    /// <param name="lateFee">Late fee setting of the resource of an overdue loan, if any.</param>
     public async Task<bool> SendAsync(string type, Booking booking, ApplicationUser recipient, string? actedBy,
-        BlockedTimeCause? blockedTime = null, CancellationToken ct = default)
+        BlockedTimeCause? blockedTime = null, CancellationToken ct = default, Resource? lateFee = null)
     {
         if (!emailOptions.CurrentValue.Enabled || string.IsNullOrWhiteSpace(recipient.Email))
         {
@@ -41,7 +43,7 @@ public sealed class BookingEmailSender(
             {
                 ["RecipientName"] = to.DisplayName ?? recipient.UserName ?? recipient.Email,
                 ["Interval"] = BookingFormat.Interval(booking.Start, booking.End),
-                ["Details"] = Details(type, booking, actedBy, blockedTime),
+                ["Details"] = Details(type, booking, actedBy, blockedTime, lateFee),
             };
             var link = app.CurrentValue.Link($"bookings/{booking.Id.ToString(CultureInfo.InvariantCulture)}");
             message = renderer.Render(to, type, values, link);
@@ -51,7 +53,7 @@ public sealed class BookingEmailSender(
     }
 
     /// <summary>One line per field: interval, resource, total, note, attributes, acting user, blocked time.</summary>
-    private string Details(string type, Booking booking, string? actedBy, BlockedTimeCause? blockedTime)
+    private string Details(string type, Booking booking, string? actedBy, BlockedTimeCause? blockedTime, Resource? lateFee)
     {
         var lines = new List<string>
         {
@@ -62,6 +64,16 @@ public sealed class BookingEmailSender(
         if (!string.IsNullOrWhiteSpace(booking.Note))
         {
             lines.Add($"{localizer["Booking_Field_Note"]}: {booking.Note}");
+        }
+
+        if (booking.Devices.Count > 0)
+        {
+            lines.Add($"{localizer["Booking_Field_Devices"]}: {string.Join(", ", booking.Devices)}");
+        }
+
+        if (lateFee is not null)
+        {
+            lines.Add($"{localizer["Booking_Field_LateFeeSetting"]}: {PriceFormat.LateFee(lateFee.LateFeeKind, lateFee.LateFee, lateFee.LateFeeUnit, app.CurrentValue.Currency, localizer)}");
         }
 
         lines.AddRange(booking.Attributes.Select(a => $"{a.Label}: {BookingFormat.Attribute(a, localizer)}"));

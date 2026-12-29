@@ -17,5 +17,10 @@ internal static class Patterns
 
     /// <summary>Unit of " per day", "per day" or "day"; anything else, e.g. no unit, is per hour.</summary>
     public static Slotter.Bookables.PriceUnit PriceUnit(string? text) =>
-        text?.Trim() is "per day" or "day" ? Slotter.Bookables.PriceUnit.Day : Slotter.Bookables.PriceUnit.Hour;
+        text?.Trim() switch
+        {
+            "per day" or "day" => Slotter.Bookables.PriceUnit.Day,
+            "per week" or "week" => Slotter.Bookables.PriceUnit.Week,
+            _ => Slotter.Bookables.PriceUnit.Hour,
+        };
 }

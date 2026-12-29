@@ -130,7 +130,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
         _resource = name;
     }
 
-    [When(@"^an authorized user saves ""([^""]+)"" with price (\d+\.\d\d)( per (?:hour|day)| and no price unit)$")]
+    [When(@"^an authorized user saves ""([^""]+)"" with price (\d+\.\d\d)( per (?:hour|day|week)| and no price unit)$")]
     public async Task SavesResourceWithPrice(string name, decimal price, string unit)
     {
         var resource = await NewAsync(name);
@@ -144,7 +144,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
         _resource = name;
     }
 
-    [Then(@"^the resource ""([^""]+)"" has the price (\d+\.\d\d) per (hour|day)$")]
+    [Then(@"^the resource ""([^""]+)"" has the price (\d+\.\d\d) per (hour|day|week)$")]
     public async Task HasPrice(string name, decimal price, string unit)
     {
         Assert.True(_save!.Succeeded, string.Join(", ", _save.Errors.Select(e => e.Code)));
@@ -574,7 +574,7 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
 
     // --- Price ---
 
-    [Given(@"^""([^""]+)"" with price (\d+\.\d\d)((?: per (?:hour|day))?)(.*)$")]
+    [Given(@"^""([^""]+)"" with price (\d+\.\d\d)((?: per (?:hour|day|week))?)(.*)$")]
     public async Task WithPrice(string resource, decimal price, string unit, string values)
     {
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(values,
@@ -596,10 +596,10 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
     {
         var resource = await LoadAsync(_resource!);
         var rates = PriceCalculator.Rates(resource, values.Select(v => _values[v]));
-        _price = unit == "hour" ? rates.PerHour : rates.PerDay;
+        _price = unit switch { "hour" => rates.PerHour, "day" => rates.PerDay, _ => rates.PerWeek };
     }
 
-    [When(@"^the price per (hour|day) without option values is requested$")]
+    [When(@"^the price per (hour|day|week) without option values is requested$")]
     public Task PriceWithout(string unit) => PriceAsync(unit, []);
 
     [When(@"^the price per (hour|day) with ""([^""]+)"" is requested$")]
@@ -993,6 +993,22 @@ public sealed class ResourcesSteps(SlotterDriver driver, ServiceSteps service, S
 
     [Given(@"^group ""([^""]+)"" with price (\d+\.\d\d) per hour$")]
     public Task GroupWithPrice(string group, decimal price) => GroupAsync(group, g => (g.Defaults.Price, g.Defaults.PriceUnit) = (price, PriceUnit.Hour));
+
+    [Given(@"^group ""([^""]+)"" is lendable and ""([^""]+)"" in that group does not override the lending settings$")]
+    public async Task LendableGroup(string group, string resource) =>
+        await InGroupAsync(resource, await GroupAsync(group, g => g.Defaults.Lendable = true));
+
+    [When(@"^""(\w+)"" books ""([^""]+)""$")]
+    public async Task BooksAnHour(string userName, string resource) =>
+        await BookAsync(userName, resource, service.At("13:00"), service.At("14:00"));
+
+    [Then(@"^the booking is a loan$")]
+    public async Task IsLoan()
+    {
+        Assert.True(_booking!.Succeeded, string.Join(", ", _booking.Problems));
+        await using var db = await driver.DbAsync();
+        Assert.True((await db.Bookings.SingleAsync(b => b.Id == _booking.Id)).IsLoan);
+    }
 
     [When(@"^an authorized user saves ""([^""]+)"" in ""([^""]+)"" without overriding the price$")]
     public async Task SavesInGroup(string resource, string group) =>

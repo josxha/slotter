@@ -7137,4 +7137,236 @@ a place became free for this event. You can register on the event page.
   <data name="Event_Resources_WaitingListRegistered" xml:space="preserve">
     <value>{UserName} registered and left the waiting list of the event {Subject} ({Interval})</value>
   </data>
+  <data name="PriceUnit_Week" xml:space="preserve">
+    <value>per week</value>
+  </data>
+  <data name="PriceUnit_Week_Suffix" xml:space="preserve">
+    <value>/ week</value>
+  </data>
+  <data name="Res_Err_LateFeeInvalid" xml:space="preserve">
+    <value>Enter a late fee of at least 0 with at most 2 decimals; a factor must be above 0.</value>
+  </data>
+  <data name="Booking_Problem_NotALoan" xml:space="preserve">
+    <value>The booking is not a loan.</value>
+  </data>
+  <data name="Booking_Problem_LoanHandedOver" xml:space="preserve">
+    <value>The loan has been handed over.</value>
+  </data>
+  <data name="Booking_Problem_LoanStartsLater" xml:space="preserve">
+    <value>The loan starts on a later day.</value>
+  </data>
+  <data name="Booking_Problem_AlreadyHandedOver" xml:space="preserve">
+    <value>The loan has already been handed over.</value>
+  </data>
+  <data name="Booking_Problem_NotHandedOver" xml:space="preserve">
+    <value>The loan has not been handed over.</value>
+  </data>
+  <data name="Booking_Problem_LoanEnded" xml:space="preserve">
+    <value>The loan has ended.</value>
+  </data>
+  <data name="Booking_Problem_EndNotLater" xml:space="preserve">
+    <value>The new end must be after the current end.</value>
+  </data>
+  <data name="Booking_Problem_DevicesTooMany" xml:space="preserve">
+    <value>At most {Count} devices are allowed.</value>
+  </data>
+  <data name="Booking_Problem_DeviceTooLong" xml:space="preserve">
+    <value>A device may have at most {Count} characters.</value>
+  </data>
+  <data name="Booking_Problem_DevicesRequired" xml:space="preserve">
+    <value>Enter at least one device.</value>
+  </data>
+  <data name="Booking_Problem_PriceInvalid" xml:space="preserve">
+    <value>Enter an amount of at least 0 with at most 2 decimal places.</value>
+  </data>
+  <data name="Booking_Problem_ExtensionNotPaid" xml:space="preserve">
+    <value>The added amount of {Amount} must be paid with the extension.</value>
+  </data>
+  <data name="Event_Bookings_LoanHandedOver" xml:space="preserve">
+    <value>{Actor} handed over {Subject} to {UserName} ({Interval}).</value>
+  </data>
+  <data name="Event_Bookings_LoanExtended" xml:space="preserve">
+    <value>{Actor} extended the loan of {Subject} for {UserName} ({Interval}).</value>
+  </data>
+  <data name="Email_LoanOverdue_Subject" xml:space="preserve">
+    <value>Loan overdue: {Interval}</value>
+  </data>
+  <data name="Email_LoanOverdue_Body" xml:space="preserve">
+    <value>Hello {RecipientName},
+
+your loan has ended. Please return it as soon as possible.
+
+{Details}</value>
+  </data>
+  <data name="Email_LoanOverdue_Action" xml:space="preserve">
+    <value>Show loan</value>
+  </data>
+  <data name="Email_LoanOverdue_ActedBy" xml:space="preserve">
+    <value>Booked by</value>
+  </data>
+  <data name="Booking_Field_Devices" xml:space="preserve">
+    <value>Further devices</value>
+  </data>
+  <data name="Booking_Field_Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Booking_Field_LateFee" xml:space="preserve">
+    <value>Late fee</value>
+  </data>
+  <data name="Booking_Field_LateFeeSetting" xml:space="preserve">
+    <value>Late fee</value>
+  </data>
+  <data name="LateFee_FactorFormat" xml:space="preserve">
+    <value>{0} × loan price</value>
+  </data>
+  <data name="LateFeeKind_None" xml:space="preserve">
+    <value>No late fee</value>
+  </data>
+  <data name="LateFeeKind_Amount" xml:space="preserve">
+    <value>Fixed amount</value>
+  </data>
+  <data name="LateFeeKind_Factor" xml:space="preserve">
+    <value>Factor of the loan price</value>
+  </data>
+  <data name="Booking_History_HandedOver" xml:space="preserve">
+    <value>Handed over</value>
+  </data>
+  <data name="Booking_History_Extended" xml:space="preserve">
+    <value>Extended</value>
+  </data>
+  <data name="Loan_HandOver" xml:space="preserve">
+    <value>Hand-over</value>
+  </data>
+  <data name="EmailType_LoanOverdue" xml:space="preserve">
+    <value>Loan overdue</value>
+  </data>
+  <data name="EmailType_LoanOverdue_Description" xml:space="preserve">
+    <value>Sent once when a lent loan passes its end without being returned.</value>
+  </data>
+  <data name="Loan_DevicesHelp" xml:space="preserve">
+    <value>One device per line.</value>
+  </data>
+  <data name="Loan_HandOverAction" xml:space="preserve">
+    <value>Hand over</value>
+  </data>
+  <data name="Loan_HandedOver" xml:space="preserve">
+    <value>The loan has been handed over.</value>
+  </data>
+  <data name="Loan_Extend" xml:space="preserve">
+    <value>Extend</value>
+  </data>
+  <data name="Loan_Extended" xml:space="preserve">
+    <value>The loan has been extended.</value>
+  </data>
+  <data name="Loan_Return" xml:space="preserve">
+    <value>Return</value>
+  </data>
+  <data name="Loan_ReturnTitle" xml:space="preserve">
+    <value>Return loan</value>
+  </data>
+  <data name="Loan_Returned" xml:space="preserve">
+    <value>The loan has been returned.</value>
+  </data>
+  <data name="Loan_NewEndDate" xml:space="preserve">
+    <value>New end date</value>
+  </data>
+  <data name="Loan_NewEndTime" xml:space="preserve">
+    <value>New end time</value>
+  </data>
+  <data name="Loan_AddedAmount" xml:space="preserve">
+    <value>Added amount</value>
+  </data>
+  <data name="Loan_AddedAmountInfo" xml:space="preserve">
+    <value>Added amount: {0}</value>
+  </data>
+  <data name="Loan_PayBudget" xml:space="preserve">
+    <value>Charge to {0}</value>
+  </data>
+  <data name="Loan_PayWallet" xml:space="preserve">
+    <value>Pay from wallet (balance {0})</value>
+  </data>
+  <data name="Loan_LateFeeInfo" xml:space="preserve">
+    <value>Late fee: {0}</value>
+  </data>
+  <data name="Loan_WaiveLateFee" xml:space="preserve">
+    <value>Waive late fee</value>
+  </data>
+  <data name="Loan_State" xml:space="preserve">
+    <value>Loan</value>
+  </data>
+  <data name="Loan_EditDevices" xml:space="preserve">
+    <value>Change devices</value>
+  </data>
+  <data name="Loan_WithoutResource" xml:space="preserve">
+    <value>Loan without resource</value>
+  </data>
+  <data name="Loan_ManualPrice" xml:space="preserve">
+    <value>Manual price</value>
+  </data>
+  <data name="LoanState_Reserved" xml:space="preserve">
+    <value>reserved</value>
+  </data>
+  <data name="LoanState_NotPickedUp" xml:space="preserve">
+    <value>not picked up</value>
+  </data>
+  <data name="LoanState_Lent" xml:space="preserve">
+    <value>lent</value>
+  </data>
+  <data name="LoanState_Overdue" xml:space="preserve">
+    <value>overdue</value>
+  </data>
+  <data name="LoanState_Returned" xml:space="preserve">
+    <value>returned</value>
+  </data>
+  <data name="LoanState_Cancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="Nav_Loans" xml:space="preserve">
+    <value>Loans</value>
+  </data>
+  <data name="Loans_Title" xml:space="preserve">
+    <value>Loans</value>
+  </data>
+  <data name="Loans_New" xml:space="preserve">
+    <value>New loan without resource</value>
+  </data>
+  <data name="Loans_None" xml:space="preserve">
+    <value>No loans to hand over, lent or overdue.</value>
+  </data>
+  <data name="Loans_PriceHelp" xml:space="preserve">
+    <value>Leave empty for a free loan.</value>
+  </data>
+  <data name="Loans_UserRequired" xml:space="preserve">
+    <value>Choose a user.</value>
+  </data>
+  <data name="Loans_IntervalRequired" xml:space="preserve">
+    <value>Enter start and end.</value>
+  </data>
+  <data name="Res_Form_Lending" xml:space="preserve">
+    <value>Lending</value>
+  </data>
+  <data name="Res_Form_OverridesLending" xml:space="preserve">
+    <value>Own lending settings</value>
+  </data>
+  <data name="Res_Form_Lendable" xml:space="preserve">
+    <value>Lendable</value>
+  </data>
+  <data name="Res_Form_LateFeeFactor" xml:space="preserve">
+    <value>Late fee factor</value>
+  </data>
+  <data name="Res_Form_LateFeeFactorHelp" xml:space="preserve">
+    <value>Multiplies the price of the overdue time.</value>
+  </data>
+  <data name="Res_Lending_No" xml:space="preserve">
+    <value>Not lendable</value>
+  </data>
+  <data name="Res_Lending_Yes" xml:space="preserve">
+    <value>Lendable</value>
+  </data>
+  <data name="Field_Phase_HandOver" xml:space="preserve">
+    <value>Hand-over</value>
+  </data>
+  <data name="Booking_Problem_LoanResourceMismatch" xml:space="preserve">
+    <value>{Resource}: a loan can only be moved to a lendable resource, and a booking that is no loan only to a resource that is not lendable.</value>
+  </data>
 </root>

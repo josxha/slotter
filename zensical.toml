@@ -24,6 +24,7 @@ nav = [
     "features/resource-options.md",
     "features/roles.md",
     "features/bookings.md",
+    "features/lending.md",
     "features/booking-fields.md",
     "features/booking-calendar.md",
     "features/blocks.md",

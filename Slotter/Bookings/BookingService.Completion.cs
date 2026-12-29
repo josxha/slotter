@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Slotter.Data;
 using Slotter.EventLog;
+using Slotter.Payments;
 
 namespace Slotter.Bookings;
 
@@ -52,11 +53,12 @@ public sealed partial class BookingService
     /// user changed meanwhile stays. Records the completion with the answers staff gave or changed in the history and the event log.
     /// </summary>
     public async Task<BookingResult> CompleteAsync(ClaimsPrincipal actor, int id, IReadOnlyDictionary<string, string?>? values,
-        IReadOnlyDictionary<string, string?>? shown = null, CancellationToken ct = default)
+        IReadOnlyDictionary<string, string?>? shown = null, bool waiveLateFee = false, CancellationToken ct = default)
     {
         var actorId = UserId(actor);
         var who = await ActorAsync(actorId, ct);
         Booking booking;
+        PaymentSync? sync = null;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -66,7 +68,7 @@ public sealed partial class BookingService
                 return BookingResult.Fail(BookingProblemCode.BookingNotFound);
             }
 
-            if (BookingPolicy.CompleteProblem(who, loaded.IsCancelled, loaded.IsCompleted, loaded.End, clock.Now) is { } problem)
+            if (BookingPolicy.CompleteProblem(who, loaded.IsCancelled, loaded.IsCompleted, loaded.End, clock.Now, LoanHandedOver(loaded)) is { } problem)
             {
                 return BookingResult.Fail(problem);
             }
@@ -82,13 +84,43 @@ public sealed partial class BookingService
             var answers = BookingFieldRules.Resolve(feedback, values, BookingFieldGiver.Staff, actorId);
             var given = BookingFieldRules.Apply(booking.FieldValues, fields, answers, BookingFieldPhase.Feedback, BookingFieldGiver.Staff,
                 shown is null ? null : BookingFieldRules.Resolve(feedback, shown, BookingFieldGiver.Staff, actorId));
+            var paymentBefore = await PaymentLedger.StateAsync(db, PaymentSubject.Booking(id), booking.Total, ct);
             booking.CompletedAt = clock.UtcNow;
             booking.CompletedById = actorId;
+            var changes = new List<BookingFieldChange>();
             var lines = BookingHistory.FeedbackLines(booking, given, localizer);
-            db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Completed,
-                lines.Count == 0 ? [] : [new BookingFieldChange(BookingFields.Feedback, [], lines)]));
+            if (lines.Count > 0)
+            {
+                changes.Add(new BookingFieldChange(BookingFields.Feedback, [], lines));
+            }
+
+            if (booking.IsLoan)
+            {
+                var now = clock.Now;
+                // Returned before the start (hand-over is allowed on the start day): the loan occupied nothing.
+                booking.ReturnedAt = now < booking.Start ? booking.Start : now;
+                booking.LateFee = waiveLateFee ? 0m : await LateFeeAsync(booking, now, ct);
+                if (booking.LateFee > 0)
+                {
+                    changes.Add(new BookingFieldChange(BookingFields.LateFee, [], [Amount(booking.LateFee)]));
+                }
+            }
+
+            db.BookingChanges.Add(Entry(booking.Id, actorId, BookingChangeKind.Completed, changes));
             await db.SaveChangesAsync(ct);
+            if (booking.LateFee > 0 && booking.BudgetId is null)
+            {
+                sync = await PaymentLedger.SyncAsync(db, PaymentSubject.Booking(id), booking.Total, actorId, clock.UtcNow, ct, before: paymentBefore);
+                AddPaymentHistory(db, id, actorId, sync);
+                await db.SaveChangesAsync(ct);
+            }
+
             await tx.CommitAsync(ct);
+        }
+
+        if (sync is { StatusChanged: true })
+        {
+            await RecordPaymentAsync(actor, booking, sync.After.Status, ct);
         }
 
         await RecordAsync(actor, EventTypes.Bookings.Completed, booking, null, ct);
@@ -114,7 +146,7 @@ public sealed partial class BookingService
             return BookingResult.Fail(BookingProblemCode.BookingNotFound);
         }
 
-        if (BookingPolicy.FeedbackProblem(who, userOf, booking.IsCancelled, booking.IsCompleted, booking.End, clock.Now) is { } problem)
+        if (BookingPolicy.FeedbackProblem(who, userOf, booking.IsCancelled, booking.IsCompleted, booking.End, clock.Now, LoanHandedOver(booking)) is { } problem)
         {
             return BookingResult.Fail(problem);
         }
@@ -144,7 +176,7 @@ public sealed partial class BookingService
 
     /// <summary>Current feedback fields of the resource of <paramref name="booking"/>, in display order.</summary>
     private async Task<List<BookingField>> FeedbackFieldsAsync(Booking booking, CancellationToken ct) =>
-        await resources.GetAsync(booking.ResourceId, ct) is { } resource
+        booking.ResourceId is { } resourceId && await resources.GetAsync(resourceId, ct) is { } resource
             ? BookingFieldRules.For(resource, BookingFieldPhase.Feedback)
             : [];
 
@@ -158,9 +190,9 @@ public sealed partial class BookingService
         var people = await PeopleAsync(db, [booking.CompletedById, .. booking.FieldValues.Select(v => v.GivenById)], ct);
         return new BookingCompletion(
             people.GetValueOrDefault(booking.CompletedById ?? ""),
-            BookingPolicy.CompleteProblem(who, booking.IsCancelled, booking.IsCompleted, booking.End, now) is null,
+            BookingPolicy.CompleteProblem(who, booking.IsCancelled, booking.IsCompleted, booking.End, now, LoanHandedOver(booking)) is null,
             userFields.Count > 0
-            && BookingPolicy.FeedbackProblem(who, userOf, booking.IsCancelled, booking.IsCompleted, booking.End, now) is null,
+            && BookingPolicy.FeedbackProblem(who, userOf, booking.IsCancelled, booking.IsCompleted, booking.End, now, LoanHandedOver(booking)) is null,
             BookingFieldRules.AnsweredBy(feedback, BookingFieldGiver.Staff),
             userFields,
             people);

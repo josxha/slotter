@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228170316_WaitingListNotices";
+    public override string LastMigrationId => "20261228233520_AddLending";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -773,15 +773,41 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
 
+                b.Property<string>("Devices")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'[]'::jsonb");
+
                 b.Property<DateTime>("End")
                     .HasColumnType("timestamp without time zone");
 
                 b.Property<int?>("EventId")
                     .HasColumnType("integer");
 
+                b.Property<DateTime?>("HandedOverAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("HandedOverById")
+                    .HasColumnType("text");
+
+                b.Property<bool>("IsLoan")
+                    .HasColumnType("boolean");
+
+                b.Property<decimal>("LateFee")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)");
+
+                b.Property<decimal?>("ManualPrice")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)");
+
                 b.Property<string>("Note")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
+
+                b.Property<DateTime?>("OverdueNoticeSentAt")
+                    .HasColumnType("timestamp without time zone");
 
                 b.Property<decimal>("PricePerDay")
                     .HasPrecision(9, 2)
@@ -791,10 +817,14 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(9, 2)
                     .HasColumnType("numeric(9,2)");
 
+                b.Property<decimal>("PricePerWeek")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)");
+
                 b.Property<DateTime?>("ReminderSentAt")
                     .HasColumnType("timestamp without time zone");
 
-                b.Property<int>("ResourceId")
+                b.Property<int?>("ResourceId")
                     .HasColumnType("integer");
 
                 b.Property<string>("ResourceName")
@@ -807,6 +837,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("jsonb")
                     .HasDefaultValueSql("'{}'::jsonb");
+
+                b.Property<DateTime?>("ReturnedAt")
+                    .HasColumnType("timestamp without time zone");
 
                 b.Property<DateTime>("ScheduledAt")
                     .HasColumnType("timestamp without time zone");
@@ -833,6 +866,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CompletedById");
 
                 b.HasIndex("EventId");
+
+                b.HasIndex("HandedOverById");
 
                 b.HasIndex("ResourceId");
 
@@ -2596,6 +2631,27 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                             .HasColumnType("character varying(32)")
                             .HasColumnName("EndRule");
 
+                        b1.Property<decimal>("LateFee")
+                            .HasPrecision(9, 2)
+                            .HasColumnType("numeric(9,2)")
+                            .HasColumnName("LateFee");
+
+                        b1.Property<string>("LateFeeKind")
+                            .IsRequired()
+                            .HasMaxLength(16)
+                            .HasColumnType("character varying(16)")
+                            .HasColumnName("LateFeeKind");
+
+                        b1.Property<string>("LateFeeUnit")
+                            .IsRequired()
+                            .HasMaxLength(16)
+                            .HasColumnType("character varying(16)")
+                            .HasColumnName("LateFeeUnit");
+
+                        b1.Property<bool>("Lendable")
+                            .HasColumnType("boolean")
+                            .HasColumnName("Lendable");
+
                         b1.Property<int?>("MinDurationMinutes")
                             .HasColumnType("integer")
                             .HasColumnName("MinDurationMinutes");
@@ -2668,6 +2724,27 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                             .HasMaxLength(32)
                             .HasColumnType("character varying(32)")
                             .HasColumnName("EndRule");
+
+                        b1.Property<decimal>("LateFee")
+                            .HasPrecision(9, 2)
+                            .HasColumnType("numeric(9,2)")
+                            .HasColumnName("LateFee");
+
+                        b1.Property<string>("LateFeeKind")
+                            .IsRequired()
+                            .HasMaxLength(16)
+                            .HasColumnType("character varying(16)")
+                            .HasColumnName("LateFeeKind");
+
+                        b1.Property<string>("LateFeeUnit")
+                            .IsRequired()
+                            .HasMaxLength(16)
+                            .HasColumnType("character varying(16)")
+                            .HasColumnName("LateFeeUnit");
+
+                        b1.Property<bool>("Lendable")
+                            .HasColumnType("boolean")
+                            .HasColumnName("Lendable");
 
                         b1.Property<int?>("MinDurationMinutes")
                             .HasColumnType("integer")
@@ -2847,11 +2924,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("EventId")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.HasOne("Slotter.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("HandedOverById")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("Slotter.Bookables.Resource", null)
                     .WithMany()
                     .HasForeignKey("ResourceId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.Cascade);
 
                 b.HasOne("Slotter.Data.ApplicationUser", null)
                     .WithMany()

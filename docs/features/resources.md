@@ -12,7 +12,7 @@ A resource takes its booking settings from its [resource group](resource-groups.
 |---|---|
 | Name and group | The name users see, and the [resource group](resource-groups.md) it belongs to. |
 | Kind | Single resource, set or member of a set, see [Sets](#sets). |
-| Price | Per hour or per day, in the instance currency. 0 for free resources. |
+| Price | Per hour, per day or per week, in the instance currency. 0 for free resources. |
 | Slot length | Bookings start and end on this grid, e.g. every 30 minutes. With 1 day the resource is lent by the day. |
 | Minimum duration | Shortest booking, e.g. 1 hour. |
 | Buffer before and after | Time kept free around each booking, e.g. for cleaning. |

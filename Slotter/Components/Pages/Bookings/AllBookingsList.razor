@@ -68,6 +68,10 @@
             {
                 <MudChip T="string" Size="Size.Small" Color="Color.Warning">@L["Booking_StatusCancelled"]</MudChip>
             }
+            else if (context.Loan is { } loan)
+            {
+                <LoanStateChip State="loan"/>
+            }
         </MudTd>
     </RowTemplate>
     <NoRecordsContent>

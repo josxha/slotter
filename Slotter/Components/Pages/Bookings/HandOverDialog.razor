@@ -1,0 +1,70 @@
+@inject BookingService Service
+
+@* "Hand over" (spec lending-ui, "Loan on the details page"): answers to the hand-over fields and the further devices of a loan. *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2" data-testid="hand-over-dialog">
+            <AttributeInputs Definitions="definitions" Values="values" Errors="errors" ShowErrors="true"/>
+            <MudTextField T="string" @bind-Value="devices" Label="@L["Booking_Field_Devices"]" HelperText="@L["Loan_DevicesHelp"]" Lines="3"
+                          AutoGrow="true" Error="@errors.ContainsKey(BookingFields.Devices)" ErrorText="@errors.GetValueOrDefault(BookingFields.Devices)"
+                          data-testid="loan-devices"/>
+            @foreach (var message in general)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@message</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Res_Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="HandOverAsync" Disabled="saving" data-testid="hand-over-confirm">
+            @L["Loan_HandOverAction"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter] public System.Security.Claims.ClaimsPrincipal Actor { get; set; } = new();
+
+    [Parameter] public int BookingId { get; set; }
+
+    /// <summary>Hand-over fields of the loan's resource.</summary>
+    [Parameter] public IReadOnlyList<BookingField> Fields { get; set; } = [];
+
+    /// <summary>The devices of the loan, one per line.</summary>
+    [Parameter] public IReadOnlyList<string> Devices { get; set; } = [];
+
+    private List<BookingAttributeDefinition> definitions = [];
+    private Dictionary<string, string?> values = [];
+    private Dictionary<string, string> errors = [];
+    private List<string> general = [];
+    private string? devices;
+    private bool saving;
+
+    protected override void OnInitialized() => devices = string.Join("\n", Devices);
+
+    protected override void OnParametersSet() => definitions = BookingFieldRules.Definitions(Fields, BookingFieldGiver.Staff);
+
+    private async Task HandOverAsync()
+    {
+        saving = true;
+        try
+        {
+            var result = await Service.HandOverAsync(Actor, BookingId, values, LoanLines.Split(devices));
+            if (result.Succeeded)
+            {
+                MudDialog.Close(DialogResult.Ok(true));
+                return;
+            }
+
+            errors = result.Problems.Where(p => p.Field.Length > 0).GroupBy(p => p.Field)
+                .ToDictionary(g => g.Key, g => string.Join(" ", g.Select(p => BookingProblemText.Format(L, p))));
+            general = result.Problems.Where(p => p.Field.Length == 0).Select(p => BookingProblemText.Format(L, p)).ToList();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

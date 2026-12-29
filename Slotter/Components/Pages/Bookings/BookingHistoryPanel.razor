@@ -45,6 +45,8 @@
         BookingChangeKind.Cancelled => L["Booking_History_Cancelled"],
         BookingChangeKind.Completed => L["Booking_History_Completed"],
         BookingChangeKind.Feedback => L["Booking_History_Feedback"],
+        BookingChangeKind.HandedOver => L["Booking_History_HandedOver"],
+        BookingChangeKind.Extended => L["Booking_History_Extended"],
         _ => L["Booking_History_Changed", string.Join(", ", entry.Fields.Select(f => FieldLabel(f.Field)))],
     };
 
@@ -62,6 +64,10 @@
         BookingFields.PaymentWallet => L["Payment_History_Wallet"],
         BookingFields.PaymentManual => L["Payment_History_Manual"],
         BookingFields.PaymentDetails => L["Payment_Details"],
+        BookingFields.HandOver => L["Loan_HandOver"],
+        BookingFields.Devices => L["Booking_Field_Devices"],
+        BookingFields.Price => L["Booking_Field_Price"],
+        BookingFields.LateFee => L["Booking_Field_LateFee"],
         _ => field,
     };
 
@@ -71,7 +77,7 @@
         BookingFields.Interval when FieldHistory.ParseInterval(lines) is var (start, end) => [BookingFormat.Interval(start, end)],
         BookingFields.Reminder => lines.Select(l => (string)(l == "true" ? L["Booking_Value_Yes"] : L["Booking_Value_No"])).ToList(),
         BookingFields.Payment => lines.Select(l => (string)L[$"Booking_Payment_{l}"]).ToList(),
-        BookingFields.PaymentWallet or BookingFields.PaymentManual => lines
+        BookingFields.PaymentWallet or BookingFields.PaymentManual or BookingFields.Price or BookingFields.LateFee => lines
             .Select(l => decimal.TryParse(l, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var amount)
                 ? amount.ToString("N2") : l).ToList(),
         _ => lines,

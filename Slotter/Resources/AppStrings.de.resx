@@ -7137,4 +7137,236 @@ für diese Veranstaltung ist ein Platz frei geworden. Du kannst dich auf der Ver
   <data name="Event_Resources_WaitingListRegistered" xml:space="preserve">
     <value>{UserName} hat sich angemeldet und die Warteliste der Veranstaltung {Subject} ({Interval}) verlassen</value>
   </data>
+  <data name="PriceUnit_Week" xml:space="preserve">
+    <value>pro Woche</value>
+  </data>
+  <data name="PriceUnit_Week_Suffix" xml:space="preserve">
+    <value>/ Woche</value>
+  </data>
+  <data name="Res_Err_LateFeeInvalid" xml:space="preserve">
+    <value>Gib eine Strafgebühr ab 0 mit höchstens 2 Nachkommastellen an; ein Faktor muss über 0 liegen.</value>
+  </data>
+  <data name="Booking_Problem_NotALoan" xml:space="preserve">
+    <value>Die Buchung ist keine Ausleihe.</value>
+  </data>
+  <data name="Booking_Problem_LoanHandedOver" xml:space="preserve">
+    <value>Die Ausleihe wurde bereits ausgegeben.</value>
+  </data>
+  <data name="Booking_Problem_LoanStartsLater" xml:space="preserve">
+    <value>Die Ausleihe beginnt an einem späteren Tag.</value>
+  </data>
+  <data name="Booking_Problem_AlreadyHandedOver" xml:space="preserve">
+    <value>Die Ausleihe wurde bereits ausgegeben.</value>
+  </data>
+  <data name="Booking_Problem_NotHandedOver" xml:space="preserve">
+    <value>Die Ausleihe wurde noch nicht ausgegeben.</value>
+  </data>
+  <data name="Booking_Problem_LoanEnded" xml:space="preserve">
+    <value>Die Ausleihe ist abgelaufen.</value>
+  </data>
+  <data name="Booking_Problem_EndNotLater" xml:space="preserve">
+    <value>Das neue Ende muss nach dem bisherigen Ende liegen.</value>
+  </data>
+  <data name="Booking_Problem_DevicesTooMany" xml:space="preserve">
+    <value>Es sind höchstens {Count} Geräte erlaubt.</value>
+  </data>
+  <data name="Booking_Problem_DeviceTooLong" xml:space="preserve">
+    <value>Ein Gerät darf höchstens {Count} Zeichen haben.</value>
+  </data>
+  <data name="Booking_Problem_DevicesRequired" xml:space="preserve">
+    <value>Gib mindestens ein Gerät an.</value>
+  </data>
+  <data name="Booking_Problem_PriceInvalid" xml:space="preserve">
+    <value>Gib einen Betrag von mindestens 0 mit höchstens 2 Nachkommastellen an.</value>
+  </data>
+  <data name="Booking_Problem_ExtensionNotPaid" xml:space="preserve">
+    <value>Der zusätzliche Betrag von {Amount} muss mit der Verlängerung bezahlt werden.</value>
+  </data>
+  <data name="Event_Bookings_LoanHandedOver" xml:space="preserve">
+    <value>{Actor} hat {Subject} an {UserName} ausgegeben ({Interval}).</value>
+  </data>
+  <data name="Event_Bookings_LoanExtended" xml:space="preserve">
+    <value>{Actor} hat die Ausleihe von {Subject} für {UserName} verlängert ({Interval}).</value>
+  </data>
+  <data name="Email_LoanOverdue_Subject" xml:space="preserve">
+    <value>Ausleihe überfällig: {Interval}</value>
+  </data>
+  <data name="Email_LoanOverdue_Body" xml:space="preserve">
+    <value>Hallo {RecipientName},
+
+deine Ausleihe ist abgelaufen. Bitte gib sie so bald wie möglich zurück.
+
+{Details}</value>
+  </data>
+  <data name="Email_LoanOverdue_Action" xml:space="preserve">
+    <value>Ausleihe anzeigen</value>
+  </data>
+  <data name="Email_LoanOverdue_ActedBy" xml:space="preserve">
+    <value>Gebucht von</value>
+  </data>
+  <data name="Booking_Field_Devices" xml:space="preserve">
+    <value>Weitere Geräte</value>
+  </data>
+  <data name="Booking_Field_Price" xml:space="preserve">
+    <value>Preis</value>
+  </data>
+  <data name="Booking_Field_LateFee" xml:space="preserve">
+    <value>Überziehungsgebühr</value>
+  </data>
+  <data name="Booking_Field_LateFeeSetting" xml:space="preserve">
+    <value>Überziehungsgebühr</value>
+  </data>
+  <data name="LateFee_FactorFormat" xml:space="preserve">
+    <value>{0} × Leihpreis</value>
+  </data>
+  <data name="LateFeeKind_None" xml:space="preserve">
+    <value>Keine Überziehungsgebühr</value>
+  </data>
+  <data name="LateFeeKind_Amount" xml:space="preserve">
+    <value>Fester Betrag</value>
+  </data>
+  <data name="LateFeeKind_Factor" xml:space="preserve">
+    <value>Faktor des Leihpreises</value>
+  </data>
+  <data name="Booking_History_HandedOver" xml:space="preserve">
+    <value>Ausgegeben</value>
+  </data>
+  <data name="Booking_History_Extended" xml:space="preserve">
+    <value>Verlängert</value>
+  </data>
+  <data name="Loan_HandOver" xml:space="preserve">
+    <value>Ausgabe</value>
+  </data>
+  <data name="EmailType_LoanOverdue" xml:space="preserve">
+    <value>Ausleihe überfällig</value>
+  </data>
+  <data name="EmailType_LoanOverdue_Description" xml:space="preserve">
+    <value>Wird einmal gesendet, wenn eine ausgegebene Ausleihe ihr Ende überschreitet, ohne zurückgegeben zu sein.</value>
+  </data>
+  <data name="Loan_DevicesHelp" xml:space="preserve">
+    <value>Ein Gerät pro Zeile.</value>
+  </data>
+  <data name="Loan_HandOverAction" xml:space="preserve">
+    <value>Ausgeben</value>
+  </data>
+  <data name="Loan_HandedOver" xml:space="preserve">
+    <value>Die Ausleihe wurde ausgegeben.</value>
+  </data>
+  <data name="Loan_Extend" xml:space="preserve">
+    <value>Verlängern</value>
+  </data>
+  <data name="Loan_Extended" xml:space="preserve">
+    <value>Die Ausleihe wurde verlängert.</value>
+  </data>
+  <data name="Loan_Return" xml:space="preserve">
+    <value>Zurücknehmen</value>
+  </data>
+  <data name="Loan_ReturnTitle" xml:space="preserve">
+    <value>Ausleihe zurücknehmen</value>
+  </data>
+  <data name="Loan_Returned" xml:space="preserve">
+    <value>Die Ausleihe wurde zurückgenommen.</value>
+  </data>
+  <data name="Loan_NewEndDate" xml:space="preserve">
+    <value>Neues Enddatum</value>
+  </data>
+  <data name="Loan_NewEndTime" xml:space="preserve">
+    <value>Neue Endzeit</value>
+  </data>
+  <data name="Loan_AddedAmount" xml:space="preserve">
+    <value>Zusätzlicher Betrag</value>
+  </data>
+  <data name="Loan_AddedAmountInfo" xml:space="preserve">
+    <value>Zusätzlicher Betrag: {0}</value>
+  </data>
+  <data name="Loan_PayBudget" xml:space="preserve">
+    <value>Über {0} abrechnen</value>
+  </data>
+  <data name="Loan_PayWallet" xml:space="preserve">
+    <value>Aus dem Guthaben bezahlen ({0} verfügbar)</value>
+  </data>
+  <data name="Loan_LateFeeInfo" xml:space="preserve">
+    <value>Überziehungsgebühr: {0}</value>
+  </data>
+  <data name="Loan_WaiveLateFee" xml:space="preserve">
+    <value>Überziehungsgebühr erlassen</value>
+  </data>
+  <data name="Loan_State" xml:space="preserve">
+    <value>Ausleihe</value>
+  </data>
+  <data name="Loan_EditDevices" xml:space="preserve">
+    <value>Geräte ändern</value>
+  </data>
+  <data name="Loan_WithoutResource" xml:space="preserve">
+    <value>Ausleihe ohne Ressource</value>
+  </data>
+  <data name="Loan_ManualPrice" xml:space="preserve">
+    <value>Manueller Preis</value>
+  </data>
+  <data name="LoanState_Reserved" xml:space="preserve">
+    <value>reserviert</value>
+  </data>
+  <data name="LoanState_NotPickedUp" xml:space="preserve">
+    <value>nicht abgeholt</value>
+  </data>
+  <data name="LoanState_Lent" xml:space="preserve">
+    <value>ausgegeben</value>
+  </data>
+  <data name="LoanState_Overdue" xml:space="preserve">
+    <value>überfällig</value>
+  </data>
+  <data name="LoanState_Returned" xml:space="preserve">
+    <value>zurückgegeben</value>
+  </data>
+  <data name="LoanState_Cancelled" xml:space="preserve">
+    <value>storniert</value>
+  </data>
+  <data name="Nav_Loans" xml:space="preserve">
+    <value>Ausleihen</value>
+  </data>
+  <data name="Loans_Title" xml:space="preserve">
+    <value>Ausleihen</value>
+  </data>
+  <data name="Loans_New" xml:space="preserve">
+    <value>Neue Ausleihe ohne Ressource</value>
+  </data>
+  <data name="Loans_None" xml:space="preserve">
+    <value>Keine Ausleihen zum Ausgeben, ausgegeben oder überfällig.</value>
+  </data>
+  <data name="Loans_PriceHelp" xml:space="preserve">
+    <value>Leer lassen für eine kostenlose Ausleihe.</value>
+  </data>
+  <data name="Loans_UserRequired" xml:space="preserve">
+    <value>Wähle eine Person.</value>
+  </data>
+  <data name="Loans_IntervalRequired" xml:space="preserve">
+    <value>Gib Beginn und Ende an.</value>
+  </data>
+  <data name="Res_Form_Lending" xml:space="preserve">
+    <value>Ausleihe</value>
+  </data>
+  <data name="Res_Form_OverridesLending" xml:space="preserve">
+    <value>Eigene Ausleih-Einstellungen</value>
+  </data>
+  <data name="Res_Form_Lendable" xml:space="preserve">
+    <value>Ausleihbar</value>
+  </data>
+  <data name="Res_Form_LateFeeFactor" xml:space="preserve">
+    <value>Faktor der Überziehungsgebühr</value>
+  </data>
+  <data name="Res_Form_LateFeeFactorHelp" xml:space="preserve">
+    <value>Multipliziert den Preis der überzogenen Zeit.</value>
+  </data>
+  <data name="Res_Lending_No" xml:space="preserve">
+    <value>Nicht ausleihbar</value>
+  </data>
+  <data name="Res_Lending_Yes" xml:space="preserve">
+    <value>Ausleihbar</value>
+  </data>
+  <data name="Field_Phase_HandOver" xml:space="preserve">
+    <value>Ausgabe</value>
+  </data>
+  <data name="Booking_Problem_LoanResourceMismatch" xml:space="preserve">
+    <value>{Resource}: Eine Ausleihe kann nur auf eine ausleihbare Ressource verschoben werden, eine Buchung ohne Ausleihe nur auf eine nicht ausleihbare.</value>
+  </data>
 </root>

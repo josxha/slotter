@@ -1,0 +1,40 @@
+@inject BookingService Service
+
+@* Changes the further devices of a loan (spec lending, "Free-text devices"). *@
+<MudDialog>
+    <DialogContent>
+        <MudTextField T="string" @bind-Value="devices" Label="@L["Booking_Field_Devices"]" HelperText="@L["Loan_DevicesHelp"]" Lines="3" AutoGrow="true"
+                      Error="@(error is not null)" ErrorText="@error" data-testid="loan-devices"/>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@L["Res_Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" data-testid="devices-save">@L["Common_Save"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter] public System.Security.Claims.ClaimsPrincipal Actor { get; set; } = new();
+
+    [Parameter] public int BookingId { get; set; }
+
+    [Parameter] public IReadOnlyList<string> Devices { get; set; } = [];
+
+    private string? devices;
+    private string? error;
+
+    protected override void OnInitialized() => devices = string.Join("\n", Devices);
+
+    private async Task SaveAsync()
+    {
+        var result = await Service.SetDevicesAsync(Actor, BookingId, LoanLines.Split(devices));
+        if (result.Succeeded)
+        {
+            MudDialog.Close(DialogResult.Ok(true));
+            return;
+        }
+
+        error = string.Join(" ", result.Problems.Select(p => BookingProblemText.Format(L, p)));
+    }
+}

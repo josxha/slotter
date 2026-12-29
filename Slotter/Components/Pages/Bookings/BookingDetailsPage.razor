@@ -19,11 +19,24 @@
         {
             <MudButton Href="@ReturnLink.With($"bookings/{Id}/edit", ReturnUrl)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit">@L["Booking_Edit"]</MudButton>
         }
+        @if (details.Loan is { CanHandOver: true })
+        {
+            <MudButton OnClick="HandOverAsync" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Outbox"
+                       data-testid="hand-over">
+                @L["Loan_HandOverAction"]
+            </MudButton>
+        }
+        @if (details.Loan is { CanExtend: true })
+        {
+            <MudButton OnClick="ExtendAsync" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.MoreTime" data-testid="extend">
+                @L["Loan_Extend"]
+            </MudButton>
+        }
         @if (details.Completion.CanComplete)
         {
             <MudButton OnClick="CompleteAsync" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.TaskAlt"
                        data-testid="complete">
-                @L["Booking_Complete"]
+                @(details.Loan is null ? L["Booking_Complete"] : L["Loan_Return"])
             </MudButton>
         }
         @if (details is { CanSetPayment: true, Payment: { } current })
@@ -103,6 +116,10 @@ else
             <MudSimpleTable Dense="true" Elevation="0" Class="break-words">
                 <tbody>
                 <tr data-testid="booking-id"><th style="width:30%">@L["Booking_Field_Id"]</th><td>@b.Id</td></tr>
+                @if (details.Loan is { } loan)
+                {
+                    <tr data-testid="loan-state"><th>@L["Loan_State"]</th><td><LoanStateChip State="loan.State"/></td></tr>
+                }
                 <tr><th>@L["Booking_Field_Interval"]</th><td>@BookingFormat.Interval(b.Start, b.End)</td></tr>
                 <tr><th>@L["Booking_For"]</th><td>@(details.Event is { } forEvent ? $"{L["Event_Label"]}: {forEvent.Name}" : details.User?.Display ?? L["Booking_DeletedUser"])</td></tr>
                 <tr><th>@L["Booking_BookedBy"]</th><td>@(details.BookedBy?.Display ?? L["Booking_DeletedUser"]) · @Local(b.CreatedAt)</td></tr>
@@ -121,6 +138,39 @@ else
                 @foreach (var row in details.Completion.Rows(b, BookingFieldPhase.Booking, L, L["Booking_DeletedUser"]))
                 {
                     <tr data-testid="field-value"><th>@row.Label</th><td>@string.Join("; ", row.Answers)</td></tr>
+                }
+                @if (b.Devices.Count > 0 || details.Loan is { CanSetDevices: true })
+                {
+                    <tr data-testid="loan-devices">
+                        <th>@L["Booking_Field_Devices"]</th>
+                        <td>
+                            @foreach (var device in b.Devices)
+                            {
+                                <div>@device</div>
+                            }
+                            @if (details.Loan is { CanSetDevices: true })
+                            {
+                                <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="EditDevicesAsync" data-testid="edit-devices">@L["Loan_EditDevices"]</MudButton>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (b.HandedOverAt is { } handedOverAt)
+                {
+                    <tr data-testid="loan-hand-over">
+                        <th>@L["Loan_HandOver"]</th>
+                        <td>
+                            <div>@($"{details.Loan?.HandedOverBy?.Display ?? L["Booking_DeletedUser"]} · {Local(handedOverAt)}")</div>
+                            @foreach (var row in details.Completion.Rows(b, BookingFieldPhase.HandOver, L, L["Booking_DeletedUser"]))
+                            {
+                                <div data-testid="hand-over-value">@($"{row.Label}: {string.Join("; ", row.Answers)}")</div>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (b.LateFee > 0)
+                {
+                    <tr data-testid="late-fee"><th>@L["Booking_Field_LateFee"]</th><td>@Money(b.LateFee)</td></tr>
                 }
                 @if (details.Payment is { } payment)
                 {
@@ -216,10 +266,18 @@ else
                 </thead>
                 <tbody>
                 <tr>
-                    <td>@BookingFormat.Resource(b)</td>
-                    <td style="text-align:right">@PriceFormat.Rates(b.PricePerHour, b.PricePerDay, App.Value.Currency, L)</td>
-                    <td style="text-align:right">@Money(b.Total)</td>
+                    <td>@(b.ResourceId is null && b.IsLoan ? L["Loan_WithoutResource"] : BookingFormat.Resource(b))</td>
+                    <td style="text-align:right">@(b.ResourceId is null && b.IsLoan ? L["Loan_ManualPrice"] : PriceFormat.Rates(b.Rates, App.Value.Currency, L))</td>
+                    <td style="text-align:right">@Money(b.Total - b.LateFee)</td>
                 </tr>
+                @if (b.LateFee > 0)
+                {
+                    <tr>
+                        <td>@L["Booking_Field_LateFee"]</td>
+                        <td></td>
+                        <td style="text-align:right">@Money(b.LateFee)</td>
+                    </tr>
+                }
                 <tr>
                     <td><strong>@L["Booking_Field_Total"]</strong></td>
                     <td></td>
@@ -301,12 +359,69 @@ else
             { d => d.Fields, details!.Completion.StaffFields },
             { d => d.UserFeedback, details.Completion.FeedbackBeforeCompletion(details.Booking, L, L["Booking_DeletedUser"]) },
             { d => d.Values, details.Completion.Inputs(details.Booking, BookingFieldGiver.Staff) },
+            { d => d.IsLoan, details.Loan is not null },
+            { d => d.LateFee, details.Loan?.LateFee ?? 0m },
         };
-        var dialog = await DialogService.ShowAsync<CompleteBookingDialog>(L["Booking_CompleteTitle"], parameters,
+        var dialog = await DialogService.ShowAsync<CompleteBookingDialog>(details.Loan is null ? L["Booking_CompleteTitle"] : L["Loan_ReturnTitle"], parameters,
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
         if (await dialog.Result is { Canceled: false })
         {
-            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Booking_Completed"]));
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(details?.Loan is null ? L["Booking_Completed"] : L["Loan_Returned"]));
+            await LoadAsync();
+        }
+    }
+
+    private async Task HandOverAsync()
+    {
+        var parameters = new DialogParameters<HandOverDialog>
+        {
+            { d => d.BookingId, Id },
+            { d => d.Actor, (await AuthState).User },
+            { d => d.Fields, details!.Loan!.HandOverFields },
+            { d => d.Devices, details.Booking.Devices },
+        };
+        var dialog = await DialogService.ShowAsync<HandOverDialog>(L["Loan_HandOverAction"], parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false })
+        {
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Loan_HandedOver"]));
+            await LoadAsync();
+        }
+    }
+
+    private async Task ExtendAsync()
+    {
+        var parameters = new DialogParameters<ExtendLoanDialog>
+        {
+            { d => d.BookingId, Id },
+            { d => d.Actor, (await AuthState).User },
+            { d => d.End, details!.Booking.End },
+            { d => d.WithoutResource, details.Booking.ResourceId is null },
+            { d => d.Budget, details.Payment?.Budget },
+            { d => d.WalletBalance, details.WalletBalance },
+            { d => d.MayPayManually, details.Loan!.MayPayManually },
+        };
+        var dialog = await DialogService.ShowAsync<ExtendLoanDialog>(L["Loan_Extend"], parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false })
+        {
+            Status.Show(StatusMessages.PageArea, StatusMessage.Success(L["Loan_Extended"]));
+            await LoadAsync();
+        }
+    }
+
+    private async Task EditDevicesAsync()
+    {
+        var parameters = new DialogParameters<LoanDevicesDialog>
+        {
+            { d => d.BookingId, Id },
+            { d => d.Actor, (await AuthState).User },
+            { d => d.Devices, details!.Booking.Devices },
+        };
+        var dialog = await DialogService.ShowAsync<LoanDevicesDialog>(L["Loan_EditDevices"], parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false })
+        {
             await LoadAsync();
         }
     }

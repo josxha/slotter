@@ -10,8 +10,9 @@ namespace Slotter.Bookings;
 /// <summary>
 /// Sends due booking reminders every minute. A reminder is due when the lead time before the start is reached, the booking
 /// was scheduled before that moment, and no reminder was sent for the current start. Polling for "not yet sent" also sends
-/// reminders that fell into a downtime. Sends nothing while <see cref="BookingsOptions.ReminderLeadMinutes"/> is 0; the value is read
-/// on every tick.
+/// reminders that fell into a downtime. Sends no reminders while <see cref="BookingsOptions.ReminderLeadMinutes"/> is 0; the value is read
+/// on every tick. Also sends the "loan overdue" email once per lent loan past its end, independent of the lead time. Like reminders, a notice
+/// is claimed also while email is disabled and not sent later.
 /// </summary>
 public sealed class BookingReminderService(
     IServiceScopeFactory scopeFactory,
@@ -50,12 +51,13 @@ public sealed class BookingReminderService(
     public async Task<int> SendDueAsync(CancellationToken ct = default)
     {
         var lead = options.CurrentValue.ReminderLeadMinutes;
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var overdue = await SendOverdueAsync(scope.ServiceProvider, ct);
         if (lead == 0)
         {
-            return 0;
+            return overdue;
         }
 
-        await using var scope = scopeFactory.CreateAsyncScope();
         var clock = scope.ServiceProvider.GetRequiredService<LocalClock>();
         var sender = scope.ServiceProvider.GetRequiredService<BookingEmailSender>();
         var dbFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
@@ -92,7 +94,52 @@ public sealed class BookingReminderService(
             }
         }
 
-        return handled + await SendDueRegistrationsAsync(scope.ServiceProvider, db, clock, lead, ct);
+        return overdue + handled + await SendDueRegistrationsAsync(scope.ServiceProvider, db, clock, lead, ct);
+    }
+
+    /// <summary>
+    /// Sends "loan overdue" once for each lent loan whose end has passed and that is not returned (spec lending, "Overdue email"); claimed by
+    /// setting <see cref="Booking.OverdueNoticeSentAt"/> like reminders. Independent of the reminder lead time.
+    /// </summary>
+    private async Task<int> SendOverdueAsync(IServiceProvider services, CancellationToken ct)
+    {
+        var clock = services.GetRequiredService<LocalClock>();
+        var sender = services.GetRequiredService<BookingEmailSender>();
+        var resources = services.GetRequiredService<Bookables.ResourceService>();
+        var dbFactory = services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var now = clock.Now;
+        var due = await db.Bookings.AsNoTracking()
+            .Include(b => b.Values)
+            .Include(b => b.Attributes).Include(b => b.FieldValues)
+            .AsSplitQuery()
+            .Where(b => b.IsLoan && b.HandedOverAt != null && b.CompletedAt == null && b.CancelledAt == null && b.OverdueNoticeSentAt == null
+                        && b.UserId != null && b.End <= now)
+            .OrderBy(b => b.End)
+            .ToListAsync(ct);
+        var handled = 0;
+        foreach (var booking in due)
+        {
+            var sentAt = clock.UtcNow;
+            var claimed = await db.Bookings
+                .Where(b => b.Id == booking.Id && b.OverdueNoticeSentAt == null && b.CompletedAt == null && b.End == booking.End)
+                .ExecuteUpdateAsync(u => u.SetProperty(b => b.OverdueNoticeSentAt, sentAt), ct);
+            if (claimed == 0)
+            {
+                continue;
+            }
+
+            handled++;
+            if (emailOptions.CurrentValue.Enabled
+                && await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == booking.UserId, ct) is { } user)
+            {
+                var resource = booking.ResourceId is { } id ? await resources.GetAsync(id, ct) : null;
+                await sender.SendAsync(EmailTypes.LoanOverdue, booking, user, actedBy: null, ct: ct,
+                    lateFee: resource is { LateFeeKind: not Bookables.LateFeeKind.None } ? resource : null);
+            }
+        }
+
+        return handled;
     }
 
     /// <summary>

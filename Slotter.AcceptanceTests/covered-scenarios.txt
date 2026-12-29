@@ -321,6 +321,7 @@ booking-completion: Shared answer changed by staff
 booking-completion: Shared answer kept
 booking-completion: Shared answer left to staff
 booking-completion: Without permission
+booking-completion: Feedback during a loan
 booking-emails: Booked by someone else
 booking-emails: Booked shortly before the start
 booking-emails: Cancelled because of a block
@@ -353,6 +354,7 @@ booking-fields: Value changed by staff
 booking-fields: Value saved
 booking-fields: Two fields with the same label
 booking-fields: Name already used
+booking-fields: Hand-over field not asked when booking
 booking-ui: All sewing machines lend
 booking-ui: Another resource replaces the selection
 booking-ui: Any chip for a selected group
@@ -490,6 +492,7 @@ bookings: Unchanged start after the horizon was shortened
 bookings: Event beyond the horizon
 bookings: Staff books beyond the horizon
 bookings: Book for others is limited
+bookings: Price per week
 calendar-feed-ui: Create a link
 calendar-feed-ui: German page
 calendar-feed-ui: Reset
@@ -822,6 +825,37 @@ legal-documents: Relative URL
 legal-documents: Script in a file
 legal-documents: Script link
 legal-documents: URL and file
+lending-ui: German loans page
+lending: Booking of a lendable resource
+lending: Event using a lendable resource
+lending: Overdue
+lending: Lent loan not cancellable
+lending: Lent loan not changeable
+lending: Device handed over
+lending: Hand-over before the start day
+lending: Not handed over
+lending: Devices when booking
+lending: Too many devices
+lending: Early return
+lending: Return of a reserved loan
+lending: Extension
+lending: Extension into a booking
+lending: Extension after the end
+lending: Extension paid from the wallet
+lending: Wallet too low for the extension
+lending: Extension paid manually
+lending: Loan of a device not in Slotter
+lending: Free loan
+lending: Without devices
+lending: Extension with added amount
+lending: Negative late fee
+lending: Fixed amount per day
+lending: Factor of the loan price
+lending: Waived
+lending: Returned in time
+lending: Late fee charged to the budget
+lending: Email at the end
+lending: Hand-over in the history
 local-accounts: Address used as a user name
 local-accounts: Change email
 local-accounts: Change password
@@ -1030,6 +1064,7 @@ resource-groups: Group restricted without role
 resource-groups: Group without schedule
 resource-groups: Same role twice in a group
 resource-groups: Default that breaks a resource
+resource-groups: Not lendable by default
 resource-management-ui: Add a field to a resource
 resource-management-ui: Add a member to a set
 resource-management-ui: Anonymous visitor
@@ -1195,6 +1230,9 @@ resources: Set without members
 resources: Horizon from the group
 resources: Invalid horizon
 resources: Override the booking horizon with no limit
+resources: Price per week
+resources: Lendable from the group
+resources: Week price without value
 role-management-ui: Add a member by full name
 role-management-ui: Administrator read-only
 role-management-ui: Cancel member removal

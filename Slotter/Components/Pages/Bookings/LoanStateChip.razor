@@ -1,0 +1,14 @@
+@* State of a loan (spec lending, "Loan states"). *@
+<MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="ColorOf(State)" data-testid="loan-state-chip">@L[$"LoanState_{State}"]</MudChip>
+
+@code {
+    [Parameter, EditorRequired] public LoanState State { get; set; }
+
+    private static Color ColorOf(LoanState state) => state switch
+    {
+        LoanState.Overdue or LoanState.NotPickedUp => Color.Error,
+        LoanState.Lent => Color.Primary,
+        LoanState.Returned => Color.Success,
+        _ => Color.Default,
+    };
+}

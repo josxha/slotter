@@ -14,7 +14,7 @@ public static class BookingHistory
 {
     /// <summary>Fields in display order.</summary>
     public static readonly IReadOnlyList<string> Fields =
-        [BookingFields.Interval, BookingFields.Resource, BookingFields.Note, BookingFields.Attributes, BookingFields.Reminder];
+        [BookingFields.Interval, BookingFields.Resource, BookingFields.Devices, BookingFields.Note, BookingFields.Attributes, BookingFields.Reminder];
 
     /// <summary>All fields of <paramref name="booking"/> (values and attributes sorted as displayed).</summary>
     public static Dictionary<string, List<string>> Snapshot(Booking booking, IStringLocalizer localizer)
@@ -24,6 +24,7 @@ public static class BookingHistory
         {
             [BookingFields.Interval] = FieldHistory.Interval(booking.Start, booking.End),
             [BookingFields.Resource] = [BookingFormat.Resource(booking)],
+            [BookingFields.Devices] = [.. booking.Devices],
             [BookingFields.Note] = FieldHistory.Lines(booking.Note),
             [BookingFields.Attributes] = booking.Attributes.OrderBy(a => a.Position)
                 .Select(a => $"{a.Label}: {BookingFormat.Attribute(a, localizer)}")

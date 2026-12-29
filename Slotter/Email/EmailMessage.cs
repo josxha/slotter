@@ -27,6 +27,7 @@ public static class EmailTypes
     public const string BookingReminder = "BookingReminder";
     public const string BookingChanged = "BookingChanged";
     public const string BookingCancelled = "BookingCancelled";
+    public const string LoanOverdue = "LoanOverdue";
     public const string EventAssigned = "EventAssigned";
     public const string EventCancelled = "EventCancelled";
     public const string EventRegistered = "EventRegistered";

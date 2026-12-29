@@ -106,6 +106,9 @@ public sealed class SettingsModel
                 Values.BookableByAll = d.BookableByAll;
                 AccessRoles = group.AccessRoles.Select(r => r.RoleId).ToList();
                 break;
+            case ResourceOverrides.Lending:
+                (Values.Lendable, Values.LateFeeKind, Values.LateFee, Values.LateFeeUnit) = (d.Lendable, d.LateFeeKind, d.LateFee, d.LateFeeUnit);
+                break;
             case ResourceOverrides.OpeningHours:
                 DefaultScheduleId = group.DefaultScheduleId ?? 0;
                 RoleSchedules = group.RoleSchedules.Select(r => new RoleScheduleRow { RoleId = r.RoleId, ScheduleId = r.ScheduleId }).ToList();
