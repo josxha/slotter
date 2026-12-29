@@ -74,4 +74,16 @@ public sealed class LoanRulesTests
         Assert.Equal(BookingProblemCode.LoanEnded, LoanRules.ExtendProblem(loan, loan.End.AddDays(1), loan.End)!.Code);
         Assert.Null(LoanRules.ExtendProblem(loan, loan.End.AddDays(1), Monday));
     }
+
+    [Fact]
+    public void Hand_over_needs_an_open_loan_before_its_end()
+    {
+        var loan = new Booking { IsLoan = true, Start = Monday.AddHours(13), End = Monday.AddDays(2).AddHours(13) };
+
+        Assert.Equal(BookingProblemCode.NotALoan, LoanRules.HandOverProblem(new Booking { Start = loan.Start, End = loan.End }, Monday)!.Code);
+        Assert.Equal(BookingProblemCode.Cancelled,
+            LoanRules.HandOverProblem(new Booking { IsLoan = true, Start = loan.Start, End = loan.End, CancelledAt = DateTime.UtcNow }, Monday)!.Code);
+        Assert.Equal(BookingProblemCode.Ended, LoanRules.HandOverProblem(loan, loan.End)!.Code);
+        Assert.Null(LoanRules.HandOverProblem(loan, Monday.AddHours(9)));
+    }
 }

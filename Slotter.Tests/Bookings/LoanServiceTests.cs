@@ -510,4 +510,21 @@ public sealed class LoanServiceTests : BookingTestBase
         Assert.Contains(result.Problems, p => p.Field == BookingFields.Interval);
         Assert.Contains(result.Problems, p => p.Code == BookingProblemCode.NoteTooLong);
     }
+
+    [Fact]
+    public async Task Reserved_loan_is_changed_like_a_booking_on_lendable_resources()
+    {
+        await InitLoansAsync();
+        var plain = await CreateResourceAsync("Drill");
+        var id = await LoanAsync(["Tripod"]);
+
+        var check = await Bookings.CheckChangeAsync(P(_desk), id, Request(Jdoe, At(Monday, "13:00"), At(Monday.AddDays(2), "13:00"), plain));
+        Assert.Contains(check.Problems, p => p.Code == BookingProblemCode.LoanResourceMismatch);
+        var shorter = Request(Jdoe, At(Monday, "13:00"), At(Monday.AddDays(1), "13:00"), _camera) with { Devices = ["Lens", " "] };
+        Assert.True((await Bookings.ChangeAsync(P(_desk), id, null, shorter)).Succeeded);
+
+        var booking = (await LoadAsync(id))!;
+        Assert.Equal(["Lens"], booking.Devices);
+        Assert.Equal(At(Monday.AddDays(1), "13:00"), booking.End);
+    }
 }

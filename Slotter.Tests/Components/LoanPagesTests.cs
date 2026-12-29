@@ -261,4 +261,48 @@ public sealed class LoanPagesTests : PageTestContext
         Assert.Equal(7m, booking.ManualPrice);
         Assert.Equal(Monday.AddDays(3).AddHours(10), booking.End);
     }
+
+    [Fact]
+    public async Task Hand_over_of_a_loan_without_a_resource_needs_a_device()
+    {
+        var created = await WithAsync<BookingService, BookingResult>(s => s.CreateLoanAsync(AccessControlFixture.Principal(_desk),
+            new LoanRequest(_jdoe.Id, Monday.AddHours(13), Monday.AddDays(2).AddHours(13), ["Soldering iron"])));
+        Clock.SetLocal(Monday.AddHours(12));
+        await ActAsAsync(_desk);
+        var page = Details(created.Id!.Value);
+
+        var open = ClickAsync(page, "Hand over");
+        Dialogs!.WaitForElement("[data-testid='hand-over-dialog']", Wait);
+        await FillAsync(Dialogs!, "Further devices", "");
+        await ClickAsync(Dialogs!, "Hand over");
+        Dialogs!.WaitForAssertion(() => Assert.Contains("Enter at least one device.", Dialogs!.Markup), Wait);
+
+        await FillAsync(Dialogs!, "Further devices", "Soldering iron");
+        await ClickAsync(Dialogs!, "Hand over");
+        await open;
+        Assert.NotNull(await DbAsync(db => db.Bookings.Where(b => b.Id == created.Id).Select(b => b.HandedOverAt).SingleAsync()));
+    }
+
+    [Fact]
+    public async Task Desk_pays_an_extension_partly_from_the_wallet()
+    {
+        var id = await LoanAsync();
+        Clock.SetLocal(Monday.AddHours(12));
+        await HandOverAsync(id);
+        Assert.True((await WithAsync<WalletService, WalletResult>(s => s.CreditAsync(AccessControlFixture.Principal(_admin), _jdoe.Id, 4m, "Top-up"))).Succeeded);
+        Clock.SetLocal(Monday.AddDays(1).AddHours(12));
+        await ActAsAsync(_desk);
+        var page = Details(id);
+
+        var open = ClickAsync(page, "Extend");
+        Dialogs!.WaitForElement("[data-testid='extend-added']", Wait);
+        Dialogs!.WaitForAssertion(() => Assert.Contains(Dialogs!.FindAll("label"), l => l.TextContent.Trim() == "Manual"), Wait);
+        await ChooseAsync(Dialogs!, "Manual");
+        Dialogs!.WaitForAssertion(() => Assert.Contains("Use wallet balance (€4.00)", Dialogs!.Markup), Wait);
+        await ChooseAsync(Dialogs!, "Use wallet balance (€4.00)");
+        await ClickAsync(Dialogs!, "Extend");
+        await open;
+
+        Assert.Equal(0m, await WithAsync<WalletService, decimal>(s => s.BalanceAsync(_jdoe.Id)));
+    }
 }

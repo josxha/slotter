@@ -243,6 +243,7 @@ public class ResourceRulesTests
     [Theory]
     [InlineData(5, PriceUnit.Hour, 5)]
     [InlineData(24, PriceUnit.Day, 1)]
+    [InlineData(336, PriceUnit.Week, 2)]
     public void Hourly_equivalent_counts_a_day_as_24_hours(int price, PriceUnit unit, int expected) =>
         Assert.Equal(expected, PriceRates.HourlyEquivalent(price, unit));
 
@@ -324,5 +325,13 @@ public class ResourceRulesTests
         Assert.Equal(("Wood", "WOOD", 0m, PriceMode.Adds, true),
             (value.Name, value.NormalizedName, value.Price, value.PriceMode, value.UsableByAll));
     }
-}
 
+    [Fact]
+    public void Late_fee_needs_a_valid_value()
+    {
+        var r = Valid();
+        (r.Lendable, r.LateFeeKind, r.LateFee) = (true, LateFeeKind.Amount, -1m);
+
+        Assert.Contains(ResourceIssueCodes.LateFeeInvalid, Codes(r));
+    }
+}
