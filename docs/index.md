@@ -144,6 +144,14 @@ hide:
 
     [Accounts and sign-in](features/sign-in.md)
 
+-   **Lending**
+
+    ---
+
+    Lend resources and further devices, hand them over with a checklist, extend paid loans and charge a late fee.
+
+    [Lending](features/lending.md)
+
 -   **Budgets**
 
     ---

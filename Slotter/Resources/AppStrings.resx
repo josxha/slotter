@@ -7363,4 +7363,7 @@ your loan has ended. Please return it as soon as possible.
   <data name="Res_Lending_Yes" xml:space="preserve">
     <value>Lendable</value>
   </data>
+  <data name="Field_Phase_HandOver" xml:space="preserve">
+    <value>Hand-over</value>
+  </data>
 </root>

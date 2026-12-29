@@ -104,6 +104,7 @@ public sealed class LoanServiceTests : BookingTestBase
         var details = (await Bookings.GetAsync(P(_desk), id))!;
         Assert.Equal(LoanState.Lent, details.Loan!.State);
         Assert.Equal("desk", details.Loan.HandedOverBy!.UserName);
+        Assert.Null(details.SelfCancelUntil);
         Assert.Equal(["Tripod"], details.Booking.Devices);
         var entry = details.History[0];
         Assert.Equal(BookingChangeKind.HandedOver, entry.Kind);

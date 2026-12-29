@@ -811,7 +811,7 @@ public sealed partial class BookingService(
                   ?? BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadline, now),
             booking.EventId is null && BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, now) is null
                 && booking.UserId is not null && booking.ResourceId is not null && !booking.IsCompleted && booking.HandedOverAt is null,
-            booking.EventId is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadline) : null,
+            booking.EventId is null && booking.HandedOverAt is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadline) : null,
             history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields,
                 automatic && c.ActorId is null && c.Kind == BookingChangeKind.Cancelled)).ToList(),
             link,

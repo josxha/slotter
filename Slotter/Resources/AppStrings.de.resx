@@ -7363,4 +7363,7 @@ deine Ausleihe ist abgelaufen. Bitte gib sie so bald wie möglich zurück.
   <data name="Res_Lending_Yes" xml:space="preserve">
     <value>Ausleihbar</value>
   </data>
+  <data name="Field_Phase_HandOver" xml:space="preserve">
+    <value>Ausgabe</value>
+  </data>
 </root>
