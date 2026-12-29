@@ -187,6 +187,24 @@ public sealed class BookingFieldsSteps(SlotterDriver driver, BookingFieldData da
         await Expect(_page!.Locator("label").Filter(new() { HasTextRegex = pattern })).ToHaveTextAsync([first, second]);
     }
 
+    [Given(@"^""([^""]+)"" is lendable and has the hand-over field ""([^""]+)""$")]
+    public async Task LendableWithHandOverField(string resource, string label)
+    {
+        await driver.CreateResourceAsync(resource, configure: r => (r.EndRule, r.Lendable) = (EndRule.EndMayExceed, true));
+        await data.AddFieldsAsync(resource, new BookingField
+        {
+            Name = label, Label = label, Type = BookingAttributeType.Checkbox, Phase = BookingFieldPhase.HandOver, FilledBy = BookingFieldFilledBy.Staff,
+        });
+    }
+
+    /// <summary>Waits for the devices of the loan, which the details step shows with the booking fields, then checks the field is missing.</summary>
+    [Then(@"^the field ""([^""]+)"" is not shown$")]
+    public async Task NotShown(string label)
+    {
+        await Expect(_page!.GetByLabel(driver.Text("Booking_Field_Devices")).First).ToBeVisibleAsync();
+        await Expect(_page.GetByText(label, new() { Exact = true })).ToHaveCountAsync(0);
+    }
+
     [Given(@"^""([^""]+)"" has the field ""([^""]+)""$")]
     public Task HasField(string resource, string label) => data.AddFieldsAsync(resource, Field(label));
 
@@ -293,6 +311,20 @@ public sealed class BookingCompletionSteps(SlotterDriver driver, BookingFieldDat
         await data.AddFieldsAsync(resource, BookingFieldData.Feedback(first, firstSpec), BookingFieldData.Feedback(second, secondSpec));
         var result = await data.BookAsync(userName, resource, driver.Day(-3, 17), driver.Day(-1, 17));
         Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+    }
+
+    [Given(@"^""([^""]+)"" has the feedback field ""([^""]+)"" \((.+)\) and ""(\w+)"" has a lent loan of ""\1"" until Friday$")]
+    public async Task FeedbackFieldAndLentLoan(string resource, string label, string spec, string userName)
+    {
+        await driver.CreateResourceAsync(resource, configure: r => (r.EndRule, r.Lendable) = (EndRule.EndMayExceed, true));
+        await data.AddFieldsAsync(resource, BookingFieldData.Feedback(label, spec));
+        var result = await data.BookAsync(userName, resource, driver.Day(0, 13), driver.Day(4, 13));
+        Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+        await data.UserAsync("desk");
+        BookingResult? handOver = null;
+        await driver.Server.AtAsync(driver.Day(0, 13), async () =>
+            handOver = await driver.WithAsync<BookingService, BookingResult>(s => s.HandOverAsync(driver.Principal("desk"), data.BookingId!.Value, null)));
+        Assert.True(handOver!.Succeeded, string.Join(", ", handOver.Problems));
     }
 
     [Given(@"^a booking of ""([^""]+)"" that ends tomorrow$")]

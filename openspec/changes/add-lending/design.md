@@ -27,7 +27,7 @@ Bookings already carry prices per hour and per day, payments (manual, budget, wa
 12. **Loans without a resource** make `Booking.ResourceId` nullable and add `Booking.ManualPrice` (null = free). Total = `ManualPrice ?? 0` (+ late fee, which stays 0). Conflict, opening hours and rule checks are skipped when `ResourceId` is null. Every query that joins resources (lists, calendar, statistics, backups, feed) handles null; calendar and statistics leave these loans out. Alternative: a hidden placeholder resource. Rejected: it would need instances, appear in resource lists and distort statistics.
 9. **Late fee** is stored on the booking (`LateFee`, `LateFeeWaived`) when it is completed; `Total` adds it. Amount: `ceil(overdue / unit) × amount`. Factor: overdue rounded up to the slot length, priced with the stored prices, times factor, rounded to 2 decimals.
 10. **Overdue email** by `BookingReminderService` (same minute loop): lent loans with `End <= now`, not completed, `OverdueNoticeSentAt` null → send `EmailTypes.LoanOverdue`, set the timestamp.
-11. **Permission.** "Complete bookings" covers hand-over; the desk does both. A separate permission would only be needed if hand-over and return were done by different people.
+11. **Permission.** "Complete bookings" covers hand-over; staff do both. A separate permission would only be needed if hand-over and return were done by different people.
 
 ## Risks / Trade-offs
 

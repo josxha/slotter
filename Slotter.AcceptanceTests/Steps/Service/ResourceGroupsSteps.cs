@@ -103,6 +103,15 @@ public sealed class ResourceGroupsSteps(SlotterDriver driver, CatalogSteps catal
         Assert.Equal(EndRule.WithinOpeningHours, d.EndRule);
     }
 
+    [Then(@"^""([^""]+)"" is not lendable and has no late fee$")]
+    public async Task NotLendable(string name)
+    {
+        catalog.ExpectSaved();
+        var id = (await FindAsync(name))!.Id;
+        var d = (await driver.WithAsync<ResourceGroupService, ResourceGroup?>(s => s.GetAsync(id)))!.Defaults;
+        Assert.Equal((false, LateFeeKind.None), (d.Lendable, d.LateFeeKind));
+    }
+
     [When(@"^a group is saved with slot length (\d+) minutes$")]
     public Task SavedWithSlot(int minutes) => SaveGroupAsync(g => g.Defaults.SlotMinutes = minutes);
 

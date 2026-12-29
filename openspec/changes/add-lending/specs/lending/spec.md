@@ -106,7 +106,7 @@ An extension with an added amount above 0 SHALL be paid when it is saved; otherw
 - **WHEN** "jdoe" extends the loan so that its total is 30.00 and pays from the wallet
 - **THEN** the extension is rejected with "wallet balance too low" and the loan keeps its end
 
-#### Scenario: Extension paid at the desk
+#### Scenario: Extension paid manually
 - **GIVEN** "jdoe" has a paid loan with total 20.00 and "desk" holds "Book for others"
 - **WHEN** "desk" extends the loan so that its total is 30.00 and records a manual payment with payment details "Receipt 1043"
 - **THEN** the loan is "paid" and shows the payment details "Receipt 1043"
