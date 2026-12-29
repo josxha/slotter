@@ -44,6 +44,12 @@ public sealed class BackupTableInfo
 /// <summary>Tables of all sections in an order where referenced tables come first.</summary>
 public sealed class BackupModel
 {
+    /// <summary>
+    /// Annotation of a nullable foreign key that a restore treats as required when the backup sets it: a record whose referenced record
+    /// is missing fails instead of losing the reference.
+    /// </summary>
+    public const string RequiredWhenSetAnnotation = "Slotter:Backup:RequiredWhenSet";
+
     private readonly Dictionary<string, BackupTableInfo> _byName;
 
     private BackupModel(List<BackupTableInfo> ordered)
@@ -96,8 +102,7 @@ public sealed class BackupModel
                         fk.Properties.Select(p => Column(p)).ToList(),
                         fk.PrincipalEntityType.GetTableName()!,
                         fk.PrincipalKey.Properties.Select(p => p.GetColumnName(StoreObjectIdentifier.Table(fk.PrincipalEntityType.GetTableName()!, fk.PrincipalEntityType.GetSchema())) ?? p.Name).ToList(),
-                        // A loan without a resource has no resource; a booking whose resource is missing cannot become one.
-                        fk.Properties.Any(p => p.IsNullable) && !(definition.Name == "Bookings" && fk.PrincipalEntityType.GetTableName() == "Resources"),
+                        fk.Properties.Any(p => p.IsNullable) && fk.FindAnnotation(RequiredWhenSetAnnotation)?.Value is not true,
                         fk.DeleteBehavior == DeleteBehavior.Cascade))
                     .ToList();
                 tables.Add(new BackupTableInfo

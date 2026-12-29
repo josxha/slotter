@@ -235,6 +235,11 @@ public sealed partial class BookingService(
 
         request = request with { UserId = booking!.UserId! };
         var plan = await PlanAsync(UserId(actor), request, booking.Start, ct);
+        if (plan.Resource is { } planned && planned.Lendable != booking.IsLoan)
+        {
+            plan.Problems.Add(new BookingProblem(BookingProblemCode.LoanResourceMismatch, planned.LocalName(), Field: BookingFields.Resource));
+        }
+
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         plan.Problems.AddRange(await ConflictsAsync(db, plan, request.Start, request.End, id, Unblocked(booking, request), ct));
         var line = plan.Line(request.Start, request.End);
@@ -346,6 +351,11 @@ public sealed partial class BookingService(
 
         request = request with { UserId = current!.UserId! };
         var plan = await PlanAsync(actorId, request, current.Start, ct);
+        if (plan.Resource is { } planned && planned.Lendable != current.IsLoan)
+        {
+            plan.Problems.Add(new BookingProblem(BookingProblemCode.LoanResourceMismatch, planned.LocalName(), Field: BookingFields.Resource));
+        }
+
         if (plan.Problems.Count > 0)
         {
             return new BookingResult(plan.Problems);
@@ -810,7 +820,8 @@ public sealed partial class BookingService(
                 : BookingPolicy.LoanCancelProblem(booking.IsLoan, booking.HandedOverAt is not null)
                   ?? BookingPolicy.CancelProblem(who, booking.UserId, booking.Start, booking.End, booking.IsCancelled, deadline, now),
             booking.EventId is null && BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, now) is null
-                && booking.UserId is not null && booking.ResourceId is not null && !booking.IsCompleted && booking.HandedOverAt is null,
+                && booking.UserId is not null
+                && BookingPolicy.LoanChangeProblem(booking.IsLoan, booking.ResourceId is not null, booking.HandedOverAt is not null, booking.IsCompleted) is null,
             booking.EventId is null && booking.HandedOverAt is null ? BookingPolicy.SelfCancelUntil(booking.Start, deadline) : null,
             history.Select(c => new BookingHistoryEntry(c.Id, c.At, people.GetValueOrDefault(c.ActorId ?? ""), c.Kind, c.Fields,
                 automatic && c.ActorId is null && c.Kind == BookingChangeKind.Cancelled)).ToList(),
@@ -1173,8 +1184,10 @@ public sealed partial class BookingService(
         var margin = Math.Max(resource.BufferBeforeMinutes, resource.BufferAfterMinutes);
         var (from, to) = (rangeStart.AddMinutes(-margin), rangeEnd.AddMinutes(margin));
         var booked = await db.Bookings
-            .Where(b => b.ResourceId == id && b.CancelledAt == null && b.Start < to && from < (b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End))
-            .Select(b => new BookedInterval(b.Start, b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End))
+            .Where(b => b.ResourceId == id && b.CancelledAt == null)
+            .Occupied()
+            .Where(b => b.Start < to && from < b.End)
+            .Select(b => new BookedInterval(b.Start, b.End))
             .ToListAsync(ct);
         booked.AddRange(BlockedTimeQueries.Intervals(
             await BlockedTimeQueries.OverlappingAsync(db, id, rangeStart, rangeEnd, excludeId: null, ct), id, resource.Instances));
@@ -1197,7 +1210,8 @@ public sealed partial class BookingService(
             return (null, new(BookingProblemCode.BelongsToEvent));
         }
 
-        if (BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, clock.Now) is { } problem)
+        if ((BookingPolicy.LoanChangeProblem(booking.IsLoan, booking.ResourceId is not null, booking.HandedOverAt is not null, booking.IsCompleted)
+                ?? BookingPolicy.ChangeProblem(who, booking.UserId, booking.End, booking.IsCancelled, clock.Now)) is { } problem)
         {
             return (null, problem);
         }
@@ -1297,9 +1311,10 @@ public sealed partial class BookingService(
         var margin = Math.Max(resource.BufferBeforeMinutes, resource.BufferAfterMinutes);
         var (from, to) = (start.AddMinutes(-margin), end.AddMinutes(margin));
         var existing = await db.Bookings
-            .Where(b => b.ResourceId == resource.Id && b.CancelledAt == null && b.Id != excludeId && b.Start < to
-                        && from < (b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End))
-            .Select(b => new BookedInterval(b.Start, b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End) { EventId = b.EventId })
+            .Where(b => b.ResourceId == resource.Id && b.CancelledAt == null && b.Id != excludeId)
+            .Occupied()
+            .Where(b => b.Start < to && from < b.End)
+            .Select(b => new BookedInterval(b.Start, b.End) { EventId = b.EventId })
             .ToListAsync(ct);
         var blocked = unblocked
             ? []

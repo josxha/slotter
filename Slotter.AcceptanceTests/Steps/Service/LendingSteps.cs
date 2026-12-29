@@ -95,10 +95,11 @@ public sealed class LendingSteps(SlotterDriver driver, ServiceSteps service)
     }
 
     private async Task<BookingResult> BookAsync(string userName, DateTime start, DateTime end, IReadOnlyList<string>? devices = null,
-        bool useWallet = false, string resource = Camera)
+        bool useWallet = false, string resource = Camera, int? budgetId = null)
     {
         await UserAsync(userName);
-        var request = new BookingRequest(driver.User(userName).Id, start, end, driver.Resource(resource), [], Devices: devices, UseWallet: useWallet);
+        var request = new BookingRequest(driver.User(userName).Id, start, end, driver.Resource(resource), [], Devices: devices, UseWallet: useWallet,
+            BudgetId: budgetId);
         BookingResult? result = null;
         var now = driver.Day(0, 9);
         await driver.Server.AtAsync(start < now ? start.AddDays(-1) : now, async () =>
@@ -249,6 +250,18 @@ public sealed class LendingSteps(SlotterDriver driver, ServiceSteps service)
 
     [Then(@"^the cancellation is rejected with ""([^""]+)""$")]
     public void CancelRejected(string message) => ExpectRejected(message);
+
+    [When(@"^""(\w+)"" tries to change its end$")]
+    public async Task TriesToChangeEnd(string userName)
+    {
+        await UserAsync(userName);
+        var booking = (await DetailsAsync()).Booking;
+        var request = new BookingRequest(booking.UserId!, booking.Start, booking.End.AddHours(1), booking.ResourceId!.Value, []);
+        _result = await driver.WithAsync<BookingService, BookingResult>(s => s.ChangeAsync(driver.Principal(userName), _loan!.Value, booking.ChangedAt, request));
+    }
+
+    [Then(@"^the change is rejected with ""([^""]+)""$")]
+    public void ChangeRejected(string message) => ExpectRejected(message);
 
     // --- Hand-over ---
 
@@ -611,6 +624,35 @@ public sealed class LendingSteps(SlotterDriver driver, ServiceSteps service)
         var booking = (await DetailsAsync()).Booking;
         Assert.Equal(LoanState.Returned, booking.LoanStateAt(driver.Day(0, 9).AddDays(7))!.Value);
         Assert.Equal(0m, booking.LateFee);
+    }
+
+    private int? _budget;
+
+    [Given(@"^""Camera"" with the late fee (\d+\.\d\d) per day is lent to ""(\w+)"" until Monday (\d\d:\d\d), charged to a budget with (\d+\.\d\d) left$")]
+    public async Task LentOnBudget(decimal fee, string userName, string end, decimal left)
+    {
+        await CameraAsync(r => (r.LateFeeKind, r.LateFee, r.LateFeeUnit) = (LateFeeKind.Amount, fee, PriceUnit.Day));
+        await UserAsync(userName);
+        var until = At("Monday", end);
+        var start = until.AddDays(-3);
+        var price = BookingPrice.For(new PriceRates(0m, 10m, 0m), start, until);
+        var input = new Slotter.Budgets.BudgetInput("Photo project", null, await driver.AdminIdAsync(), [driver.User(userName).Id], price + left,
+            new DateOnly(2030, 1, 1), new DateOnly(2030, 12, 31), false, Slotter.Budgets.BudgetPurposeMode.None);
+        var created = await driver.WithAsync<Slotter.Budgets.BudgetService, Slotter.Budgets.BudgetResult>(async s => await s.CreateAsync(await driver.AdministratorAsync(), input));
+        Assert.True(created.Succeeded, string.Join(", ", created.Problems.Select(p => p.Code)));
+        _budget = created.Id;
+        var booked = await BookAsync(userName, start, until, budgetId: _budget);
+        Assert.True(booked.Succeeded, string.Join(", ", service.Texts(booked.Problems)));
+        await HandOverAsync(_loan!.Value, start);
+    }
+
+    [Then(@"^the budget has (-?\d+\.\d\d) left$")]
+    public async Task BudgetLeft(decimal left)
+    {
+        ExpectSucceeded();
+        var details = await driver.WithAsync<Slotter.Budgets.BudgetService, Slotter.Budgets.BudgetDetails?>(async s =>
+            await s.GetAsync(await driver.AdministratorAsync(), _budget!.Value));
+        Assert.Equal(left, details!.Balance.Remaining);
     }
 
     // --- Overdue email ---

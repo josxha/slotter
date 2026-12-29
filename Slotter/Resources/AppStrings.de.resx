@@ -7366,4 +7366,7 @@ deine Ausleihe ist abgelaufen. Bitte gib sie so bald wie möglich zurück.
   <data name="Field_Phase_HandOver" xml:space="preserve">
     <value>Ausgabe</value>
   </data>
+  <data name="Booking_Problem_LoanResourceMismatch" xml:space="preserve">
+    <value>{Resource}: Eine Ausleihe kann nur auf eine ausleihbare Ressource verschoben werden, eine Buchung ohne Ausleihe nur auf eine nicht ausleihbare.</value>
+  </data>
 </root>

@@ -7366,4 +7366,7 @@ your loan has ended. Please return it as soon as possible.
   <data name="Field_Phase_HandOver" xml:space="preserve">
     <value>Hand-over</value>
   </data>
+  <data name="Booking_Problem_LoanResourceMismatch" xml:space="preserve">
+    <value>{Resource}: a loan can only be moved to a lendable resource, and a booking that is no loan only to a resource that is not lendable.</value>
+  </data>
 </root>

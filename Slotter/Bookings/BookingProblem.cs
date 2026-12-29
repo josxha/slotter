@@ -124,6 +124,9 @@ public enum BookingProblemCode
     /// <summary>Extending a loan at or after its end.</summary>
     LoanEnded,
 
+    /// <summary>A changed booking would move a loan to a resource that is not lendable, or a booking that is no loan to a lendable one.</summary>
+    LoanResourceMismatch,
+
     /// <summary>An extension whose new end is not after the current end.</summary>
     EndNotLater,
 

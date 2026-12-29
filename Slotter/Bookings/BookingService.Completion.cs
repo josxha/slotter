@@ -53,7 +53,7 @@ public sealed partial class BookingService
     /// user changed meanwhile stays. Records the completion with the answers staff gave or changed in the history and the event log.
     /// </summary>
     public async Task<BookingResult> CompleteAsync(ClaimsPrincipal actor, int id, IReadOnlyDictionary<string, string?>? values,
-        IReadOnlyDictionary<string, string?>? shown = null, CancellationToken ct = default, bool waiveLateFee = false)
+        IReadOnlyDictionary<string, string?>? shown = null, bool waiveLateFee = false, CancellationToken ct = default)
     {
         var actorId = UserId(actor);
         var who = await ActorAsync(actorId, ct);
@@ -97,7 +97,8 @@ public sealed partial class BookingService
             if (booking.IsLoan)
             {
                 var now = clock.Now;
-                booking.ReturnedAt = now;
+                // Returned before the start (hand-over is allowed on the start day): the loan occupied nothing.
+                booking.ReturnedAt = now < booking.Start ? booking.Start : now;
                 booking.LateFee = waiveLateFee ? 0m : await LateFeeAsync(booking, now, ct);
                 if (booking.LateFee > 0)
                 {

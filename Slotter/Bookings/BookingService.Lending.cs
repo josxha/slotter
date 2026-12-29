@@ -176,13 +176,15 @@ public sealed partial class BookingService
 
     /// <summary>
     /// The amount an extension of loan <paramref name="id"/> to <paramref name="newEnd"/> adds at its stored prices; for a loan without a
-    /// resource <paramref name="addedAmount"/>. Null if the loan does not exist.
+    /// resource <paramref name="addedAmount"/>. Null if the loan does not exist or <paramref name="actor"/> may not see it.
     /// </summary>
-    public async Task<decimal?> GetExtensionAmountAsync(int id, DateTime newEnd, decimal? addedAmount = null, CancellationToken ct = default)
+    public async Task<decimal?> GetExtensionAmountAsync(ClaimsPrincipal actor, int id, DateTime newEnd, decimal? addedAmount = null,
+        CancellationToken ct = default)
     {
+        var who = await ActorAsync(UserId(actor), ct);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var booking = await db.Bookings.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id, ct);
-        return booking is null ? null : Added(booking, newEnd, addedAmount);
+        return booking is null || !await MaySeeAsync(db, who, booking, ct) ? null : Added(booking, newEnd, addedAmount);
     }
 
     private static decimal Added(Booking booking, DateTime newEnd, decimal? addedAmount) =>
@@ -271,7 +273,7 @@ public sealed partial class BookingService
             if (added > 0 && booking.BudgetId is null && (payment.Kind == ExtensionPaymentKind.Wallet || payment.UseWallet))
             {
                 var balance = await WalletLedger.BalanceAsync(db, booking.UserId, ct);
-                if (payment.Kind == ExtensionPaymentKind.Wallet && balance < added || balance <= 0)
+                if (payment.Kind == ExtensionPaymentKind.Wallet && balance < added)
                 {
                     return BookingResult.Fail(new BookingProblem(BookingProblemCode.WalletBalanceTooLow, Field: BookingFields.Payment, Amount: balance));
                 }
@@ -347,8 +349,10 @@ public sealed partial class BookingService
         var issues = await resources.CheckBookingAsync(actorId, booking.UserId!, resourceId, booking.Start, newEnd, valueIds, ct);
         foreach (var issue in issues ?? [])
         {
+            // Rules about the interval and who may book; option and duration minimum rules were met when the loan was booked.
             if (issue.Violation is BookingViolation.InvalidInterval or BookingViolation.NotOnSlotBoundary or BookingViolation.DurationNotMultipleOfStep
-                or BookingViolation.OutsideOpeningHours or BookingViolation.NoAccess or BookingViolation.NotBookable)
+                or BookingViolation.OutsideOpeningHours or BookingViolation.NoAccess or BookingViolation.NotBookable
+                or BookingViolation.SelfBookingNotAllowed or BookingViolation.NotAllowedForOthers)
             {
                 (issue.Warning ? warnings : problems).Add(new(BookingProblemCode.ResourceRule, resource.LocalName(), issue, BookingFields.Interval));
             }
@@ -475,11 +479,4 @@ public sealed partial class BookingService
             ? LoanRules.LateFee(resource.LateFeeKind, resource.LateFee, resource.LateFeeUnit, booking.Rates, resource.SlotMinutes, booking.End, returned)
             : 0m;
 
-    /// <summary>Late fee a return now would add, for the return dialog.</summary>
-    public async Task<decimal> GetLateFeeAsync(int id, CancellationToken ct = default)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var booking = await db.Bookings.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id, ct);
-        return booking is { IsLoan: true, IsCompleted: false } ? await LateFeeAsync(booking, clock.Now, ct) : 0m;
-    }
 }

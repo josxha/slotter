@@ -92,6 +92,17 @@ public static class BookingPolicy
         bookingUserId != actor.UserId ? new(BookingProblemCode.NotAllowed) : AfterEndProblem(cancelled, completed, end, now, loanHandedOver);
 
     /// <summary>Null if a loan that is <paramref name="handedOver"/> may be cancelled: only while it is reserved.</summary>
+    /// <summary>
+    /// Why a booking cannot be changed through the booking form for its loan state: loans without a resource, handed-over and completed loans
+    /// change only through hand-over, extension and return.
+    /// </summary>
+    public static BookingProblem? LoanChangeProblem(bool isLoan, bool hasResource, bool handedOver, bool completed) =>
+        !hasResource ? new(BookingProblemCode.NotAllowed)
+        : !isLoan ? null
+        : completed ? new(BookingProblemCode.AlreadyCompleted)
+        : handedOver ? new(BookingProblemCode.LoanHandedOver)
+        : null;
+
     public static BookingProblem? LoanCancelProblem(bool isLoan, bool handedOver) =>
         isLoan && handedOver ? new(BookingProblemCode.LoanHandedOver) : null;
 

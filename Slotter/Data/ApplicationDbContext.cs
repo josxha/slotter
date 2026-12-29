@@ -590,7 +590,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(b => b.Devices).HasConversion(JsonListConverter<string>(), JsonListComparer<string>()).HasColumnType("jsonb")
                 .HasDefaultValueSql("'[]'::jsonb").IsRequired();
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(b => b.HandedOverById).OnDelete(DeleteBehavior.SetNull);
-            e.HasOne<Resource>().WithMany().HasForeignKey(b => b.ResourceId).OnDelete(DeleteBehavior.Cascade);
+            // A loan without a resource has none; a restored booking whose resource is missing must not become one.
+            e.HasOne<Resource>().WithMany().HasForeignKey(b => b.ResourceId).OnDelete(DeleteBehavior.Cascade)
+                .HasAnnotation(Slotter.Backups.BackupModel.RequiredWhenSetAnnotation, true);
             e.HasMany(b => b.Values).WithOne().HasForeignKey(v => v.BookingId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(b => b.Attributes).WithOne().HasForeignKey(a => a.BookingId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(b => b.FieldValues).WithOne().HasForeignKey(v => v.BookingId).OnDelete(DeleteBehavior.Cascade);

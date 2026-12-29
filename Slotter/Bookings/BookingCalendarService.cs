@@ -103,7 +103,8 @@ public sealed class BookingCalendarService(
         var ids = list.Select(r => r.Id).ToList();
         var bookings = await db.Bookings.AsNoTracking()
             .Where(b => b.ResourceId != null && ids.Contains(b.ResourceId.Value) && b.CancelledAt == null && b.Start < last && first < b.End)
-            .Select(b => new { b.Start, End = b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End })
+            .Occupied()
+            .Select(b => new { b.Start, b.End })
             .ToListAsync(ct);
         var booked = closed.Cast<DateTime?>().FirstOrDefault(d => bookings.Any(b => b.Start < d!.Value.AddDays(1) && d.Value < b.End));
         return booked ?? open;
@@ -171,7 +172,8 @@ public sealed class BookingCalendarService(
         var (queryFirst, queryLast) = (first.AddMinutes(-Resource.MaxBufferMinutes), last.AddMinutes(Resource.MaxBufferMinutes));
         var bookings = await db.Bookings.AsNoTracking()
             .Where(b => b.ResourceId != null && ids.Contains(b.ResourceId.Value) && b.CancelledAt == null && b.Start < queryLast && queryFirst < b.End)
-            .Select(b => new BookingRow(b.ResourceId!.Value, b.Id, b.Start, b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End,
+            .Occupied()
+            .Select(b => new BookingRow(b.ResourceId!.Value, b.Id, b.Start, b.End,
                 b.UserId, b.EventId))
             .ToListAsync(ct);
         var blocked = await db.BlockedTimes.AsNoTracking()

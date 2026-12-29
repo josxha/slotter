@@ -240,6 +240,9 @@ public partial class AddLending : Migration
             name: "ReturnedAt",
             table: "Bookings");
 
+        // Loans without a resource cannot exist without the column being nullable.
+        migrationBuilder.Sql("DELETE FROM \"Bookings\" WHERE \"ResourceId\" IS NULL;");
+
         migrationBuilder.AlterColumn<int>(
             name: "ResourceId",
             table: "Bookings",

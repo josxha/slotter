@@ -126,12 +126,11 @@ public class Booking
     /// <summary>Price of the interval at the stored rates, plus a manual price and a late fee.</summary>
     public decimal Total => BookingPrice.For(Rates, Start, End) + (ManualPrice ?? 0m) + LateFee;
 
-    /// <summary>End until which the booking takes its resource: the return of a loan returned early, otherwise <see cref="End"/>.</summary>
+    /// <summary>
+    /// End until which the booking takes its resource: the return of a loan returned early, otherwise <see cref="End"/>. Queries use
+    /// <see cref="BookingQueries.Occupied"/>.
+    /// </summary>
     public DateTime OccupiedEnd => ReturnedAt is { } returned && returned < End ? returned : End;
-
-    /// <summary>Query form of <see cref="OccupiedEnd"/>.</summary>
-    public static readonly Expression<Func<Booking, DateTime>> OccupiedEndExpression =
-        b => b.ReturnedAt != null && b.ReturnedAt < b.End ? b.ReturnedAt.Value : b.End;
 
     /// <summary>State of a loan at local time <paramref name="now"/>; null if the booking is not a loan.</summary>
     public LoanState? LoanStateAt(DateTime now) => !IsLoan ? null : this switch

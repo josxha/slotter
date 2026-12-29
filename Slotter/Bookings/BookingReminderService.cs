@@ -10,8 +10,9 @@ namespace Slotter.Bookings;
 /// <summary>
 /// Sends due booking reminders every minute. A reminder is due when the lead time before the start is reached, the booking
 /// was scheduled before that moment, and no reminder was sent for the current start. Polling for "not yet sent" also sends
-/// reminders that fell into a downtime. Sends nothing while <see cref="BookingsOptions.ReminderLeadMinutes"/> is 0; the value is read
-/// on every tick.
+/// reminders that fell into a downtime. Sends no reminders while <see cref="BookingsOptions.ReminderLeadMinutes"/> is 0; the value is read
+/// on every tick. Also sends the "loan overdue" email once per lent loan past its end, independent of the lead time. Like reminders, a notice
+/// is claimed also while email is disabled and not sent later.
 /// </summary>
 public sealed class BookingReminderService(
     IServiceScopeFactory scopeFactory,

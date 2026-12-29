@@ -830,6 +830,7 @@ lending: Booking of a lendable resource
 lending: Event using a lendable resource
 lending: Overdue
 lending: Lent loan not cancellable
+lending: Lent loan not changeable
 lending: Device handed over
 lending: Hand-over before the start day
 lending: Not handed over
@@ -852,6 +853,7 @@ lending: Fixed amount per day
 lending: Factor of the loan price
 lending: Waived
 lending: Returned in time
+lending: Late fee charged to the budget
 lending: Email at the end
 lending: Hand-over in the history
 local-accounts: Address used as a user name

@@ -32,6 +32,14 @@ A loan SHALL be "reserved" until it is handed over, then "lent", and "returned" 
 - **WHEN** "desk" tries to cancel it
 - **THEN** the cancellation is rejected with "loan has been handed over"
 
+### Requirement: Changing a loan
+A loan SHALL be changed like a booking only while reserved and only to another lendable resource; a booking that is no loan SHALL NOT be changed to a lendable resource. After the hand-over, a loan SHALL change only by changing its devices, extending and returning it.
+
+#### Scenario: Lent loan not changeable
+- **GIVEN** "jdoe" has a lent loan of "Camera"
+- **WHEN** "desk" tries to change its end
+- **THEN** the change is rejected with "loan has been handed over"
+
 ### Requirement: Hand-over
 Holders of "Complete bookings" SHALL hand over a reserved loan from the local day of its start until its end, with answers to its hand-over fields (see booking-fields). Required hand-over fields SHALL be answered; otherwise the hand-over SHALL be rejected with a message at the field. The loan SHALL store the time, the acting user and the answers.
 
@@ -63,7 +71,7 @@ A loan SHALL list further devices as free text: up to 20 lines, each at most 200
 - **THEN** the booking is rejected with a message at the devices
 
 ### Requirement: Returning a loan
-A loan SHALL be returned by completing it (see booking-completion) once it is lent, also before its end. A reserved loan SHALL NOT be completed. Returning before the end SHALL free the resource from the return on and SHALL NOT change the price.
+A loan SHALL be returned by completing it (see booking-completion) once it is lent, also before its end. A reserved loan SHALL NOT be completed. Returning before the end SHALL free the resource from the return on and SHALL NOT change the price. A loan returned before its start SHALL free its resource for the whole interval.
 
 #### Scenario: Early return
 - **GIVEN** "Camera" with 1 instance is lent to "jdoe" until Friday 10:00 and it is Wednesday 10:00
@@ -94,7 +102,7 @@ Before its end, a loan with a resource that is not returned or cancelled SHALL b
 - **THEN** the extension is rejected with "loan has ended"
 
 ### Requirement: Payment of an extension
-An extension with an added amount above 0 SHALL be paid when it is saved; otherwise it SHALL be rejected and the end SHALL stay. The loan's user SHALL pay from the wallet or, if allowed, a budget, each covering the whole added amount. Holders of "Book for others" SHALL also record it as a manual payment with optional payment details, with or without the wallet balance.
+An extension with an added amount above 0 SHALL be paid when it is saved; otherwise it SHALL be rejected and the end SHALL stay. The loan's user SHALL pay from the wallet or, if allowed, a budget, each covering the whole added amount. Holders of "Book for others" SHALL also record it as a manual payment with optional payment details, with or without the wallet balance. A loan charged to a budget SHALL be extended only with that budget, which SHALL cover the added amount like a booking.
 
 #### Scenario: Extension paid from the wallet
 - **GIVEN** "jdoe" has a loan with total 20.00 paid from the wallet and the wallet has balance 50.00
@@ -112,7 +120,7 @@ An extension with an added amount above 0 SHALL be paid when it is saved; otherw
 - **THEN** the loan is "paid" and shows the payment details "Receipt 1043"
 
 ### Requirement: Loans without a resource
-Holders of "Book for others" SHALL create a loan without a resource for a user, with an interval, at least one free-text device and an optional price (≥ 0, at most 2 decimals; empty means free). It SHALL NOT be checked against conflicts, opening hours or booking rules and SHALL have no hand-over fields, feedback fields or late fee.
+Holders of "Book for others" SHALL create a loan without a resource for a user, with an interval, at least one free-text device and an optional price (≥ 0, at most 2 decimals; empty means free). It SHALL NOT be checked against conflicts, opening hours or booking rules and SHALL have no hand-over fields, feedback fields or late fee. It SHALL NOT be changed like a booking.
 
 #### Scenario: Loan of a device not in Slotter
 - **GIVEN** "desk" holds "Book for others"
@@ -164,6 +172,14 @@ When an overdue loan is returned, the system SHALL add a late fee for the time f
 - **GIVEN** "Camera" with the late fee 5.00 per day is lent to "jdoe" until Monday 10:00
 - **WHEN** "desk" completes the loan Monday 09:00
 - **THEN** the loan shows no late fee
+
+### Requirement: Late fee of a loan charged to a budget
+For a loan charged to a budget, the late fee SHALL be charged to that budget, also beyond its amount.
+
+#### Scenario: Late fee charged to the budget
+- **GIVEN** "Camera" with the late fee 5.00 per day is lent to "jdoe" until Monday 10:00, charged to a budget with 1.00 left
+- **WHEN** "desk" completes the loan Tuesday 12:00
+- **THEN** the budget has -9.00 left
 
 ### Requirement: Overdue email
 When a lent loan passes its end without being returned, the system SHALL send the email "loan overdue" once to the loan's user, naming the resource, the end and the late fee setting. It SHALL NOT be sent while email is disabled.
