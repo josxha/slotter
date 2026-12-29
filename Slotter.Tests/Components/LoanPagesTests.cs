@@ -305,4 +305,35 @@ public sealed class LoanPagesTests : PageTestContext
 
         Assert.Equal(0m, await WithAsync<WalletService, decimal>(s => s.BalanceAsync(_jdoe.Id)));
     }
+
+    [Fact]
+    public async Task Loans_page_without_loans_and_row_click_opens_the_loan()
+    {
+        await ActAsAsync(_desk);
+        var empty = RenderPage<Loans>();
+        empty.WaitForAssertion(() => Assert.Contains("No loans to hand over, lent or overdue.", empty.Markup), Wait);
+
+        var id = await LoanAsync();
+        var loans = RenderPage<Loans>();
+        loans.WaitForAssertion(() => Assert.Contains("Tripod", loans.Find("[data-testid='loans']").TextContent), Wait);
+        await loans.InvokeAsync(() => loans.Find("[data-testid='loans'] tbody tr").Click());
+
+        Assert.EndsWith("/bookings/" + id, Navigation.Uri);
+    }
+
+    [Fact]
+    public async Task Returning_a_paid_loan_late_reopens_the_payment()
+    {
+        var id = await LoanAsync();
+        Clock.SetLocal(Monday.AddHours(12));
+        await HandOverAsync(id);
+        var desk = AccessControlFixture.Principal(_desk);
+        Assert.True((await WithAsync<BookingService, BookingResult>(s => s.SetPaidAsync(desk, id, true))).Succeeded);
+        Clock.SetLocal(Monday.AddDays(3).AddHours(12));
+
+        Assert.True((await WithAsync<BookingService, BookingResult>(s => s.CompleteAsync(desk, id, null))).Succeeded);
+
+        var details = (await WithAsync<BookingService, BookingDetails?>(s => s.GetAsync(desk, id)))!;
+        Assert.Equal(Slotter.Payments.PaymentStatus.NotPaid, details.Payment!.Status);
+    }
 }
