@@ -22,6 +22,9 @@ public sealed class LoanPagesTests : PageTestContext
     private ApplicationUser _desk = default!;
     private int _camera;
 
+    /// <summary>Wait for dialog updates that load the extension amount; generous for loaded CI runners.</summary>
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+
     public override async Task InitializeAsync()
     {
         await base.InitializeAsync();
@@ -207,5 +210,55 @@ public sealed class LoanPagesTests : PageTestContext
         var camera = RenderPage<ResourceEdit>(p => p.Add(x => x.Id, _camera));
         camera.WaitForElement("[data-testid='lendable']");
         Assert.NotEmpty(camera.FindAll("[data-testid='late-fee-kind']"));
+    }
+
+    [Fact]
+    public async Task Desk_extends_with_a_manual_payment_after_a_conflict()
+    {
+        var id = await LoanAsync();
+        Clock.SetLocal(Monday.AddHours(12));
+        await HandOverAsync(id);
+        await BookAsync(_admin, _camera, Monday.AddDays(3).AddHours(13), Monday.AddDays(3).AddHours(14));
+        Clock.SetLocal(Monday.AddDays(1).AddHours(12));
+        await ActAsAsync(_desk);
+        var page = Details(id);
+
+        var open = ClickAsync(page, "Extend");
+        Dialogs!.WaitForElement("[data-testid='payment-details']", Wait);
+        await FillAsync(Dialogs!, "Payment details", "Receipt 7");
+        await FillAsync(Dialogs!, "New end time", "14:00");
+        Dialogs!.WaitForAssertion(() => Assert.Contains("€10.42", Dialogs!.Find("[data-testid='extend-added']").TextContent), Wait);
+        await ClickAsync(Dialogs!, "Extend");
+        Dialogs!.WaitForAssertion(() => Assert.Contains("is already booked", Dialogs!.Find("[data-testid='extend-dialog']").TextContent), Wait);
+
+        await FillAsync(Dialogs!, "New end time", "13:00");
+        Dialogs!.WaitForAssertion(() => Assert.Contains("€10.00", Dialogs!.Find("[data-testid='extend-added']").TextContent), Wait);
+        await ClickAsync(Dialogs!, "Extend");
+        await open;
+
+        var booking = await DbAsync(db => db.Bookings.SingleAsync(b => b.Id == id));
+        Assert.Equal(Monday.AddDays(3).AddHours(13), booking.End);
+        Assert.Equal("Receipt 7", await DbAsync(db => db.Payments.Where(p => p.Details != null).Select(p => p.Details).FirstAsync()));
+    }
+
+    [Fact]
+    public async Task Desk_extends_a_loan_without_a_resource_with_an_added_amount()
+    {
+        var created = await WithAsync<BookingService, BookingResult>(s => s.CreateLoanAsync(AccessControlFixture.Principal(_desk),
+            new LoanRequest(_jdoe.Id, Monday.AddHours(10), Monday.AddDays(2).AddHours(10), ["Soldering iron"], 5m)));
+        Assert.True(created.Succeeded);
+        await ActAsAsync(_desk);
+        var page = Details(created.Id!.Value);
+
+        var open = ClickAsync(page, "Extend");
+        Dialogs!.WaitForElement("[data-testid='extend-amount']", Wait);
+        await FillAsync(Dialogs!, "Added amount", "2");
+        Dialogs!.WaitForElement("[data-testid='payment-details']", Wait);
+        await ClickAsync(Dialogs!, "Extend");
+        await open;
+
+        var booking = await DbAsync(db => db.Bookings.SingleAsync(b => b.Id == created.Id));
+        Assert.Equal(7m, booking.ManualPrice);
+        Assert.Equal(Monday.AddDays(3).AddHours(10), booking.End);
     }
 }

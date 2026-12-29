@@ -426,4 +426,88 @@ public sealed class LoanServiceTests : BookingTestBase
         var details = await Scope.ServiceProvider.GetRequiredService<Slotter.Budgets.BudgetService>().GetAsync(Admin, budget.Id!.Value);
         Assert.Equal(-4m, details!.Balance.Remaining);
     }
+
+    [Fact]
+    public async Task Devices_change_is_checked()
+    {
+        await InitLoansAsync();
+        var id = await LoanAsync(["Tripod"]);
+        var cancelled = await BookAsync(Anna, At(Monday.AddDays(3), "14:00"), At(Monday.AddDays(3), "16:00"), _camera);
+        Assert.True((await Bookings.CancelAsync(P(Anna), cancelled)).Succeeded);
+        var free = (await Bookings.CreateLoanAsync(P(_desk), new LoanRequest(Jdoe.Id, At(Monday, "10:00"), At(Monday, "12:00"), ["Multimeter"]))).Id!.Value;
+
+        Assert.Equal(BookingProblemCode.BookingNotFound, Assert.Single((await Bookings.SetDevicesAsync(P(_desk), 999_999, ["Tripod"])).Problems).Code);
+        Assert.Equal(BookingProblemCode.NotAllowed, Assert.Single((await Bookings.SetDevicesAsync(P(Jdoe), id, ["Tripod"])).Problems).Code);
+        Assert.Equal(BookingProblemCode.Cancelled, Assert.Single((await Bookings.SetDevicesAsync(P(_desk), cancelled, ["Tripod"])).Problems).Code);
+        Assert.Equal(BookingFields.Devices, Assert.Single((await Bookings.SetDevicesAsync(P(_desk), free, [" "])).Problems).Field);
+        var unchanged = await Bookings.SetDevicesAsync(P(_desk), id, ["Tripod "]);
+        Assert.True(unchanged.Succeeded);
+        Assert.Equal(BookingChangeKind.Created, (await Bookings.GetAsync(P(_desk), id))!.History[0].Kind);
+
+        F.Time.SetLocal(At(Monday, "12:00"));
+        Assert.True((await Bookings.HandOverAsync(P(_desk), id, null)).Succeeded);
+        F.Time.SetLocal(At(Monday.AddDays(1), "12:00"));
+        Assert.True((await Bookings.CompleteAsync(P(_desk), id, null)).Succeeded);
+        Assert.Equal(BookingProblemCode.AlreadyCompleted, Assert.Single((await Bookings.SetDevicesAsync(P(_desk), id, ["Tripod"])).Problems).Code);
+    }
+
+    [Fact]
+    public async Task Hand_over_and_extension_of_an_unknown_booking_or_with_invalid_input_are_rejected()
+    {
+        await InitLoansAsync();
+        var id = await LentLoanAsync();
+        var manual = new ExtensionPayment(ExtensionPaymentKind.Manual, new string('x', Payment.DetailsMaxLength + 1));
+
+        Assert.Equal(BookingProblemCode.BookingNotFound, Assert.Single((await Bookings.HandOverAsync(P(_desk), 999_999, null)).Problems).Code);
+        Assert.Equal(BookingProblemCode.BookingNotFound,
+            Assert.Single((await Bookings.ExtendAsync(P(_desk), 999_999, At(Monday.AddDays(3), "13:00"), new ExtensionPayment(ExtensionPaymentKind.Manual))).Problems).Code);
+        Assert.Equal(BookingProblemCode.PaymentDetailsTooLong,
+            Assert.Single((await Bookings.ExtendAsync(P(_desk), id, At(Monday.AddDays(3), "13:00"), manual)).Problems).Code);
+        Assert.Equal(BookingProblemCode.PriceInvalid,
+            Assert.Single((await Bookings.ExtendAsync(P(_desk), id, At(Monday.AddDays(3), "13:00"), new ExtensionPayment(ExtensionPaymentKind.Manual), -1m)).Problems).Code);
+    }
+
+    [Fact]
+    public async Task Extension_off_the_slot_grid_breaks_a_resource_rule()
+    {
+        await InitLoansAsync();
+        var id = await LentLoanAsync();
+
+        var result = await Bookings.ExtendAsync(P(_desk), id, At(Monday.AddDays(2), "13:30"), new ExtensionPayment(ExtensionPaymentKind.Manual));
+
+        Assert.Equal(BookingProblemCode.ResourceRule, Assert.Single(result.Problems).Code);
+    }
+
+    [Fact]
+    public async Task Extension_of_a_budget_loan_is_paid_from_the_budget_within_its_amount()
+    {
+        await InitLoansAsync();
+        var budget = await Scope.ServiceProvider.GetRequiredService<Slotter.Budgets.BudgetService>().CreateAsync(Admin,
+            new Slotter.Budgets.BudgetInput("Photo project", null, AdminUser.Id, [Jdoe.Id], 25m,
+                new DateOnly(Monday.Year, 1, 1), new DateOnly(Monday.Year, 12, 31), false, Slotter.Budgets.BudgetPurposeMode.None));
+        Assert.True(budget.Succeeded);
+        var id = await BookAsync(Jdoe, Request(Jdoe, At(Monday, "13:00"), At(Monday.AddDays(2), "13:00"), _camera) with { BudgetId = budget.Id });
+        await CreditAsync(Jdoe, 50m);
+        var budgetPayment = new ExtensionPayment(ExtensionPaymentKind.Budget);
+
+        Assert.Equal(BookingProblemCode.ExtensionNotPaid,
+            Assert.Single((await Bookings.ExtendAsync(P(Jdoe), id, At(Monday.AddDays(2), "17:00"), new ExtensionPayment(ExtensionPaymentKind.Wallet))).Problems).Code);
+        Assert.Equal(BookingProblemCode.BudgetExceeded,
+            Assert.Single((await Bookings.ExtendAsync(P(Jdoe), id, At(Monday.AddDays(3), "13:00"), budgetPayment)).Problems).Code);
+        Assert.True((await Bookings.ExtendAsync(P(Jdoe), id, At(Monday.AddDays(2), "17:00"), budgetPayment)).Succeeded);
+
+        Assert.Equal(At(Monday.AddDays(2), "17:00"), (await LoadAsync(id))!.End);
+    }
+
+    [Fact]
+    public async Task Loan_without_a_resource_checks_interval_and_note()
+    {
+        await InitLoansAsync();
+        var request = new LoanRequest(Jdoe.Id, At(Monday, "10:00"), At(Monday, "10:00"), ["Soldering iron"], Note: new string('x', Booking.NoteMaxLength + 1));
+
+        var result = await Bookings.CreateLoanAsync(P(_desk), request);
+
+        Assert.Contains(result.Problems, p => p.Field == BookingFields.Interval);
+        Assert.Contains(result.Problems, p => p.Code == BookingProblemCode.NoteTooLong);
+    }
 }
